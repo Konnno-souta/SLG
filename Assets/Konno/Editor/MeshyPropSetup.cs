@@ -44,6 +44,57 @@ public sealed class MeshyPropSetup : EditorWindow
     [MenuItem("Tools/小物プレハブ作成(Meshy)")]
     private static void Open() => GetWindow<MeshyPropSetup>("小物プレハブ作成");
 
+    public const string PropsFolder = "Assets/Konno/Model/Props";
+
+    /// <summary>
+    /// Props フォルダ内の Meshy のFBX(名前が Meshy_AI_ で始まるもの)を、まとめて小物プレハブにする。
+    /// すでにプレハブがあるものは作り直す(上書き)。
+    /// </summary>
+    [MenuItem("Tools/SLG/Meshyモデルを一括でプレハブにする")]
+    public static void BuildAllInPropsFolder()
+    {
+        if (!AssetDatabase.IsValidFolder(PropsFolder))
+        {
+            Debug.LogWarning($"{PropsFolder} フォルダがありません。モデル(FBX)をこのフォルダの中に入れてください。");
+            return;
+        }
+        // 名前の検索は区切り文字で外れることがあるので、フォルダ内のモデルを全部見て名前で絞る
+        var found = new System.Collections.Generic.List<string>();
+        foreach (string g in AssetDatabase.FindAssets("t:Model", new[] { PropsFolder }))
+        {
+            string p = AssetDatabase.GUIDToAssetPath(g);
+            if (Path.GetFileName(p).StartsWith("Meshy_AI_")) found.Add(g);
+        }
+        string[] guids = found.ToArray();
+        if (guids.Length == 0)
+            Debug.LogWarning($"{PropsFolder} の中に、名前が Meshy_AI_ で始まるFBXが見つかりません。");
+        int made = 0;
+        try
+        {
+            for (int i = 0; i < guids.Length; i++)
+            {
+                string path = AssetDatabase.GUIDToAssetPath(guids[i]);
+                GameObject asset = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+                if (asset == null) continue;
+                EditorUtility.DisplayProgressBar("小物プレハブを作成中", asset.name, (float)i / guids.Length);
+
+                MeshyPropSetup worker = CreateInstance<MeshyPropSetup>();
+                worker.model = asset;
+                worker.prefabName = CleanName(asset.name);
+                worker.maxTextureSize = 1024;
+                worker.removeColliders = true;
+                worker.Build();
+                DestroyImmediate(worker);
+                made++;
+            }
+        }
+        finally
+        {
+            EditorUtility.ClearProgressBar();
+        }
+        Debug.Log($"小物プレハブを {made} 個作りました({PropsFolder})。");
+    }
+
     private void OnGUI()
     {
         EditorGUI.BeginChangeCheck();

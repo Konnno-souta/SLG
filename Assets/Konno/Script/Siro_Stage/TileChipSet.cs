@@ -4,9 +4,11 @@ using UnityEngine;
 
 /// <summary>
 /// フィールド(StageConfig の 3D_Name)ごとの「マップチップ」の見た目の定義。
-/// タイル配置CSVの値(1=壁、2=障害物 など)ごとに、置くプレハブを決める。
+/// タイル配置CSVの値(1=通行不可、2=障害物 など)ごとに、置くプレハブを決める。
+/// ・1マスに置くプレハブ(複数ならランダム)と、大きさ・ばらつき
+/// ・同じ値が N×N で固まっている所に置く大きなプレハブ(家・大木など。任意)
 /// 作り方: Project で右クリック > Create > SLG > マップチップセット
-/// (城は Castle Stage Generator の「城のマップチップを作る」で自動作成できる)
+/// (Castle Stage Generator / Field Stage Generator で自動作成もできる)
 /// ※このファイルは Editor フォルダに入れないこと。
 /// </summary>
 [CreateAssetMenu(fileName = "TileChipSet", menuName = "SLG/マップチップセット")]
@@ -24,8 +26,40 @@ public sealed class TileChipSet : ScriptableObject
         [Tooltip("置くプレハブ。原点=マスの中心・地面の高さ。空なら仮の箱を置く")]
         public GameObject prefab;
 
+        [Tooltip("ほかの候補。prefab と合わせた中からランダムに選ぶ")]
+        public List<GameObject> variants = new List<GameObject>();
+
         [Tooltip("90度単位でランダムに回す(岩や木など向きのないもの向け)")]
         public bool randomRotate;
+
+        [Tooltip("大きさ(倍率)。Yだけ大きくすると背が高くなる")]
+        public Vector3 scale = Vector3.one;
+
+        [Tooltip("大きさのばらつき(0.15 なら ±15%)")]
+        [Range(0f, 0.5f)] public float scaleJitter;
+
+        [Header("固まりに置く大きなプレハブ(任意)")]
+        [Tooltip("同じ値が bigSize×bigSize で固まっている所に、1つだけ置く(家・大木など)")]
+        public GameObject bigPrefab;
+
+        [Min(2)] public int bigSize = 2;
+
+        [Tooltip("大きなプレハブの大きさ(倍率)")]
+        public Vector3 bigScale = Vector3.one;
+
+        [Tooltip("大きなプレハブを90度単位でランダムに回す")]
+        public bool bigRandomRotate;
+
+        /// <summary>prefab と variants を合わせた候補(null は除く)。</summary>
+        public List<GameObject> Candidates()
+        {
+            var list = new List<GameObject>();
+            if (prefab != null) list.Add(prefab);
+            if (variants != null)
+                foreach (GameObject g in variants)
+                    if (g != null) list.Add(g);
+            return list;
+        }
     }
 
     [Tooltip("使うフィールド名(StageConfig.csv の 3D_Name。例: 3D10)")]
@@ -38,6 +72,7 @@ public sealed class TileChipSet : ScriptableObject
 
     public string FieldName => fieldName;
     public float ChipCellSize => chipCellSize;
+    public IReadOnlyList<Chip> Chips => chips;
 
     public Chip Find(int value) => chips.Find(c => c != null && c.value == value);
 
