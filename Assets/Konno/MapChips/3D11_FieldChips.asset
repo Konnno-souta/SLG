@@ -1,0 +1,40 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 110c07c793fa19b40a477b0c66cc77c6, type: 3}
+  m_Name: 3D11_FieldChips
+  m_EditorClassIdentifier: Assembly-CSharp::TileChipSet
+  fieldName: 3D11
+  chipCellSize: 1
+  chips:
+  - value: 1
+    note: "\u901A\u884C\u4E0D\u53EF(\u77F3\u58C1\u30FB\u5BB6)"
+    prefab: {fileID: 2437766108534811735, guid: 1bb5ceb2b763a384891d57e3fc809b77, type: 3}
+    variants: []
+    randomRotate: 0
+    scale: {x: 1, y: 1, z: 1}
+    scaleJitter: 0
+    bigPrefab: {fileID: 1785258568414614691, guid: 89ce87d59691e8e40bf3de9cb51b004e, type: 3}
+    bigSize: 5
+    bigScale: {x: 2.3250122, y: 2.3250122, z: 2.3250122}
+    bigRandomRotate: 1
+  - value: 2
+    note: "\u969C\u5BB3\u7269(\u6728\u7BB1\u30FB\u6A3D)"
+    prefab: {fileID: 9106408349891849962, guid: c5f533182b2c65349bbd3d3947c23311, type: 3}
+    variants:
+    - {fileID: 3023208594733274627, guid: 8b71353f6326ba948af30182cda637fc, type: 3}
+    randomRotate: 1
+    scale: {x: 0.8199998, y: 0.8199998, z: 0.8199998}
+    scaleJitter: 0.08
+    bigPrefab: {fileID: 0}
+    bigSize: 2
+    bigScale: {x: 1, y: 1, z: 1}
+    bigRandomRotate: 0

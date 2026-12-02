@@ -190,6 +190,33 @@ public sealed class StageTileMapApplier : MonoBehaviour
         System.Random rng = new System.Random((fieldName ?? "").GetHashCode());
         var culled = new List<Vector2Int>();
 
+        // 1) 同じ値が N×N で固まっている所に大きなプレハブ(家・大木など)を置く
+        if (set != null)
+        {
+            foreach (TileChipSet.Chip chip in set.Chips)
+            {
+                if (chip == null || chip.bigPrefab == null || walkableValues.Contains(chip.value)) continue;
+                int n = Mathf.Max(2, chip.bigSize);
+                for (int y = 0; y + n <= grid.Height; y++)
+                    for (int x = 0; x + n <= grid.Width; x++)
+                    {
+                        if (!IsFreeBlock(x, y, n, chip.value)) continue;
+                        GameObject big = Instantiate(chip.bigPrefab, chipRoot);
+                        big.name = $"Big_{x}_{y}_{chip.value}";
+                        big.transform.localScale = Vector3.Scale(chip.bigPrefab.transform.localScale, chip.bigScale) * scale;
+                        if (chip.bigRandomRotate)
+                            big.transform.rotation = Quaternion.Euler(0f, rng.Next(4) * 90f, 0f);
+                        Vector3 a = grid.CellToWorld(new Vector2Int(x, y));
+                        Vector3 b = grid.CellToWorld(new Vector2Int(x + n - 1, y + n - 1));
+                        big.transform.position = (a + b) * 0.5f;
+                        for (int dx = 0; dx < n; dx++)
+                            for (int dy = 0; dy < n; dy++)
+                                chipObjects[new Vector2Int(x + dx, y + dy)] = big;
+                    }
+            }
+        }
+
+        // 2) 残りのマスに1マス用のチップを置く
         for (int x = 0; x < grid.Width; x++)
             for (int y = 0; y < grid.Height; y++)
             {
@@ -197,12 +224,17 @@ public sealed class StageTileMapApplier : MonoBehaviour
                 if (walkableValues.Contains(v)) continue; // 通行できる床は地形Prefabの床をそのまま使う
 
                 Vector2Int p = new Vector2Int(x, y);
+                if (chipObjects.ContainsKey(p)) continue; // 大きなプレハブで埋まっている
+
                 TileChipSet.Chip chip = set != null ? set.Find(v) : null;
+                List<GameObject> candidates = chip != null ? chip.Candidates() : null;
                 GameObject go;
-                if (chip != null && chip.prefab != null)
+                if (candidates != null && candidates.Count > 0)
                 {
-                    go = Instantiate(chip.prefab, chipRoot);
-                    go.transform.localScale = chip.prefab.transform.localScale * scale;
+                    GameObject prefab = candidates[rng.Next(candidates.Count)];
+                    go = Instantiate(prefab, chipRoot);
+                    float jitter = 1f + ((float)rng.NextDouble() * 2f - 1f) * chip.scaleJitter;
+                    go.transform.localScale = Vector3.Scale(prefab.transform.localScale, chip.scale) * (scale * jitter);
                     if (chip.randomRotate)
                         go.transform.rotation = Quaternion.Euler(0f, rng.Next(4) * 90f, 0f);
                     else
@@ -230,6 +262,18 @@ public sealed class StageTileMapApplier : MonoBehaviour
         }
 
         if (combineMeshes) StaticBatchingUtility.Combine(rootGo);
+    }
+
+    // (x,y) から n×n のマスがすべて value で、まだ何も置かれていないか
+    private bool IsFreeBlock(int x, int y, int n, int value)
+    {
+        for (int dx = 0; dx < n; dx++)
+            for (int dy = 0; dy < n; dy++)
+            {
+                Vector2Int p = new Vector2Int(x + dx, y + dy);
+                if (Tiles[p.x, p.y] != value || chipObjects.ContainsKey(p)) return false;
+            }
+        return true;
     }
 
     private void HideFaceIfSame(Transform chip, Vector2Int neighbor, int value, string faceName)
@@ -280,7 +324,10 @@ public sealed class StageTileMapApplier : MonoBehaviour
     private void RemoveChip(Vector2Int p)
     {
         if (!chipObjects.TryGetValue(p, out GameObject go)) return;
-        chipObjects.Remove(p);
+        // 大きなプレハブは複数マスを覆っているので、覆っているマスの登録もまとめて外す
+        var keys = new List<Vector2Int>();
+        foreach (var kv in chipObjects) if (kv.Value == go) keys.Add(kv.Key);
+        foreach (Vector2Int k in keys) chipObjects.Remove(k);
         if (go != null) Destroy(go);
         if (Tiles != null) Tiles[p.x, p.y] = walkableValues.Count > 0 ? walkableValues[0] : 0;
     }
