@@ -50,6 +50,22 @@ public sealed class TileChipSet : ScriptableObject
         [Tooltip("大きなプレハブを90度単位でランダムに回す")]
         public bool bigRandomRotate;
 
+        [Header("盤面のふち(いちばん外側のマス)用(任意)")]
+        [Tooltip("オン: 盤面のふちのマスには何も置かない(通れないのはCSVどおり)")]
+        public bool hideOnBoardEdge;
+
+        [Tooltip("ふちのマスに置くプレハブ(ランダム)。X方向に伸び、+Z が盤面の内側を向く形で作る。ふちに沿って自動で回る")]
+        public List<GameObject> edgePrefabs = new List<GameObject>();
+
+        [Tooltip("四隅と、ふちの一定間隔に置く柱など")]
+        public GameObject edgePostPrefab;
+
+        [Tooltip("ふちに沿って何マスごとに柱を置くか(0なら四隅だけ)")]
+        [Min(0)] public int edgePostEvery = 5;
+
+        public bool HasEdge =>
+            edgePostPrefab != null || (edgePrefabs != null && edgePrefabs.Exists(g => g != null));
+
         /// <summary>prefab と variants を合わせた候補(null は除く)。</summary>
         public List<GameObject> Candidates()
         {

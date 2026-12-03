@@ -229,6 +229,15 @@ public sealed class StageTileMapApplier : MonoBehaviour
                 TileChipSet.Chip chip = set != null ? set.Find(v) : null;
                 List<GameObject> candidates = chip != null ? chip.Candidates() : null;
                 GameObject go;
+                if (chip != null && chip.hideOnBoardEdge && IsBoardEdge(p))
+                    continue; // ふちは見た目なし(通行不可のまま)
+                if (chip != null && chip.HasEdge && IsBoardEdge(p))
+                {
+                    go = MakeEdgeChip(chip, p, scale, rng);
+                    go.name = $"Edge_{x}_{y}_{v}";
+                    chipObjects[p] = go;
+                    continue;
+                }
                 if (candidates != null && candidates.Count > 0)
                 {
                     GameObject prefab = candidates[rng.Next(candidates.Count)];
@@ -262,6 +271,33 @@ public sealed class StageTileMapApplier : MonoBehaviour
         }
 
         if (combineMeshes) StaticBatchingUtility.Combine(rootGo);
+    }
+
+    private bool IsBoardEdge(Vector2Int p) =>
+        p.x == 0 || p.y == 0 || p.x == grid.Width - 1 || p.y == grid.Height - 1;
+
+    // 盤面のふちのマス用。ふちに沿う向きに回し、四隅と一定間隔には柱を置く
+    private GameObject MakeEdgeChip(TileChipSet.Chip chip, Vector2Int p, float cellScale, System.Random rng)
+    {
+        bool left = p.x == 0, right = p.x == grid.Width - 1;
+        bool bottom = p.y == 0, top = p.y == grid.Height - 1;
+        bool corner = (left || right) && (bottom || top);
+        bool horizontal = (bottom || top) && !corner;
+        int along = horizontal ? p.x : p.y;
+
+        var walls = chip.edgePrefabs != null ? chip.edgePrefabs.FindAll(g => g != null) : new List<GameObject>();
+        bool post = chip.edgePostPrefab != null &&
+                    (corner || walls.Count == 0 || (chip.edgePostEvery > 0 && along % chip.edgePostEvery == 0));
+        GameObject prefab = post ? chip.edgePostPrefab : walls[rng.Next(walls.Count)];
+
+        // +Z が盤面の内側を向くように回す(下辺=0 上辺=180 左辺=90 右辺=270)
+        float yaw = corner ? 0f : bottom ? 0f : top ? 180f : left ? 90f : 270f;
+
+        GameObject go = Instantiate(prefab, chipRoot);
+        go.transform.localScale = prefab.transform.localScale * cellScale;
+        go.transform.rotation = grid.transform.rotation * Quaternion.Euler(0f, yaw, 0f);
+        go.transform.position = grid.CellToWorld(p);
+        return go;
     }
 
     // (x,y) から n×n のマスがすべて value で、まだ何も置かれていないか

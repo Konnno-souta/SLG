@@ -16,16 +16,22 @@ MonoBehaviour:
   chipCellSize: 1
   chips:
   - value: 1
-    note: "\u901A\u884C\u4E0D\u53EF(\u77F3\u58C1\u30FB\u5BB6)"
-    prefab: {fileID: 2437766108534811735, guid: 1bb5ceb2b763a384891d57e3fc809b77, type: 3}
-    variants: []
-    randomRotate: 0
+    note: "\u901A\u884C\u4E0D\u53EF(\u8377\u7269\u306E\u5C71)"
+    prefab: {fileID: 2198544772552334694, guid: d8bbf92d2d4b57e4da16c085787e5ac3, type: 3}
+    variants:
+    - {fileID: 6384646319496030756, guid: ba3e9b0dde517ee428549491c20893f7, type: 3}
+    - {fileID: 1114403673176107432, guid: 8cc52c76769304d4da4814e8ba6932ee, type: 3}
+    randomRotate: 1
     scale: {x: 1, y: 1, z: 1}
-    scaleJitter: 0
-    bigPrefab: {fileID: 1785258568414614691, guid: 89ce87d59691e8e40bf3de9cb51b004e, type: 3}
-    bigSize: 5
-    bigScale: {x: 2.3250122, y: 2.3250122, z: 2.3250122}
-    bigRandomRotate: 1
+    scaleJitter: 0.06
+    bigPrefab: {fileID: 0}
+    bigSize: 2
+    bigScale: {x: 1, y: 1, z: 1}
+    bigRandomRotate: 0
+    hideOnBoardEdge: 1
+    edgePrefabs: []
+    edgePostPrefab: {fileID: 0}
+    edgePostEvery: 5
   - value: 2
     note: "\u969C\u5BB3\u7269(\u6728\u7BB1\u30FB\u6A3D)"
     prefab: {fileID: 9106408349891849962, guid: c5f533182b2c65349bbd3d3947c23311, type: 3}
@@ -38,3 +44,7 @@ MonoBehaviour:
     bigSize: 2
     bigScale: {x: 1, y: 1, z: 1}
     bigRandomRotate: 0
+    hideOnBoardEdge: 0
+    edgePrefabs: []
+    edgePostPrefab: {fileID: 0}
+    edgePostEvery: 5
