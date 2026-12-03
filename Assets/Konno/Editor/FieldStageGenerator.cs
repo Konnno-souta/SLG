@@ -106,6 +106,15 @@ public sealed class FieldStageGenerator : EditorWindow
     [SerializeField] private TerrainLayer grassLightLayer;
     [SerializeField] private TerrainLayer soilLayer;
     [SerializeField] private float hillHeight = 2.5f;
+    [Tooltip("オン: 盤面のふち(CSVの外周の1)には木や岩を置かない(通れないのはCSVどおり)")]
+    [SerializeField] private bool hideNatureEdge = true;
+
+    // 下草の色(Terrain Sample の下草は専用シェーダーで色を付けるため、そのままだと白く見える)
+    [Tooltip("下草のマテリアルを、緑色を掛けたURPのマテリアルに差し替える(パックのファイルは変更しない)")]
+    [SerializeField] private bool fixPlantColor = true;
+    [SerializeField] private Color plantColor = new Color(0.42f, 0.6f, 0.24f);
+    [Tooltip("下草の色のばらつき(株ごとに少し明るさを変える)")]
+    [SerializeField, Range(0f, 0.4f)] private float plantColorVariation = 0.15f;
 
     // 木の大きさ(平原・森)。「マス」は Cell Size 単位
     [Tooltip("盤面の外に置く木の横幅(マス)の範囲")]
@@ -250,10 +259,14 @@ public sealed class FieldStageGenerator : EditorWindow
             Prop(so, "boulder", "苔岩");
             Prop(so, "fence", "柵(平原のみ)");
             Prop(so, "undergrowth", "下草(TerrainSampleの茂み・シダなど)");
+            Prop(so, "fixPlantColor", "下草を緑色にする(白く見えるとき)");
+            Prop(so, "plantColor", "下草の色");
+            Prop(so, "plantColorVariation", "下草の色のばらつき");
             Prop(so, "grassLayer", "草のレイヤー");
             Prop(so, "grassLightLayer", "明るい草のレイヤー");
             Prop(so, "soilLayer", "土のレイヤー");
             Prop(so, "hillHeight", "外側の丘の高さ(m)");
+            Prop(so, "hideNatureEdge", "盤面のふち(CSVの外周)には木や岩を置かない");
 
             Header("木の大きさ");
             Prop(so, "treeSizeMin", "盤面の外の木 横幅 最小(マス)");
@@ -410,6 +423,7 @@ public sealed class FieldStageGenerator : EditorWindow
         undergrowth.Clear();
         AutoFind();
         hillHeight = type == FieldType.Forest ? 1.5f : 2.5f;
+        plantColor = type == FieldType.Forest ? new Color(0.3f, 0.47f, 0.18f) : new Color(0.42f, 0.6f, 0.24f);
         decorDensity = 1f;
         ApplyTreeDefaults();
     }
@@ -484,6 +498,7 @@ public sealed class FieldStageGenerator : EditorWindow
         rng = new System.Random(seed);
         placed.Clear();
         sizeCache.Clear();
+        plantMaterials.Clear();
 
         Terrain terrain = null;
         if (type == FieldType.Town) BuildPavedGround(root.transform);
@@ -1032,6 +1047,81 @@ public sealed class FieldStageGenerator : EditorWindow
         GameObjectUtility.SetStaticEditorFlags(go, StaticEditorFlags.BatchingStatic);
     }
 
+    // ================================================================ 下草の色
+
+    private readonly Dictionary<string, Material> plantMaterials = new Dictionary<string, Material>();
+
+    // 元のマテリアルのテクスチャを使い、緑色を掛けたURP Litのマテリアルを作る(切り抜き・両面表示)
+    // shade: 0=普通 1=少し暗い 2=少し明るい
+    private Material PlantMaterial(Material src, int shade)
+    {
+        string key = src.GetInstanceID() + "_" + shade;
+        if (plantMaterials.TryGetValue(key, out Material cached)) return cached;
+
+        string folder = $"{outputFolder}/Plants";
+        EnsureFolder(folder);
+        string path = $"{folder}/{rootName}_{Sanitize(src.name)}_Green{shade}.mat";
+
+        Material mat = AssetDatabase.LoadAssetAtPath<Material>(path);
+        if (mat == null)
+        {
+            Shader lit = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
+            mat = new Material(lit);
+            AssetDatabase.CreateAsset(mat, path);
+        }
+
+        float k = shade == 1 ? 1f - plantColorVariation : shade == 2 ? 1f + plantColorVariation : 1f;
+        Color c = plantColor * k;
+        c.a = 1f;
+        Texture tex = FindAlbedoTexture(src);
+        if (mat.HasProperty("_BaseMap")) mat.SetTexture("_BaseMap", tex);
+        if (mat.HasProperty("_MainTex")) mat.SetTexture("_MainTex", tex);
+        SetColor(mat, c);
+        if (mat.HasProperty("_Smoothness")) mat.SetFloat("_Smoothness", 0.05f);
+        if (mat.HasProperty("_Metallic")) mat.SetFloat("_Metallic", 0f);
+
+        // 葉の形に切り抜く(テクスチャのアルファ)
+        if (mat.HasProperty("_AlphaClip")) mat.SetFloat("_AlphaClip", 1f);
+        if (mat.HasProperty("_Cutoff")) mat.SetFloat("_Cutoff", 0.4f);
+        mat.EnableKeyword("_ALPHATEST_ON");
+        // 葉の裏も見えるように両面表示
+        if (mat.HasProperty("_Cull")) mat.SetFloat("_Cull", 0f);
+        mat.doubleSidedGI = true;
+        mat.renderQueue = (int)RenderQueue.AlphaTest;
+        if (gpuInstancing) mat.enableInstancing = true;
+        EditorUtility.SetDirty(mat);
+
+        plantMaterials[key] = mat;
+        return mat;
+    }
+
+    // マテリアルから色のテクスチャを探す(名前に Base / Main / Albedo / Diffuse / Color を含むものを優先)
+    private static Texture FindAlbedoTexture(Material src)
+    {
+        Shader sh = src.shader;
+        Texture best = null;
+        int bestScore = -1;
+        for (int i = 0; i < sh.GetPropertyCount(); i++)
+        {
+            if (sh.GetPropertyType(i) != ShaderPropertyType.Texture) continue;
+            string n = sh.GetPropertyName(i);
+            Texture t = src.GetTexture(n);
+            if (t == null) continue;
+            string lower = n.ToLowerInvariant();
+            if (lower.Contains("normal") || lower.Contains("bump") || lower.Contains("mask") || lower.Contains("noise")) continue;
+            int score = lower.Contains("base") || lower.Contains("main") || lower.Contains("albedo") ||
+                        lower.Contains("diffuse") || lower.Contains("color") ? 2 : 1;
+            if (score > bestScore) { best = t; bestScore = score; }
+        }
+        return best;
+    }
+
+    private static string Sanitize(string name)
+    {
+        foreach (char ch in Path.GetInvalidFileNameChars()) name = name.Replace(ch, '_');
+        return name;
+    }
+
     private float StreetNorth() => (type == FieldType.Town && streetLayout ? Mathf.Max(0f, streetNorthCells) : marginCells) * cellSize;
     private float StreetSouth() => (type == FieldType.Town && streetLayout ? Mathf.Max(0f, streetSouthCells) : marginCells) * cellSize;
 
@@ -1184,7 +1274,21 @@ public sealed class FieldStageGenerator : EditorWindow
             Scatter(count, 0.45f * cellSize, 0.5f, p =>
             {
                 GameObject g = list[rng.Next(list.Count)];
-                Spawn(g, plants, OnGround(p, terrain), Rand(0f, 360f), Vector3.one * Rand(0.8f, 1.3f));
+                Vector3 pos = OnGround(p, terrain);
+                Spawn(g, plants, pos, Rand(0f, 360f), Vector3.one * Rand(0.8f, 1.3f));
+                if (fixPlantColor)
+                {
+                    // 直前に置いた下草のマテリアルを、緑色の物に差し替える(3段階の明るさから選ぶ)
+                    Transform last = plants.GetChild(plants.childCount - 1);
+                    int shade = rng.Next(3);
+                    foreach (Renderer r in last.GetComponentsInChildren<Renderer>(true))
+                    {
+                        Material[] mats = r.sharedMaterials;
+                        for (int k = 0; k < mats.Length; k++)
+                            if (mats[k] != null) mats[k] = PlantMaterial(mats[k], shade);
+                        r.sharedMaterials = mats;
+                    }
+                }
                 return true;
             }, false);
         }
@@ -1282,7 +1386,7 @@ public sealed class FieldStageGenerator : EditorWindow
                 }
             case FieldType.Plain:
                 {
-                    var rock = new TileChipSet.Chip { value = 1, note = "通行不可(大岩)", prefab = boulder, randomRotate = true, scaleJitter = 0.1f };
+                    var rock = new TileChipSet.Chip { value = 1, note = "通行不可(大岩)", prefab = boulder, randomRotate = true, scaleJitter = 0.1f, hideOnBoardEdge = hideNatureEdge };
                     if (boulder != null)
                     {
                         rock.scale = FitScale(boulder, 1.2f * cellSize, 0.95f * cellSize);
@@ -1292,14 +1396,14 @@ public sealed class FieldStageGenerator : EditorWindow
                     }
                     chips.Add(rock);
 
-                    var tree = new TileChipSet.Chip { value = 2, note = "障害物(木)", prefab = oak, randomRotate = true, scaleJitter = chipTreeJitter };
+                    var tree = new TileChipSet.Chip { value = 2, note = "障害物(木)", prefab = oak, randomRotate = true, scaleJitter = chipTreeJitter, hideOnBoardEdge = hideNatureEdge };
                     if (oak != null) tree.scale = FitScale(oak, Mathf.Max(0.2f, chipTreeSize) * cellSize, Mathf.Max(0.2f, chipTreeHeight) * cellSize);
                     chips.Add(tree);
                     break;
                 }
             case FieldType.Forest:
                 {
-                    var tree = new TileChipSet.Chip { value = 1, note = "通行不可(木の密集)", prefab = oak, randomRotate = true, scaleJitter = chipTreeJitter };
+                    var tree = new TileChipSet.Chip { value = 1, note = "通行不可(木の密集)", prefab = oak, randomRotate = true, scaleJitter = chipTreeJitter, hideOnBoardEdge = hideNatureEdge };
                     if (oak != null)
                     {
                         tree.scale = FitScale(oak, Mathf.Max(0.2f, chipTreeSize) * cellSize, Mathf.Max(0.2f, chipTreeHeight) * cellSize);
@@ -1309,7 +1413,7 @@ public sealed class FieldStageGenerator : EditorWindow
                     }
                     chips.Add(tree);
 
-                    var rock = new TileChipSet.Chip { value = 2, note = "障害物(岩)", prefab = boulder, randomRotate = true, scaleJitter = 0.1f };
+                    var rock = new TileChipSet.Chip { value = 2, note = "障害物(岩)", prefab = boulder, randomRotate = true, scaleJitter = 0.1f, hideOnBoardEdge = hideNatureEdge };
                     if (boulder != null) rock.scale = FitScale(boulder, 1.0f * cellSize, 0.7f * cellSize);
                     chips.Add(rock);
                     break;
