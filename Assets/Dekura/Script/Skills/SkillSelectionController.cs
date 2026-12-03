@@ -8,17 +8,17 @@ using UnityEngine.InputSystem;
 // クリック受付・範囲表示・キャンセルはここで行う。
 public sealed class SkillSelectionController : MonoBehaviour
 {
+    [Header("UnitSelectionControllerと同じものを設定")]
+
     [SerializeField] private UnitSelectionController selection;
     [SerializeField] private GridClickInput gridInput;
     [SerializeField] private BattleCommandPanel commandPanel;
     [SerializeField] private AttackRangeOverlay overlay;
 
-    [Header("通常攻撃型スキル用(UnitSelectionControllerと同じものを設定)")]
     [SerializeField] private AttackTargetPreviewPanel attackPreviewPanel;
     [SerializeField] private BattleCombatEffectPlayer effectPlayer;
     [SerializeField] private BattleCombatCameraController combatCamera;
 
-    [Header("移動を伴うスキル用(UnitSelectionControllerと同じものを設定)")]
     [SerializeField] private GridDebugView gridDebugView;
 
     private UnitView user;
