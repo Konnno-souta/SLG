@@ -8887,6 +8887,9 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 6846659341408791651, guid: 4c72217d56dcb6749a897a75cad1f34e, type: 3}
       insertIndex: -1
       addedObject: {fileID: 4157629435286881488}
+    - targetCorrespondingSourceObject: {fileID: 6846659341408791651, guid: 4c72217d56dcb6749a897a75cad1f34e, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 4732190476399525860}
   m_SourcePrefab: {fileID: 100100000, guid: 4c72217d56dcb6749a897a75cad1f34e, type: 3}
 --- !u!4 &1277532693578450527 stripped
 Transform:
@@ -8922,6 +8925,18 @@ LODGroup:
     renderers:
     - renderer: {fileID: 2838305501802112121}
   m_Enabled: 1
+--- !u!114 &4732190476399525860
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5729935980525352943}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a815cea95fa9ac8479e2bb6a40a239ab, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::BattleDuelScenerySource
 --- !u!1001 &1191651101248261579
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -16009,6 +16024,9 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 6846659341408791651, guid: 4c72217d56dcb6749a897a75cad1f34e, type: 3}
       insertIndex: -1
       addedObject: {fileID: 2414999465797993920}
+    - targetCorrespondingSourceObject: {fileID: 6846659341408791651, guid: 4c72217d56dcb6749a897a75cad1f34e, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 9135170108714931545}
   m_SourcePrefab: {fileID: 100100000, guid: 4c72217d56dcb6749a897a75cad1f34e, type: 3}
 --- !u!4 &2172474021011075807 stripped
 Transform:
@@ -16044,6 +16062,18 @@ LODGroup:
     renderers:
     - renderer: {fileID: 2954140882693230841}
   m_Enabled: 1
+--- !u!114 &9135170108714931545
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4618523612928885615}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a815cea95fa9ac8479e2bb6a40a239ab, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::BattleDuelScenerySource
 --- !u!1001 &2304904670525885549
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -43479,6 +43509,9 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 2033042594564242737, guid: 4ac675d55f1c7094790ba7ed4b393ddf, type: 3}
       insertIndex: -1
       addedObject: {fileID: 739819517472590552}
+    - targetCorrespondingSourceObject: {fileID: 2033042594564242737, guid: 4ac675d55f1c7094790ba7ed4b393ddf, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1996417932178048564}
   m_SourcePrefab: {fileID: 100100000, guid: 4ac675d55f1c7094790ba7ed4b393ddf, type: 3}
 --- !u!23 &1607981879215539933 stripped
 MeshRenderer:
@@ -43514,6 +43547,18 @@ LODGroup:
     renderers:
     - renderer: {fileID: 1607981879215539933}
   m_Enabled: 1
+--- !u!114 &1996417932178048564
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5412529960876751553}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a815cea95fa9ac8479e2bb6a40a239ab, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::BattleDuelScenerySource
 --- !u!1001 &6292865184464995401
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -43829,6 +43874,9 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 6011036630121576164, guid: 0ec1c69bd47ad864f96cc2b516f6cd4b, type: 3}
       insertIndex: -1
       addedObject: {fileID: 8808234475450491860}
+    - targetCorrespondingSourceObject: {fileID: 6011036630121576164, guid: 0ec1c69bd47ad864f96cc2b516f6cd4b, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 2655083384159055262}
   m_SourcePrefab: {fileID: 100100000, guid: 0ec1c69bd47ad864f96cc2b516f6cd4b, type: 3}
 --- !u!1 &352550123628561923 stripped
 GameObject:
@@ -43854,6 +43902,18 @@ LODGroup:
     renderers:
     - renderer: {fileID: 2951830589202222628}
   m_Enabled: 1
+--- !u!114 &2655083384159055262
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 352550123628561923}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a815cea95fa9ac8479e2bb6a40a239ab, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::BattleDuelScenerySource
 --- !u!23 &2951830589202222628 stripped
 MeshRenderer:
   m_CorrespondingSourceObject: {fileID: 9185370473857334979, guid: 0ec1c69bd47ad864f96cc2b516f6cd4b, type: 3}
@@ -55517,6 +55577,9 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 8267427934229748759, guid: cce04f533c148314abf74aff71206ec7, type: 3}
       insertIndex: -1
       addedObject: {fileID: 6972562508813848664}
+    - targetCorrespondingSourceObject: {fileID: 8267427934229748759, guid: cce04f533c148314abf74aff71206ec7, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 5458725585726027478}
   m_SourcePrefab: {fileID: 100100000, guid: cce04f533c148314abf74aff71206ec7, type: 3}
 --- !u!23 &1739154655029207353 stripped
 MeshRenderer:
@@ -55547,6 +55610,18 @@ LODGroup:
     renderers:
     - renderer: {fileID: 1739154655029207353}
   m_Enabled: 1
+--- !u!114 &5458725585726027478
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2200703011203367611}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a815cea95fa9ac8479e2bb6a40a239ab, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::BattleDuelScenerySource
 --- !u!4 &6332339307307497689 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 4310304732095800949, guid: cce04f533c148314abf74aff71206ec7, type: 3}
@@ -57629,6 +57704,9 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 6011036630121576164, guid: 0ec1c69bd47ad864f96cc2b516f6cd4b, type: 3}
       insertIndex: -1
       addedObject: {fileID: 1070364342914282782}
+    - targetCorrespondingSourceObject: {fileID: 6011036630121576164, guid: 0ec1c69bd47ad864f96cc2b516f6cd4b, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 6477021203077103828}
   m_SourcePrefab: {fileID: 100100000, guid: 0ec1c69bd47ad864f96cc2b516f6cd4b, type: 3}
 --- !u!4 &930401162305055907 stripped
 Transform:
@@ -57664,6 +57742,18 @@ LODGroup:
     renderers:
     - renderer: {fileID: 1009748790534953408}
   m_Enabled: 1
+--- !u!114 &6477021203077103828
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2454700515139129831}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a815cea95fa9ac8479e2bb6a40a239ab, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::BattleDuelScenerySource
 --- !u!1001 &8182309836770614669
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -62439,6 +62529,9 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 398929321252300881, guid: 4e6885e0d11bd224fa27617a4657c329, type: 3}
       insertIndex: -1
       addedObject: {fileID: 1988590705233753335}
+    - targetCorrespondingSourceObject: {fileID: 398929321252300881, guid: 4e6885e0d11bd224fa27617a4657c329, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 430238009894093639}
   m_SourcePrefab: {fileID: 100100000, guid: 4e6885e0d11bd224fa27617a4657c329, type: 3}
 --- !u!4 &1230436306809394429 stripped
 Transform:
@@ -62474,6 +62567,18 @@ LODGroup:
     renderers:
     - renderer: {fileID: 2682946421693601794}
   m_Enabled: 1
+--- !u!114 &430238009894093639
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8748410151371756222}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a815cea95fa9ac8479e2bb6a40a239ab, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::BattleDuelScenerySource
 --- !u!1001 &9012347627532249940
 PrefabInstance:
   m_ObjectHideFlags: 0

@@ -1,15 +1,8 @@
-
 using System;
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
-/// <summary>
-/// 第25段階：クラス別・所属別の攻撃・被弾エフェクト。
-/// 現在のClassID / RangeTypeを参照。
-/// 味方は通常色、敵は赤色を使用する。
-/// HPやターン管理には干渉しない。
-/// </summary>
 public sealed class BattleCombatEffectPlayer : MonoBehaviour
 {
     public enum AttackVisual
@@ -49,11 +42,10 @@ public sealed class BattleCombatEffectPlayer : MonoBehaviour
 
         public float slashAngle;
 
-        [Header("Custom使用時：味方用")]
+        [Header("Custom使用時")]
         public GameObject customAttack;
         public GameObject customHit;
 
-        [Header("Custom使用時：敵用")]
         public GameObject customAttackRed;
         public GameObject customHitRed;
 
@@ -72,45 +64,37 @@ public sealed class BattleCombatEffectPlayer : MonoBehaviour
         }
     }
 
-    // ====================================
-    // 味方用Prefab
-    // ====================================
+    [Header("戦闘カメラ連携")]
+    [SerializeField]
+    private BattleCombatCameraController combatCamera;
 
-    [Header("味方用：攻撃Prefab")]
+    [Header("攻撃Prefab")]
     [SerializeField] private GameObject atkKesa;
     [SerializeField] private GameObject atkThrust;
     [SerializeField] private GameObject atkSweep;
     [SerializeField] private GameObject atkRising;
     [SerializeField] private GameObject atkArrow;
 
-    [Header("味方用：被弾Prefab")]
+    [Header("被弾Prefab")]
     [SerializeField] private GameObject hitSlash;
     [SerializeField] private GameObject hitSlashCrit;
     [SerializeField] private GameObject hitPierce;
     [SerializeField] private GameObject hitPierceCrit;
     [SerializeField] private GameObject hitBlunt;
 
-    // ====================================
-    // 敵用Prefab
-    // ====================================
-
-    [Header("敵用：赤色攻撃Prefab")]
+    [Header("敵用・赤色 攻撃Prefab")]
     [SerializeField] private GameObject atkKesaRed;
     [SerializeField] private GameObject atkThrustRed;
     [SerializeField] private GameObject atkSweepRed;
     [SerializeField] private GameObject atkRisingRed;
     [SerializeField] private GameObject atkArrowRed;
 
-    [Header("敵用：赤色被弾Prefab")]
+    [Header("敵用・赤色 被弾Prefab")]
     [SerializeField] private GameObject hitSlashRed;
     [SerializeField] private GameObject hitSlashCritRed;
     [SerializeField] private GameObject hitPierceRed;
     [SerializeField] private GameObject hitPierceCritRed;
     [SerializeField] private GameObject hitBluntRed;
-
-    // ====================================
-    // 位置と速度
-    // ====================================
 
     [Header("位置調整")]
     [SerializeField] private float attackHeight = 0f;
@@ -122,10 +106,6 @@ public sealed class BattleCombatEffectPlayer : MonoBehaviour
     [SerializeField, Min(0.1f)]
     private float arrowTravelSpeed = 12f;
 
-    // ====================================
-    // クラス別設定
-    // ====================================
-
     [Header("クラス別ルール")]
     [SerializeField]
     private List<EffectRule> rules = new List<EffectRule>
@@ -134,8 +114,7 @@ public sealed class BattleCombatEffectPlayer : MonoBehaviour
             "Braver",
             AttackVisual.Kesa,
             HitVisual.Slash,
-            0.18f,
-            -35f),
+            0.18f, -35f),
 
         new EffectRule(
             "Trident",
@@ -184,41 +163,73 @@ public sealed class BattleCombatEffectPlayer : MonoBehaviour
     [SerializeField]
     private bool showLogs = false;
 
-    // ====================================
-    // 攻撃エフェクト
-    // ====================================
+    // ========================================
+    // 演出用座標の取得
+    // ========================================
 
-    /// <summary>
-    /// 攻撃側のクラスとチームを判定し、
-    /// 対応する攻撃エフェクトを生成する。
-    /// 戻り値は着弾までの待機秒数。
-    /// </summary>
+    private Transform GetVisualTransform(
+        UnitView unit,
+        bool isHitTarget = false)
+    {
+        if (unit == null)
+        {
+            return null;
+        }
+
+        if (combatCamera == null)
+        {
+            combatCamera =
+                FindFirstObjectByType<
+                    BattleCombatCameraController>();
+        }
+
+        if (combatCamera != null)
+        {
+            return combatCamera.GetEffectTransform(
+                unit,
+                isHitTarget
+            );
+        }
+
+        return unit.transform;
+    }
+
+    private Transform GetEffectParent()
+    {
+        return combatCamera != null
+            ? combatCamera.EffectParent
+            : null;
+    }
+
+    // ========================================
+    // 攻撃エフェクト
+    // ========================================
+
     public float PlayAttack(
         UnitView attacker,
         UnitView target)
     {
-        if (attacker == null || target == null)
-        {
-            return 0f;
-        }
-
         EffectRule rule = FindRule(attacker);
 
-        if (rule == null)
+        if (rule == null ||
+            attacker == null ||
+            target == null)
         {
             return 0f;
         }
 
-        bool isEnemy =
-            attacker.State.Team == UnitTeam.Enemy;
+        // 本物のユニットの代わりに
+        // 演出用モデルのTransformを取得。
+        Transform attackTransform =
+            GetVisualTransform(attacker);
 
-        GameObject prefab =
-            GetAttackPrefab(rule, isEnemy);
+        Transform targetTransform =
+            GetVisualTransform(target);
 
         Vector3 direction =
             DirectionTo(
-                attacker.transform,
-                target.transform
+                attackTransform,
+                targetTransform
             );
 
         Quaternion rotation =
@@ -227,18 +238,23 @@ public sealed class BattleCombatEffectPlayer : MonoBehaviour
                 Vector3.up
             );
 
+        bool isEnemy =
+            attacker.State.Team == UnitTeam.Enemy;
+
+        GameObject prefab =
+            GetAttackPrefab(rule, isEnemy);
+
         float delay =
             Mathf.Max(0f, rule.hitDelay);
 
-        // 弓攻撃の場合
         if (rule.attack == AttackVisual.Arrow)
         {
             Vector3 start =
-                attacker.transform.position +
+                attackTransform.position +
                 Vector3.up * arrowHeight;
 
             Vector3 end =
-                target.transform.position +
+                targetTransform.position +
                 Vector3.up * hitHeight;
 
             delay =
@@ -250,16 +266,14 @@ public sealed class BattleCombatEffectPlayer : MonoBehaviour
                 GameObject carrier =
                     new GameObject("ArrowEffectCarrier");
 
-                Vector3 arrowDirection = end - start;
-
-                Quaternion arrowRotation =
-                    arrowDirection.sqrMagnitude > 0.0001f
-                    ? Quaternion.LookRotation(arrowDirection)
-                    : rotation;
+                carrier.transform.SetParent(
+                    GetEffectParent(),
+                    false
+                );
 
                 carrier.transform.SetPositionAndRotation(
                     start,
-                    arrowRotation
+                    rotation
                 );
 
                 Instantiate(
@@ -281,13 +295,14 @@ public sealed class BattleCombatEffectPlayer : MonoBehaviour
         else if (prefab != null)
         {
             Vector3 position =
-                attacker.transform.position +
+                attackTransform.position +
                 Vector3.up * attackHeight;
 
             Instantiate(
                 prefab,
                 position,
-                rotation
+                rotation,
+                GetEffectParent()
             );
         }
 
@@ -295,7 +310,6 @@ public sealed class BattleCombatEffectPlayer : MonoBehaviour
         {
             Debug.Log(
                 $"【攻撃FX】{rule.rangeType}" +
-                $" / {(isEnemy ? "敵・赤" : "味方")}" +
                 $" / {rule.attack}" +
                 $" / Delay={delay:F2}",
                 this
@@ -305,23 +319,27 @@ public sealed class BattleCombatEffectPlayer : MonoBehaviour
         return delay;
     }
 
-    // ====================================
+    // ========================================
     // 被弾エフェクト
-    // ====================================
+    // ========================================
 
-    /// <summary>
-    /// 攻撃した側の所属に応じた
-    /// 被弾エフェクトを生成する。
-    /// </summary>
     public void PlayHit(
         UnitView attacker,
         UnitView target,
         bool critical = false)
     {
-        if (attacker == null || target == null)
+        if (attacker == null ||
+            target == null)
         {
             return;
         }
+
+        Transform attackTransform =
+            GetVisualTransform(attacker);
+
+        // 庇うなどで実際の対象が変わった場合にも対応
+        Transform targetTransform =
+            GetVisualTransform(target, true);
 
         EffectRule rule = FindRule(attacker);
 
@@ -334,11 +352,7 @@ public sealed class BattleCombatEffectPlayer : MonoBehaviour
             attacker.State.Team == UnitTeam.Enemy;
 
         GameObject prefab =
-            GetHitPrefab(
-                rule,
-                critical,
-                isEnemy
-            );
+            GetHitPrefab(rule, critical, isEnemy);
 
         if (prefab == null)
         {
@@ -347,12 +361,12 @@ public sealed class BattleCombatEffectPlayer : MonoBehaviour
 
         Vector3 direction =
             DirectionTo(
-                attacker.transform,
-                target.transform
+                attackTransform,
+                targetTransform
             );
 
         Vector3 position =
-            target.transform.position +
+            targetTransform.position +
             Vector3.up * hitHeight -
             direction * hitForwardOffset;
 
@@ -373,23 +387,23 @@ public sealed class BattleCombatEffectPlayer : MonoBehaviour
         Instantiate(
             prefab,
             position,
-            rotation
+            rotation,
+            GetEffectParent()
         );
 
         if (showLogs)
         {
             Debug.Log(
                 $"【被弾FX】{rule.rangeType}" +
-                $" / {(isEnemy ? "敵・赤" : "味方")}" +
                 $" / {rule.hit}",
                 this
             );
         }
     }
 
-    // ====================================
+    // ========================================
     // クラス別ルール検索
-    // ====================================
+    // ========================================
 
     private EffectRule FindRule(UnitView attacker)
     {
@@ -408,7 +422,7 @@ public sealed class BattleCombatEffectPlayer : MonoBehaviour
             return null;
         }
 
-        // ClassIDでの個別指定を優先
+        // ClassIDの個別指定を優先
         foreach (EffectRule rule in rules)
         {
             if (rule == null ||
@@ -454,9 +468,9 @@ public sealed class BattleCombatEffectPlayer : MonoBehaviour
         return null;
     }
 
-    // ====================================
-    // 攻撃Prefabの選択
-    // ====================================
+    // ========================================
+    // 攻撃Prefab取得
+    // ========================================
 
     private GameObject GetAttackPrefab(
         EffectRule rule,
@@ -465,29 +479,19 @@ public sealed class BattleCombatEffectPlayer : MonoBehaviour
         switch (rule.attack)
         {
             case AttackVisual.Kesa:
-                return isEnemy
-                    ? atkKesaRed
-                    : atkKesa;
+                return isEnemy ? atkKesaRed : atkKesa;
 
             case AttackVisual.Thrust:
-                return isEnemy
-                    ? atkThrustRed
-                    : atkThrust;
+                return isEnemy ? atkThrustRed : atkThrust;
 
             case AttackVisual.Sweep:
-                return isEnemy
-                    ? atkSweepRed
-                    : atkSweep;
+                return isEnemy ? atkSweepRed : atkSweep;
 
             case AttackVisual.Rising:
-                return isEnemy
-                    ? atkRisingRed
-                    : atkRising;
+                return isEnemy ? atkRisingRed : atkRising;
 
             case AttackVisual.Arrow:
-                return isEnemy
-                    ? atkArrowRed
-                    : atkArrow;
+                return isEnemy ? atkArrowRed : atkArrow;
 
             case AttackVisual.Custom:
                 return isEnemy
@@ -499,9 +503,9 @@ public sealed class BattleCombatEffectPlayer : MonoBehaviour
         }
     }
 
-    // ====================================
-    // 被弾Prefabの選択
-    // ====================================
+    // ========================================
+    // 被弾Prefab取得
+    // ========================================
 
     private GameObject GetHitPrefab(
         EffectRule rule,
@@ -511,45 +515,43 @@ public sealed class BattleCombatEffectPlayer : MonoBehaviour
         switch (rule.hit)
         {
             case HitVisual.Slash:
-                {
-                    GameObject slash =
-                        isEnemy
-                        ? hitSlashRed
-                        : hitSlash;
 
-                    GameObject slashCrit =
-                        isEnemy
+                GameObject slash =
+                    isEnemy ? hitSlashRed : hitSlash;
+
+                GameObject slashCrit =
+                    isEnemy
                         ? hitSlashCritRed
                         : hitSlashCrit;
 
-                    return critical && slashCrit != null
-                        ? slashCrit
-                        : slash;
-                }
+                return critical && slashCrit != null
+                    ? slashCrit
+                    : slash;
 
             case HitVisual.Pierce:
-                {
-                    GameObject pierce =
-                        isEnemy
+
+                GameObject pierce =
+                    isEnemy
                         ? hitPierceRed
                         : hitPierce;
 
-                    GameObject pierceCrit =
-                        isEnemy
+                GameObject pierceCrit =
+                    isEnemy
                         ? hitPierceCritRed
                         : hitPierceCrit;
 
-                    return critical && pierceCrit != null
-                        ? pierceCrit
-                        : pierce;
-                }
+                return critical && pierceCrit != null
+                    ? pierceCrit
+                    : pierce;
 
             case HitVisual.Blunt:
+
                 return isEnemy
                     ? hitBluntRed
                     : hitBlunt;
 
             case HitVisual.Custom:
+
                 return isEnemy
                     ? rule.customHitRed
                     : rule.customHit;
@@ -559,36 +561,36 @@ public sealed class BattleCombatEffectPlayer : MonoBehaviour
         }
     }
 
-    // ====================================
+    // ========================================
     // 攻撃方向
-    // ====================================
+    // ========================================
 
     private static Vector3 DirectionTo(
         Transform attacker,
         Transform target)
     {
-        Vector3 dir =
+        Vector3 direction =
             target.position - attacker.position;
 
-        dir.y = 0f;
+        direction.y = 0f;
 
-        if (dir.sqrMagnitude < 0.0001f)
+        if (direction.sqrMagnitude < 0.0001f)
         {
-            dir = attacker.forward;
-            dir.y = 0f;
+            direction = attacker.forward;
+            direction.y = 0f;
         }
 
-        if (dir.sqrMagnitude < 0.0001f)
+        if (direction.sqrMagnitude < 0.0001f)
         {
-            dir = Vector3.forward;
+            direction = Vector3.forward;
         }
 
-        return dir.normalized;
+        return direction.normalized;
     }
 
-    // ====================================
-    // 弓エフェクトの移動
-    // ====================================
+    // ========================================
+    // 矢の移動
+    // ========================================
 
     private IEnumerator MoveArrow(
         Transform carrier,

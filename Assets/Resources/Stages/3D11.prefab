@@ -14184,6 +14184,7 @@ GameObject:
   m_Component:
   - component: {fileID: 8289902436705192744}
   - component: {fileID: 5311049244317095497}
+  - component: {fileID: 4469702605025057387}
   m_Layer: 0
   m_Name: 3D11
   m_TagString: Untagged
@@ -14228,6 +14229,18 @@ MonoBehaviour:
   fogEnd: 85
   tintCameraBackground: 1
   limitCameraFar: 1
+--- !u!114 &4469702605025057387
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7966683027299143684}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a815cea95fa9ac8479e2bb6a40a239ab, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::BattleDuelScenerySource
 --- !u!1 &8012694718234253941
 GameObject:
   m_ObjectHideFlags: 0
