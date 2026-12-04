@@ -43,6 +43,9 @@ public sealed class StageTileMapApplier : MonoBehaviour
     [Tooltip("通行不可マスのグリッド表示(GridDebugView)を隠す")]
     [SerializeField] private bool hideGridTilesOnBlocked = true;
 
+    [Tooltip("地形プレハブの飾り(GridDecor の付いた柱など)が、通行不可のマスと重なったら隠す")]
+    [SerializeField] private bool hideDecorOnBlocked = true;
+
     [Tooltip("チップをまとめて描画して軽くする(Static Batching)")]
     [SerializeField] private bool combineMeshes = true;
 
@@ -123,6 +126,7 @@ public sealed class StageTileMapApplier : MonoBehaviour
         Debug.Log($"タイル配置: {csv.name} を適用(通行不可 {blocked} マス)", this);
 
         if (buildVisuals) BuildChips(fieldName, fieldRoot);
+        if (hideDecorOnBlocked) HideDecorOnBlocked(fieldRoot);
         if (hideGridTilesOnBlocked && isActiveAndEnabled) StartCoroutine(HideGridTilesNextFrame());
         return true;
     }
@@ -198,66 +202,66 @@ public sealed class StageTileMapApplier : MonoBehaviour
                 if (chip == null || chip.bigPrefab == null || walkableValues.Contains(chip.value)) continue;
                 int n = Mathf.Max(2, chip.bigSize);
                 for (int y = 0; y + n <= grid.Height; y++)
-                    for (int x = 0; x + n <= grid.Width; x++)
-                    {
-                        if (!IsFreeBlock(x, y, n, chip.value)) continue;
-                        GameObject big = Instantiate(chip.bigPrefab, chipRoot);
-                        big.name = $"Big_{x}_{y}_{chip.value}";
-                        big.transform.localScale = Vector3.Scale(chip.bigPrefab.transform.localScale, chip.bigScale) * scale;
-                        if (chip.bigRandomRotate)
-                            big.transform.rotation = Quaternion.Euler(0f, rng.Next(4) * 90f, 0f);
-                        Vector3 a = grid.CellToWorld(new Vector2Int(x, y));
-                        Vector3 b = grid.CellToWorld(new Vector2Int(x + n - 1, y + n - 1));
-                        big.transform.position = (a + b) * 0.5f;
-                        for (int dx = 0; dx < n; dx++)
-                            for (int dy = 0; dy < n; dy++)
-                                chipObjects[new Vector2Int(x + dx, y + dy)] = big;
-                    }
+                for (int x = 0; x + n <= grid.Width; x++)
+                {
+                    if (!IsFreeBlock(x, y, n, chip.value)) continue;
+                    GameObject big = Instantiate(chip.bigPrefab, chipRoot);
+                    big.name = $"Big_{x}_{y}_{chip.value}";
+                    big.transform.localScale = Vector3.Scale(chip.bigPrefab.transform.localScale, chip.bigScale) * scale;
+                    if (chip.bigRandomRotate)
+                        big.transform.rotation = Quaternion.Euler(0f, rng.Next(4) * 90f, 0f);
+                    Vector3 a = grid.CellToWorld(new Vector2Int(x, y));
+                    Vector3 b = grid.CellToWorld(new Vector2Int(x + n - 1, y + n - 1));
+                    big.transform.position = (a + b) * 0.5f;
+                    for (int dx = 0; dx < n; dx++)
+                    for (int dy = 0; dy < n; dy++)
+                        chipObjects[new Vector2Int(x + dx, y + dy)] = big;
+                }
             }
         }
 
         // 2) 残りのマスに1マス用のチップを置く
         for (int x = 0; x < grid.Width; x++)
-            for (int y = 0; y < grid.Height; y++)
+        for (int y = 0; y < grid.Height; y++)
+        {
+            int v = Tiles[x, y];
+            if (walkableValues.Contains(v)) continue; // 通行できる床は地形Prefabの床をそのまま使う
+
+            Vector2Int p = new Vector2Int(x, y);
+            if (chipObjects.ContainsKey(p)) continue; // 大きなプレハブで埋まっている
+
+            TileChipSet.Chip chip = set != null ? set.Find(v) : null;
+            List<GameObject> candidates = chip != null ? chip.Candidates() : null;
+            GameObject go;
+            if (chip != null && chip.hideOnBoardEdge && IsBoardEdge(p))
+                continue; // ふちは見た目なし(通行不可のまま)
+            if (chip != null && chip.HasEdge && IsBoardEdge(p))
             {
-                int v = Tiles[x, y];
-                if (walkableValues.Contains(v)) continue; // 通行できる床は地形Prefabの床をそのまま使う
-
-                Vector2Int p = new Vector2Int(x, y);
-                if (chipObjects.ContainsKey(p)) continue; // 大きなプレハブで埋まっている
-
-                TileChipSet.Chip chip = set != null ? set.Find(v) : null;
-                List<GameObject> candidates = chip != null ? chip.Candidates() : null;
-                GameObject go;
-                if (chip != null && chip.hideOnBoardEdge && IsBoardEdge(p))
-                    continue; // ふちは見た目なし(通行不可のまま)
-                if (chip != null && chip.HasEdge && IsBoardEdge(p))
-                {
-                    go = MakeEdgeChip(chip, p, scale, rng);
-                    go.name = $"Edge_{x}_{y}_{v}";
-                    chipObjects[p] = go;
-                    continue;
-                }
-                if (candidates != null && candidates.Count > 0)
-                {
-                    GameObject prefab = candidates[rng.Next(candidates.Count)];
-                    go = Instantiate(prefab, chipRoot);
-                    float jitter = 1f + ((float)rng.NextDouble() * 2f - 1f) * chip.scaleJitter;
-                    go.transform.localScale = Vector3.Scale(prefab.transform.localScale, chip.scale) * (scale * jitter);
-                    if (chip.randomRotate)
-                        go.transform.rotation = Quaternion.Euler(0f, rng.Next(4) * 90f, 0f);
-                    else
-                        culled.Add(p);
-                }
-                else
-                {
-                    go = MakeFallback(v);
-                    go.transform.SetParent(chipRoot, false);
-                }
-                go.name = $"Chip_{x}_{y}_{v}";
-                go.transform.position = grid.CellToWorld(p);
+                go = MakeEdgeChip(chip, p, scale, rng);
+                go.name = $"Edge_{x}_{y}_{v}";
                 chipObjects[p] = go;
+                continue;
             }
+            if (candidates != null && candidates.Count > 0)
+            {
+                GameObject prefab = candidates[rng.Next(candidates.Count)];
+                go = Instantiate(prefab, chipRoot);
+                float jitter = 1f + ((float)rng.NextDouble() * 2f - 1f) * chip.scaleJitter;
+                go.transform.localScale = Vector3.Scale(prefab.transform.localScale, chip.scale) * (scale * jitter);
+                if (chip.randomRotate)
+                    go.transform.rotation = Quaternion.Euler(0f, rng.Next(4) * 90f, 0f);
+                else
+                    culled.Add(p);
+            }
+            else
+            {
+                go = MakeFallback(v);
+                go.transform.SetParent(chipRoot, false);
+            }
+            go.name = $"Chip_{x}_{y}_{v}";
+            go.transform.position = grid.CellToWorld(p);
+            chipObjects[p] = go;
+        }
 
         // 同じ値のチップが隣り合う面は見えないので消す(子の Face_N / Face_S / Face_E / Face_W)
         foreach (Vector2Int p in culled)
@@ -271,6 +275,20 @@ public sealed class StageTileMapApplier : MonoBehaviour
         }
 
         if (combineMeshes) StaticBatchingUtility.Combine(rootGo);
+    }
+
+    // 地形プレハブの飾りのうち、通行不可マス(壁・障害物)と重なるものを隠す
+    private void HideDecorOnBlocked(Transform fieldRoot)
+    {
+        if (fieldRoot == null) return;
+        int hidden = 0;
+        foreach (GridDecor decor in fieldRoot.GetComponentsInChildren<GridDecor>(true))
+        {
+            bool blocked = decor.AnyCell(p => grid.IsInside(p) && !grid.IsWalkable(p));
+            decor.gameObject.SetActive(!blocked);
+            if (blocked) hidden++;
+        }
+        if (hidden > 0) Debug.Log($"タイル配置: 障害物と重なる飾りを {hidden} 個隠しました。", this);
     }
 
     private bool IsBoardEdge(Vector2Int p) =>
@@ -304,11 +322,11 @@ public sealed class StageTileMapApplier : MonoBehaviour
     private bool IsFreeBlock(int x, int y, int n, int value)
     {
         for (int dx = 0; dx < n; dx++)
-            for (int dy = 0; dy < n; dy++)
-            {
-                Vector2Int p = new Vector2Int(x + dx, y + dy);
-                if (Tiles[p.x, p.y] != value || chipObjects.ContainsKey(p)) return false;
-            }
+        for (int dy = 0; dy < n; dy++)
+        {
+            Vector2Int p = new Vector2Int(x + dx, y + dy);
+            if (Tiles[p.x, p.y] != value || chipObjects.ContainsKey(p)) return false;
+        }
         return true;
     }
 
@@ -373,12 +391,12 @@ public sealed class StageTileMapApplier : MonoBehaviour
         yield return null; // GridDebugView.Start がマスを作り終わるのを待つ
         if (grid == null) yield break;
         for (int x = 0; x < grid.Width; x++)
-            for (int y = 0; y < grid.Height; y++)
-            {
-                if (grid.IsWalkable(new Vector2Int(x, y))) continue;
-                Transform tile = grid.transform.Find($"GridCell_{x}_{y}");
-                if (tile != null) tile.gameObject.SetActive(false);
-            }
+        for (int y = 0; y < grid.Height; y++)
+        {
+            if (grid.IsWalkable(new Vector2Int(x, y))) continue;
+            Transform tile = grid.transform.Find($"GridCell_{x}_{y}");
+            if (tile != null) tile.gameObject.SetActive(false);
+        }
     }
 
     private void Clear()
@@ -419,14 +437,14 @@ public sealed class StageTileMapApplier : MonoBehaviour
         foreach (string[] l in lines) cols = Mathf.Max(cols, l.Length);
         int[,] result = new int[lines.Count, cols];
         for (int r = 0; r < lines.Count; r++)
-            for (int c = 0; c < lines[r].Length; c++)
-            {
-                string s = lines[r][c].Trim();
-                if (s.Length == 0) continue;
-                if (!int.TryParse(s, out int v))
-                    throw new FormatException($"{r + 1}行{c + 1}列目「{s}」は数字ではありません。");
-                result[r, c] = v;
-            }
+        for (int c = 0; c < lines[r].Length; c++)
+        {
+            string s = lines[r][c].Trim();
+            if (s.Length == 0) continue;
+            if (!int.TryParse(s, out int v))
+                throw new FormatException($"{r + 1}行{c + 1}列目「{s}」は数字ではありません。");
+            result[r, c] = v;
+        }
         return result;
     }
 

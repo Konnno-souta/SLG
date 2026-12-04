@@ -335,7 +335,7 @@ MonoBehaviour:
   sectionSpacing: 160
   beforeFinalSpacing: 300
   nameLineSpacing: 10
-  font: {fileID: 11400000, guid: 8a310127899e66a4c87ffa480872feca, type: 2}
+  font: {fileID: 11400000, guid: 194a4c8eadf0f564ba21df03c315ff00, type: 2}
   titleSize: 52
   titleColor: {r: 1, g: 0.85, b: 0.5, a: 1}
   titleStyle: 1

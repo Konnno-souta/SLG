@@ -90,6 +90,8 @@ namespace Conversation
         public int[] autoShowOrder = { 0, 2, 1 };
         /// <summary>Database にいるキャラのID（ここにいる話者だけ自動で出す）</summary>
         public HashSet<string> knownCharacters;
+        /// <summary>Database の Emotes に画像が登録してある名前（Rea1 など）。あればその画像を出す</summary>
+        public HashSet<string> knownEmotes;
 
         static bool IsPlaceCard(string t)
         {
@@ -391,6 +393,10 @@ namespace Conversation
         string EmoteFor(string reactionId)
         {
             if (string.IsNullOrEmpty(reactionId)) return "";
+
+            // Database の Emotes に Reaction_ID と同じ名前の画像があれば、その画像を出す
+            if (knownEmotes != null && knownEmotes.Contains(reactionId)) return reactionId;
+
             foreach (var r in reactionEmotes)
                 if (string.Equals(r.reactionId?.Trim(), reactionId, StringComparison.OrdinalIgnoreCase))
                     return (r.emote ?? "").Trim();

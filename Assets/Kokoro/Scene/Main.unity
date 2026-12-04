@@ -2575,6 +2575,9 @@ MonoBehaviour:
   shakeStrength: 18
   emoteSize: 90
   emoteColor: {r: 1, g: 0.82, b: 0.2, a: 1}
+  emoteImageHeight: 150
+  emoteHoldTime: 0.9
+  defaultEmoteAnchor: {x: 0.72, y: 0.85}
   backgroundFadeTime: 0.5
   defaultScreenFadeTime: 0.6
   screenFadeColor: {r: 0, g: 0, b: 0, a: 1}
@@ -4613,6 +4616,9 @@ MonoBehaviour:
   shakeStrength: 18
   emoteSize: 90
   emoteColor: {r: 1, g: 0.82, b: 0.2, a: 1}
+  emoteImageHeight: 150
+  emoteHoldTime: 0.9
+  defaultEmoteAnchor: {x: 0.72, y: 0.85}
   backgroundFadeTime: 0.5
   defaultScreenFadeTime: 0.6
   screenFadeColor: {r: 0, g: 0, b: 0, a: 1}

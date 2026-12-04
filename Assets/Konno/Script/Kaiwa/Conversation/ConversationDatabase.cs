@@ -60,6 +60,29 @@ namespace Conversation
         public Sprite GetSprite(string expression) => FindExpression(expression)?.sprite;
     }
 
+    /// <summary>
+    /// 頭の上に出す記号の画像（@emote キャラID 名前 で出る）。
+    /// 名前を Rea1〜Rea4 にすると、SLG_ストーリー会話テキストの Reaction_ID でそのまま出る。
+    /// </summary>
+    [Serializable]
+    public class EmoteEntry
+    {
+        [Tooltip("記号の名前（Rea1 など。@emote の2つ目に書く名前、または ! ? などの記号そのもの）")]
+        public string name = "Rea1";
+        [Tooltip("記号の画像（背景が透明な PNG）")]
+        public Sprite sprite;
+        [Tooltip("大きさ（ConversationPlayer の Emote Image Height に対する倍率）")]
+        public float scale = 1f;
+        [Tooltip("頭の上の位置からのずれ (px)")]
+        public Vector2 offset = Vector2.zero;
+        [Tooltip("傾き（度）。プラスで左回り")]
+        public float rotation = 0f;
+        [Tooltip("オンなら頭の反対側（左側）に出して、画像も左右反転する")]
+        public bool leftSide = false;
+        [Tooltip("画像だけを左右反転する（出る位置は変わらない）。Left Side と両方オンだと反転が打ち消されて元の向きになる")]
+        public bool flipX = false;
+    }
+
     [Serializable]
     public class BackgroundEntry
     {
@@ -150,6 +173,17 @@ namespace Conversation
         public List<BgmEntry> bgms = new List<BgmEntry>();
         public List<SeEntry> ses = new List<SeEntry>();
         public List<TitleCardEntry> titles = new List<TitleCardEntry>();
+        [Tooltip("頭の上に出す記号の画像（名前を Rea1〜Rea4 にすると、SLG の Reaction_ID で出る）")]
+        public List<EmoteEntry> emotes = new List<EmoteEntry>();
+
+        public EmoteEntry FindEmote(string name)
+        {
+            if (string.IsNullOrEmpty(name)) return null;
+            foreach (var e in emotes)
+                if (e != null && e.sprite && string.Equals(e.name?.Trim(), name.Trim(), StringComparison.OrdinalIgnoreCase))
+                    return e;
+            return null;
+        }
 
         public TitleCardEntry FindTitle(string id)
         {
