@@ -1,6 +1,7 @@
 using UnityEngine;
 
-// 全スキルの登録とイベント購読。SkillManager と同じシーンに配置する。
+// 全スキルの登録とイベント購読。
+// SkillManager と同じシーンに配置する。
 [DefaultExecutionOrder(100)]
 public sealed class SkillBootstrapper : MonoBehaviour
 {
@@ -17,6 +18,9 @@ public sealed class SkillBootstrapper : MonoBehaviour
             enabled = false;
             return;
         }
+
+        // 追加：前の戦闘の運搬情報を初期化する
+        AirSkill.Reset();
 
         // スキル登録(新しいスキルはここに1行足す)
         ClanSkill.Register(mgr);

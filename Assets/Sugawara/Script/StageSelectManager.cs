@@ -438,18 +438,55 @@ public class StageSelectManager : MonoBehaviour
 
     public void OnClickYes()
     {
-        if (loading) return;   // 2回押し防止
-        if (string.IsNullOrEmpty(selectedStage.SceneName))
+        if (loading)
+            return;
+
+        if (selectedStage == null ||
+            !selectedStage.IsUnlocked)
         {
-            Debug.LogWarning($"{selectedStage.name} の Scene が設定されていません", selectedStage);
+            return;
+        }
+
+        if (string.IsNullOrEmpty(
+            selectedStage.SceneName))
+        {
+            Debug.LogWarning(
+                $"{selectedStage.name} の Scene が" +
+                "設定されていません",
+                selectedStage
+            );
+
             dialogPanel.SetActive(false);
             return;
         }
 
-        // どのステージを遊ぶか覚えておく（クリア判定とマップに戻った時の立ち位置に使う）（道の追加）
-        StageProgress.CurrentStageId = selectedStage.stageId;
+        if (!Application.CanStreamedLevelBeLoaded(
+            selectedStage.SceneName))
+        {
+            Debug.LogError(
+                "戦闘SceneがBuild Profilesに" +
+                "登録されていません。",
+                this
+            );
 
-        StartCoroutine(TransitionThenConversation(selectedStage));   // 演出のあとに会話へ（演出の追加）
+            return;
+        }
+
+        // 追加：選択した戦闘ステージIDを渡す。
+        if (!BattleLaunchSession.SelectBattleStage(
+            selectedStage.stageId.ToString()))
+        {
+            return;
+        }
+
+        // 既存のマップ進行処理。
+        StageProgress.CurrentStageId =
+            selectedStage.stageId;
+
+        // 既存の演出・会話・シーン遷移。
+        StartCoroutine(
+            TransitionThenConversation(selectedStage)
+        );
     }
 
     // カメラを Player へ寄せながら画面を暗くして、そのあと会話へ（演出の追加）
@@ -526,8 +563,24 @@ public class StageSelectManager : MonoBehaviour
     }
 
     // このステージで流す会話を探す
-    void GetStory(StagePoint stage, out string storyId, out TextAsset csv, out int slgStageId)
+    void GetStory(StagePoint stage,out string storyId,out TextAsset csv,out int slgStageId)
     {
+        // SLG会話CSVを利用する場合は
+        // マップ選択のステージ番号を使う。
+        if (slgStory != null && stage != null)
+        {
+            storyId = "";
+            csv = null;
+            slgStageId = stage.stageId;
+
+            Debug.Log(
+                $"【戦闘前会話】Stage_ID={slgStageId}"
+            );
+
+            return;
+        }
+
+        // 従来の個別会話設定も維持する。
         foreach (var s in stageStories)
         {
             if (s != null && s.stage == stage)
@@ -538,6 +591,7 @@ public class StageSelectManager : MonoBehaviour
                 return;
             }
         }
+
         storyId = defaultStoryId;
         csv = null;
         slgStageId = 0;

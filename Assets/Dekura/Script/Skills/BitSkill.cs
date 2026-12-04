@@ -7,8 +7,8 @@ public static class BitSkill
     public const string Id = "bit.heal";
 
     // TODO: プランナー確認(仮)
-    private const int Radius = 1;         // 回復範囲(1 = 3x3)
-    private const int HealAmount = 10;    // 回復量(魔力参照にするかも要確認)
+    private const int Radius = 1;
+    private const int HealAmount = 10;
 
     public static void Register(SkillManager m)
     {
@@ -20,32 +20,42 @@ public static class BitSkill
 
         SkillTargetRules.Register(Id, new SkillTargetRule
         {
-            // 選べるのは自分のマスだけ(中心固定)
+            // 選べるのは自分のマスだけ
             GetValidCells = (u, mgr) =>
                 new HashSet<Vector2Int> { u.State.Position },
 
-            // 1回目クリックで自分を中心にした3x3をプレビュー
+            // 自分を中心にした3x3をプレビュー
             GetAffectedCells = (u, c) =>
                 SkillTargeting.SquareCells(
-                    SkillManager.Instance.Grid, u.State.Position, Radius),
+                    SkillManager.Instance.Grid,
+                    u.State.Position,
+                    Radius),
 
             ResolveTargets = (u, c, mgr) =>
                 SkillTargeting.InSquare(
-                    mgr.AllUnits, u.State.Position, Radius, t => IsAlly(u, t))
+                    mgr.AllUnits,
+                    u.State.Position,
+                    Radius,
+                    t => IsAlly(u, t))
         });
     }
 
     private static bool IsAlly(UnitView user, UnitView t) =>
-        t.State.Team == user.State.Team;   // 自分自身を含む
+        t.State.Team == user.State.Team;
 
     private static bool Execute(SkillContext c)
     {
-        List<UnitView> targets = SkillTargeting.InSquare(c.AllUnits, c.User.State.Position, Radius, t => IsAlly(c.User, t));
+        List<UnitView> targets = SkillTargeting.InSquare(
+            c.AllUnits,
+            c.User.State.Position,
+            Radius,
+            t => IsAlly(c.User, t));
+
         int healed = 0;
 
         foreach (UnitView t in targets)
         {
-            // HP満タン・戦闘不能は TryHeal が false を返すので無視
+            // HP満タン・戦闘不能は無視
             if (SkillBattleAPI.TryHeal(t, HealAmount, out _))
             {
                 Debug.Log($"BitSkillGenarate : Heal{HealAmount}_ to{t}");
@@ -53,7 +63,7 @@ public static class BitSkill
             }
         }
 
-        // 誰も回復できなければ失敗(行動を消費しない)
-        return true;
+        // 修正：誰も回復できなければ行動を消費しない
+        return healed > 0;
     }
 }

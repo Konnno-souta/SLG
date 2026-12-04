@@ -242,6 +242,10 @@ public class StageClearPanel : MonoBehaviour
     [Tooltip("閉じた後の会話が終わった時")]
     public UnityEvent onConversationFinished;
 
+    [Header("戦闘ステージ連携")]
+    [SerializeField]
+    private BattleStageLoader stageLoader;
+
     public bool IsPlaying { get; private set; }
 
     // =========================================================================
@@ -314,6 +318,30 @@ public class StageClearPanel : MonoBehaviour
         Pose();
     }
 
+    private string GetNextBattleStageId()
+    {
+        if (stageLoader == null ||
+            stageLoader.CurrentStage == null)
+        {
+            return "";
+        }
+
+        switch (stageLoader.CurrentStage.StageId)
+        {
+            case "6":
+                return "61";
+
+            case "7":
+                return "8";
+
+            case "8":
+                return "9";
+
+            default:
+                return "";
+        }
+    }
+
     /// <summary>フェードして閉じる（出てくる途中なら最後まで出してから閉じる）</summary>
     [ContextMenu("閉じる（Close）")]
     public void Close()
@@ -337,15 +365,72 @@ public class StageClearPanel : MonoBehaviour
     /// <summary>閉じた後に会話を流す設定になっているか</summary>
     bool WillPlayConversation()
     {
-        if (!playConversationOnClose) return false;
-        if (UseSlg()) return true;
-        if (string.IsNullOrEmpty(conversationStoryId)) return false;
-        if (!conversationPlayer) conversationPlayer = FindAnyObjectByType<ConversationPlayer>(FindObjectsInactive.Include);
-        if (!conversationPlayer)
+        // 中間マップでは会話を再生しない。
+        if (!string.IsNullOrEmpty(
+            GetNextBattleStageId()))
         {
-            Debug.LogWarning("[StageClearPanel] ConversationPlayer が見つからないので、会話なしで閉じます", this);
             return false;
         }
+
+        if (!playConversationOnClose)
+        {
+            Debug.LogWarning(
+                "Play Conversation On CloseがOFFです。",
+                this
+            );
+
+            return false;
+        }
+
+        // 現在のステージから会話IDを取得。
+        if (stageLoader != null &&
+            stageLoader.CurrentStage != null)
+        {
+            slgStageId =
+                stageLoader.CurrentStage.StoryId;
+        }
+
+        // Inspectorの設定漏れにも対応。
+        if (slgStory == null)
+        {
+            slgStory =
+                FindAnyObjectByType<SlgStoryPlayer>(
+                    FindObjectsInactive.Include
+                );
+        }
+
+        if (UseSlg())
+        {
+            Debug.Log(
+                $"【戦闘後会話再生準備】Stage_ID={slgStageId}",
+                this
+            );
+
+            return true;
+        }
+
+        // 従来の会話機能も維持。
+        if (string.IsNullOrEmpty(conversationStoryId))
+            return false;
+
+        if (!conversationPlayer)
+        {
+            conversationPlayer =
+                FindAnyObjectByType<ConversationPlayer>(
+                    FindObjectsInactive.Include
+                );
+        }
+
+        if (!conversationPlayer)
+        {
+            Debug.LogWarning(
+                "ConversationPlayerが見つかりません。",
+                this
+            );
+
+            return false;
+        }
+
         return true;
     }
 
@@ -408,10 +493,56 @@ public class StageClearPanel : MonoBehaviour
         LoadNextScene();
     }
 
+
     void LoadNextScene()
     {
-        if (string.IsNullOrEmpty(nextSceneName)) return;
+        string nextBattleId =
+            GetNextBattleStageId();
+
+        // 次の戦闘マップがある場合。
+        if (!string.IsNullOrEmpty(nextBattleId))
+        {
+            Scene currentScene =
+                SceneManager.GetActiveScene();
+
+            if (currentScene.buildIndex < 0 ||
+                !Application.CanStreamedLevelBeLoaded(
+                    currentScene.buildIndex))
+            {
+                Debug.LogError(
+                    "戦闘Sceneが登録されていません。",
+                    this
+                );
+
+                return;
+            }
+
+            if (!BattleLaunchSession.SelectBattleStage(
+                nextBattleId))
+            {
+                return;
+            }
+
+            Debug.Log(
+                $"【次の戦闘へ】StageID={nextBattleId}"
+            );
+
+            Time.timeScale = 1f;
+
+            // 同じ戦闘Sceneを次のIDで再読み込み。
+            SceneManager.LoadScene(
+                currentScene.buildIndex
+            );
+
+            return;
+        }
+
+        // 章の最後は従来どおり。
+        if (string.IsNullOrEmpty(nextSceneName))
+            return;
+
         Time.timeScale = 1f;
+
         SceneManager.LoadScene(nextSceneName);
     }
 
