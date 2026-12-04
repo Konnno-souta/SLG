@@ -144,6 +144,7 @@ namespace Conversation
                 placeCardAsNarration = placeCardAsNarration,
                 autoShowSpeakers = autoShowSpeakers,
                 knownCharacters = KnownCharacters(),
+                knownEmotes = KnownEmotes(),
             };
 
             // 2Dイラスト一覧（別の CSV が無ければ、会話の CSV の右側の表から読む）
@@ -181,6 +182,15 @@ namespace Conversation
         }
 
         /// <summary>Database にいるキャラのID</summary>
+        HashSet<string> KnownEmotes()
+        {
+            var set = new HashSet<string>(System.StringComparer.OrdinalIgnoreCase);
+            if (player && player.database && player.database.emotes != null)
+                foreach (var e in player.database.emotes)
+                    if (e != null && e.sprite && !string.IsNullOrEmpty(e.name)) set.Add(e.name.Trim());
+            return set;
+        }
+
         HashSet<string> KnownCharacters()
         {
             var set = new HashSet<string>(System.StringComparer.OrdinalIgnoreCase);

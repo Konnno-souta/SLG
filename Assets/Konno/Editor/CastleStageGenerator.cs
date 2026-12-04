@@ -94,6 +94,8 @@ public sealed class CastleStageGenerator : EditorWindow
     [SerializeField] private string chipFolder = "Assets/Konno/MapChips";
     [SerializeField] private float chipWallHeightMul = 1f;
     [SerializeField] private float chipObstacleHeightMul = 0.45f;
+    [Tooltip("オン: 盤面のふち(CSVの外周の1・2)にはチップを置かない(通れないのはCSVどおり)")]
+    [SerializeField] private bool hideChipsOnBoardEdge = true;
 
     // 外周(カメラに映る部屋の外側)
     [SerializeField] private bool buildOuter = true;
@@ -103,6 +105,44 @@ public sealed class CastleStageGenerator : EditorWindow
     [SerializeField] private bool outerFloorWhereNoWall = true;
     [SerializeField] private bool voidGround = true;
     [SerializeField] private Color voidColor = new Color(0.06f, 0.055f, 0.05f);
+
+    // 屋内(城の中の広間)
+    [Tooltip("オン: 城の中の広間として作る(壁の外は暗闇、壁を高く、付け柱と垂れ幕、手前に列柱、黒いもや)\nオフ: 屋外(壁の向こうに城の棟・塔、手前にテラスと大階段)")]
+    [SerializeField] private bool interiorMode = true;
+    [Tooltip("屋内のとき、壁の高さに掛ける倍率")]
+    [SerializeField] private float interiorWallBoost = 1.8f;
+    [SerializeField] private Color interiorDarkColor = new Color(0.015f, 0.015f, 0.02f);
+    [Tooltip("壁沿いに付け柱と垂れ幕を交互に並べる")]
+    [SerializeField] private bool wallPilasters = true;
+    [SerializeField] private bool wallBanners = true;
+    [SerializeField] private Color bannerColor = new Color(0.5f, 0.06f, 0.08f);
+    [SerializeField] private int pilasterSpacingCells = 8;
+    [SerializeField] private int bannerSpacingCells = 8;
+    [Tooltip("垂れ幕の長さ(壁の高さに対する割合)")]
+    [SerializeField, Range(0.15f, 0.6f)] private float bannerHeightRatio = 0.32f;
+    [Tooltip("壁のない手前に、柱の列(列柱)を立てる。カメラ側の盤面を隠しやすいので初期値はオフ")]
+    [SerializeField] private bool frontColonnade = false;
+    [SerializeField] private Color interiorFogColor = new Color(0.02f, 0.02f, 0.025f);
+    [SerializeField] private float interiorFogStart = 22f;
+    [SerializeField] private float interiorFogEnd = 60f;
+    [Tooltip("カメラが壁より外に出たら、その辺の壁と壁際の飾りを半透明にする(StageWallFader)")]
+    [SerializeField] private bool fadeWallsFromOutside = true;
+
+    // 外周の建築(屋外のとき。壁の向こうが平らな面に見えないように)
+    [Tooltip("壁の上に胸壁、壁の向こうに城の棟(屋根付き)と塔を建てる")]
+    [SerializeField] private bool castleSkyline = true;
+    [SerializeField] private float hallHeightMin = 2.5f;
+    [SerializeField] private float hallHeightMax = 6f;
+    [SerializeField] private Color castleRoofColor = new Color(0.22f, 0.27f, 0.38f);
+    [Tooltip("壁のない手前に、手すりのテラスと下りの大階段を作る")]
+    [SerializeField] private bool southTerrace = true;
+    [SerializeField] private int terraceCells = 3;
+    [SerializeField] private int stairSteps = 10;
+    [Tooltip("ステージにもやを付ける(StageAtmosphere)。遠くの外周をかすませる")]
+    [SerializeField] private bool castleFog = true;
+    [SerializeField] private Color castleFogColor = new Color(0.6f, 0.62f, 0.66f);
+    [SerializeField] private float castleFogStart = 30f;
+    [SerializeField] private float castleFogEnd = 80f;
 
     [SerializeField] private bool removeColliders = true;
     [SerializeField] private int seed = 1;
@@ -202,6 +242,7 @@ public sealed class CastleStageGenerator : EditorWindow
         Prop(so, "chipFolder", "保存先フォルダ");
         Prop(so, "chipWallHeightMul", "壁チップの高さ(倍率)");
         Prop(so, "chipObstacleHeightMul", "障害物チップの高さ(倍率)");
+        Prop(so, "hideChipsOnBoardEdge", "盤面のふち(CSVの外周)には置かない");
 
         Header("外周(上からのカメラに映る部屋の外側)");
         Prop(so, "buildOuter", "外周を作る");
@@ -211,6 +252,53 @@ public sealed class CastleStageGenerator : EditorWindow
         Prop(so, "outerFloorWhereNoWall", "壁のない側は床の高さで延ばす(カメラ側を塞がない)");
         Prop(so, "voidGround", "さらに外側を暗い地面で覆う");
         Prop(so, "voidColor", "暗い地面の色");
+
+        Header("屋内/屋外");
+        Prop(so, "interiorMode", "城の中の広間として作る(屋内)");
+        Prop(so, "castleFog", "もやを付ける");
+        if (interiorMode)
+        {
+            Prop(so, "interiorWallBoost", "壁の高さの倍率(屋内)");
+            Prop(so, "interiorDarkColor", "壁の外の暗闇の色");
+            Prop(so, "wallPilasters", "壁沿いに付け柱");
+            Prop(so, "wallBanners", "壁沿いに垂れ幕");
+            Prop(so, "bannerColor", "垂れ幕の色");
+            Prop(so, "pilasterSpacingCells", "付け柱の間隔(マス)");
+            Prop(so, "bannerSpacingCells", "垂れ幕の間隔(マス)");
+            Prop(so, "bannerHeightRatio", "垂れ幕の長さ(壁の高さに対する割合)");
+            Prop(so, "frontColonnade", "手前に柱の列(盤面を隠しやすい)");
+            if (GUILayout.Button("装飾を控えめにする(松明・柱・垂れ幕を減らす)"))
+            {
+                Undo.RecordObject(this, "装飾を控えめにする");
+                propEverySegments = Mathf.Max(propEverySegments, 4);
+                lightEveryTorches = Mathf.Max(lightEveryTorches, 2);
+                pillarSpacing = Mathf.Max(pillarSpacing, 6);
+                pilasterSpacingCells = 8;
+                bannerSpacingCells = 8;
+                bannerHeightRatio = 0.32f;
+                frontColonnade = false;
+                so.Update();
+                Debug.Log("Castle Stage Generator: 装飾を控えめにしました(松明=壁4枚ごと・灯りは2本に1つ、盤面の中の柱=6マス以上の間隔、付け柱・垂れ幕=8マスおき、手前の列柱なし)。「生成」で反映されます。");
+            }
+            Prop(so, "interiorFogColor", "もやの色(屋内)");
+            Prop(so, "interiorFogStart", "もやが始まる距離(m)");
+            Prop(so, "interiorFogEnd", "完全にもやになる距離(m)");
+            Prop(so, "fadeWallsFromOutside", "カメラが壁の外に出たら壁を透かす");
+        }
+        else
+        {
+            Header("外周の建築(屋外: 壁の向こうを城の建物でふさぐ)");
+            Prop(so, "castleSkyline", "胸壁・城の棟・塔を建てる");
+            Prop(so, "hallHeightMin", "棟の高さ 最小(壁の上から・m)");
+            Prop(so, "hallHeightMax", "棟の高さ 最大(壁の上から・m)");
+            Prop(so, "castleRoofColor", "屋根の色");
+            Prop(so, "southTerrace", "手前に手すりのテラスと大階段");
+            Prop(so, "terraceCells", "テラスの奥行き(マス)");
+            Prop(so, "stairSteps", "階段の段数");
+            Prop(so, "castleFogColor", "もやの色");
+            Prop(so, "castleFogStart", "もやが始まる距離(m)");
+            Prop(so, "castleFogEnd", "完全にもやになる距離(m)");
+        }
 
         Header("その他");
         Prop(so, "removeColliders", "コライダーを外す(マスのクリック判定を邪魔しない)");
@@ -250,6 +338,21 @@ public sealed class CastleStageGenerator : EditorWindow
 
     private void Generate()
     {
+        // 屋内のときは壁を高くする(生成中だけ倍率を掛け、終わったら戻す)
+        float savedMul = wallHeightMul;
+        if (interiorMode) wallHeightMul *= Mathf.Max(1f, interiorWallBoost);
+        try
+        {
+            GenerateInner();
+        }
+        finally
+        {
+            wallHeightMul = savedMul;
+        }
+    }
+
+    private void GenerateInner()
+    {
         gridWidth = Mathf.Max(1, gridWidth);
         gridHeight = Mathf.Max(1, gridHeight);
         cellSize = Mathf.Max(0.1f, cellSize);
@@ -267,6 +370,13 @@ public sealed class CastleStageGenerator : EditorWindow
 
         GameObject root = new GameObject(rootName);
         Undo.RegisterCreatedObjectUndo(root, "Castle Stage Generator");
+        if (castleFog)
+        {
+            if (interiorMode)
+                root.AddComponent<StageAtmosphere>().Configure(interiorFogColor, interiorFogStart, interiorFogEnd, true);
+            else
+                root.AddComponent<StageAtmosphere>().Configure(castleFogColor, castleFogStart, castleFogEnd, true);
+        }
         Transform floorParent = Child(root, "Floor");
         Transform carpetParent = Child(root, "Carpet");
         Transform wallParent = Child(root, "Walls");
@@ -282,6 +392,14 @@ public sealed class CastleStageGenerator : EditorWindow
         if (carpet) BuildCarpet(carpetParent);
         float wallThickness = BuildWalls(wallParent, propParent, rng);
         BuildPillars(pillarParent, wallThickness, log);
+        if (interiorMode) BuildInteriorDecor(Child(root, "InteriorDecor"), wallThickness);
+        if (fadeWallsFromOutside && wallPrefab != null)
+        {
+            // 部屋の範囲 = 部屋の床の端(盤面+盤面の外の床)
+            Vector2 rmin = new Vector2(-outerFloorCells * cellSize, -outerFloorCells * cellSize);
+            Vector2 rmax = new Vector2((gridWidth + outerFloorCells) * cellSize, (gridHeight + outerFloorCells) * cellSize);
+            root.AddComponent<StageWallFader>().Configure(rmin, rmax, 1.2f * cellSize, wallWest, wallEast, wallNorth, wallSouth);
+        }
         BuildObstacles(Child(root, "Obstacles"), log);
         if (buildOuter) BuildOuter(Child(root, "Outer"), wallThickness, rng);
 
@@ -503,6 +621,57 @@ public sealed class CastleStageGenerator : EditorWindow
         bool northHigh = High(wallNorth), southHigh = High(wallSouth);
         float TopOf(bool high) => high ? wallTopY : floorTop;
 
+        // 屋内: 壁の外は暗闇。壁のない辺だけ床を延ばし(暗いもやに溶ける)、手前に列柱
+        if (interiorMode)
+        {
+            Material darkTop = GetFlatMaterial("InteriorDark", interiorDarkColor);
+            void DarkSlab(float x0, float x1, float z0, float z1)
+            {
+                if (x1 - x0 <= 0.01f || z1 - z0 <= 0.01f) return;
+                GameObject go = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                go.name = "Darkness";
+                DestroyImmediate(go.GetComponent<Collider>());
+                go.transform.SetParent(parent, false);
+                go.transform.localPosition = new Vector3((x0 + x1) * 0.5f, wallTopY + 0.02f, (z0 + z1) * 0.5f);
+                go.transform.localScale = new Vector3(x1 - x0, 0.04f, z1 - z0);
+                MeshRenderer mr = go.GetComponent<MeshRenderer>();
+                mr.sharedMaterial = darkTop;
+                mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                GameObjectUtility.SetStaticEditorFlags(go, StaticEditorFlags.BatchingStatic);
+            }
+            if (hasWalls)
+            {
+                // 壁の天端の外側を黒い面でふさぐ(角は東西が受け持つ)
+                float dz0 = wallSouth ? oz0 : iz0, dz1 = wallNorth ? oz1 : iz1;
+                if (wallWest) DarkSlab(ox0, ix0, dz0, dz1);
+                if (wallEast) DarkSlab(ix1, ox1, dz0, dz1);
+                if (wallNorth) DarkSlab(ix0, ix1, iz1, oz1);
+                if (wallSouth) DarkSlab(ix0, ix1, oz0, iz0);
+            }
+            // 壁のない辺は床を少しだけ延ばす(部屋の幅のまま。先は暗いもやに溶ける)
+            float ext = Mathf.Min(margin, 6f * cellSize);
+            if (!(hasWalls && wallSouth)) OuterStrip(ix0, ix1, iz0 - ext, iz0, floorTop, "South");
+            if (!(hasWalls && wallNorth)) OuterStrip(ix0, ix1, iz1, iz1 + ext, floorTop, "North");
+            if (!(hasWalls && wallWest)) OuterStrip(ix0 - ext, ix0, iz0, iz1, floorTop, "West");
+            if (!(hasWalls && wallEast)) OuterStrip(ix1, ix1 + ext, iz0, iz1, floorTop, "East");
+            if (frontColonnade && !(hasWalls && wallSouth)) Colonnade(parent, ix0, ix1, iz0 - 1.5f * cellSize);
+            if (voidGround)
+            {
+                Material dark = GetFlatMaterial("InteriorVoid", interiorDarkColor);
+                GameObject vg = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                vg.name = "VoidGround";
+                DestroyImmediate(vg.GetComponent<Collider>());
+                vg.transform.SetParent(parent, false);
+                float big = margin * 4f;
+                vg.transform.localPosition = new Vector3((ox0 + ox1) * 0.5f, floorTop - 0.3f, (oz0 + oz1) * 0.5f);
+                vg.transform.localScale = new Vector3(ox1 - ox0 + big * 2f, 0.1f, oz1 - oz0 + big * 2f);
+                vg.GetComponent<MeshRenderer>().sharedMaterial = dark;
+                vg.GetComponent<MeshRenderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                GameObjectUtility.SetStaticEditorFlags(vg, StaticEditorFlags.BatchingStatic);
+            }
+            return;
+        }
+
         // 4つの帯に分けて敷く。高い帯どうしは角を東西が受け持ち、
         // 床の高さの南北の帯は横幅いっぱいに広げる(手前が開けて見える)
         float wz0 = southHigh ? oz0 : iz0;
@@ -510,7 +679,18 @@ public sealed class CastleStageGenerator : EditorWindow
         OuterStrip(ox0, ix0, wz0, wz1, TopOf(westHigh), "West");
         OuterStrip(ix1, ox1, wz0, wz1, TopOf(eastHigh), "East");
         OuterStrip(northHigh ? ix0 : ox0, northHigh ? ix1 : ox1, iz1, oz1, TopOf(northHigh), "North");
-        OuterStrip(southHigh ? ix0 : ox0, southHigh ? ix1 : ox1, oz0, iz0, TopOf(southHigh), "South");
+        float stairDrop = 0f;
+        if (!southHigh && southTerrace)
+        {
+            // 手前: 床の高さのテラス → 手すり → 下りの大階段(その先はもや)
+            float zBal = iz0 - Mathf.Max(1, terraceCells) * cellSize;
+            OuterStrip(ox0, ox1, zBal, iz0, floorTop, "South");
+            stairDrop = BuildTerraceAndStairs(parent, ox0, ox1, zBal, oz0, rng);
+        }
+        else
+        {
+            OuterStrip(southHigh ? ix0 : ox0, southHigh ? ix1 : ox1, oz0, iz0, TopOf(southHigh), "South");
+        }
 
         // 床の高さの辺では、左右の「城の上面」の端が宙に浮くので、そこに壁を立てて塞ぐ
         if (hasWalls)
@@ -529,6 +709,28 @@ public sealed class CastleStageGenerator : EditorWindow
             }
         }
 
+        // 壁の上の胸壁と、壁の向こうの城の棟・塔
+        if (castleSkyline && hasWalls)
+        {
+            Transform sky = new GameObject("Skyline").transform;
+            sky.SetParent(parent, false);
+            // 左右の列は、城の上面がある向き(奥・手前が高い場合)にだけ角まで延ばす
+            float extS = southHigh ? 2f * cellSize : 0f, extN = northHigh ? 2f * cellSize : 0f;
+            if (westHigh) SideSkyline(sky, new Vector3(ix0, 0f, iz0), Vector3.forward, iz1 - iz0, Vector3.left, ix0 - ox0, extS, extN, rng);
+            if (eastHigh) SideSkyline(sky, new Vector3(ix1, 0f, iz0), Vector3.forward, iz1 - iz0, Vector3.right, ox1 - ix1, extS, extN, rng);
+            if (northHigh) SideSkyline(sky, new Vector3(ix0, 0f, iz1), Vector3.right, ix1 - ix0, Vector3.forward, oz1 - iz1, 0f, 0f, rng);
+            if (southHigh) SideSkyline(sky, new Vector3(ix0, 0f, iz0), Vector3.right, ix1 - ix0, Vector3.back, iz0 - oz0, 0f, 0f, rng);
+            // 部屋の四隅の外側に大きな塔
+            Material stone = SkylineStone();
+            Material roof = GetFlatMaterial("CastleRoof", castleRoofColor);
+            Mesh cone = SaveMeshAsset(ConeMesh(16), "CastleCone");
+            float cr = 2.2f * cellSize;
+            if (westHigh && northHigh) Tower(sky, new Vector3(ix0 - cr, 0f, iz1 + cr), cr, wallTopY - floorTop + 8f, stone, roof, cone);
+            if (eastHigh && northHigh) Tower(sky, new Vector3(ix1 + cr, 0f, iz1 + cr), cr, wallTopY - floorTop + 8f, stone, roof, cone);
+            if (westHigh && southHigh) Tower(sky, new Vector3(ix0 - cr, 0f, iz0 - cr), cr, wallTopY - floorTop + 8f, stone, roof, cone);
+            if (eastHigh && southHigh) Tower(sky, new Vector3(ix1 + cr, 0f, iz0 - cr), cr, wallTopY - floorTop + 8f, stone, roof, cone);
+        }
+
         if (voidGround)
         {
             Material dark = GetFlatMaterial("OuterVoid", voidColor);
@@ -537,7 +739,7 @@ public sealed class CastleStageGenerator : EditorWindow
             go.name = "VoidGround";
             DestroyImmediate(go.GetComponent<Collider>());
             go.transform.SetParent(parent, false);
-            go.transform.localPosition = new Vector3((ox0 + ox1) * 0.5f, floorTop - 0.3f, (oz0 + oz1) * 0.5f);
+            go.transform.localPosition = new Vector3((ox0 + ox1) * 0.5f, floorTop - 0.3f - stairDrop, (oz0 + oz1) * 0.5f);
             go.transform.localScale = new Vector3(ox1 - ox0 + big * 2f, 0.1f, oz1 - oz0 + big * 2f);
             go.GetComponent<MeshRenderer>().sharedMaterial = dark;
             go.GetComponent<MeshRenderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
@@ -668,16 +870,16 @@ public sealed class CastleStageGenerator : EditorWindow
                 Transform capGroup = new GameObject("Top").transform;
                 capGroup.SetParent(block.transform, false);
                 for (int x = 0; x < size.x; x++)
-                for (int z = 0; z < size.y; z++)
-                {
-                    Piece piece = tops[rng.Next(tops.Count)];
-                    float sx = cellSize / Mathf.Max(0.001f, piece.bounds.size.x);
-                    float sz = cellSize / Mathf.Max(0.001f, piece.bounds.size.z);
-                    Vector3 pos = new Vector3(x0 + (x + 0.5f) * cellSize, floorTop + height, z0 + (z + 0.5f) * cellSize);
-                    Color col = outerTint; col.a = 1f;
-                    Place(piece, capGroup, pos, rng.Next(4) * 90f, new Vector3(sx, Mathf.Min(sx, sz), sz), true,
-                        tint ? "Outer0" : null, col);
-                }
+                    for (int z = 0; z < size.y; z++)
+                    {
+                        Piece piece = tops[rng.Next(tops.Count)];
+                        float sx = cellSize / Mathf.Max(0.001f, piece.bounds.size.x);
+                        float sz = cellSize / Mathf.Max(0.001f, piece.bounds.size.z);
+                        Vector3 pos = new Vector3(x0 + (x + 0.5f) * cellSize, floorTop + height, z0 + (z + 0.5f) * cellSize);
+                        Color col = outerTint; col.a = 1f;
+                        Place(piece, capGroup, pos, rng.Next(4) * 90f, new Vector3(sx, Mathf.Min(sx, sz), sz), true,
+                            tint ? "Outer0" : null, col);
+                    }
             }
 
             if (obstacleCollider)
@@ -732,8 +934,8 @@ public sealed class CastleStageGenerator : EditorWindow
         }
         set.EditorSet(rootName, cellSize, new List<TileChipSet.Chip>
         {
-            new TileChipSet.Chip { value = 1, note = "通行不可(壁)", prefab = wallChip },
-            new TileChipSet.Chip { value = 2, note = "障害物(低い石垣)", prefab = obstacleChip },
+            new TileChipSet.Chip { value = 1, note = "通行不可(壁)", prefab = wallChip, hideOnBoardEdge = hideChipsOnBoardEdge },
+            new TileChipSet.Chip { value = 2, note = "障害物(低い石垣)", prefab = obstacleChip, hideOnBoardEdge = hideChipsOnBoardEdge },
         });
         EditorUtility.SetDirty(set);
         AssetDatabase.SaveAssets();
@@ -791,6 +993,365 @@ public sealed class CastleStageGenerator : EditorWindow
         return saved;
     }
 
+    // ------------------------------------------------------------ 屋内の装飾
+
+    // 壁沿いに、天井まで届く付け柱と垂れ幕を交互に並べる(壁のある辺だけ)
+    private void BuildInteriorDecor(Transform parent, float wallThickness)
+    {
+        float x0 = -outerFloorCells * cellSize, x1 = (gridWidth + outerFloorCells) * cellSize;
+        float z0 = -outerFloorCells * cellSize, z1 = (gridHeight + outerFloorCells) * cellSize;
+        float wallH = Mathf.Max(1f, wallTopY - floorTop);
+        Material cloth = GetFlatMaterial("Banner", bannerColor);
+        Material gold = GetFlatMaterial("CarpetBorder", carpetBorderColor);
+        GameObject post = pillarPrefab;
+        Piece pp = post != null ? Measure(post, false) : null;
+
+        // 辺ごと: 始点, 向き, 長さ, 内側へ向かう向き, 垂れ幕の回転
+        int pilEvery = Mathf.Max(2, pilasterSpacingCells);
+        int banEvery = Mathf.Max(2, bannerSpacingCells);
+        void Side(bool on, Vector3 start, Vector3 dir, float len, Vector3 inward)
+        {
+            if (!on) return;
+            // 付け柱
+            if (wallPilasters && pp != null)
+            {
+                float foot = Mathf.Max(0.001f, Mathf.Max(pp.bounds.size.x, pp.bounds.size.z));
+                float sx = 0.7f * cellSize / foot;
+                float sy = wallH / Mathf.Max(0.001f, pp.bounds.size.y);
+                for (float a = pilEvery * cellSize; a < len - 0.5f * cellSize; a += pilEvery * cellSize)
+                {
+                    Vector3 pos = start + dir * a + inward * (0.3f * cellSize);
+                    pos.y = floorTop;
+                    Place(pp, parent, pos, 0f, new Vector3(sx, sy, sx), false, tint ? "Wall" : null, wallTint);
+                }
+            }
+            // 垂れ幕(付け柱と付け柱の間の真ん中)
+            if (wallBanners)
+            {
+                float bh = wallH * bannerHeightRatio, bw = 1.1f * cellSize;
+                float cy = floorTop + wallH * 0.66f;
+                for (float a = banEvery * cellSize * 0.5f; a < len - 0.5f * cellSize; a += banEvery * cellSize)
+                {
+                    Vector3 b = start + dir * a + inward * 0.06f * cellSize;
+                    Vector3 size = Mathf.Abs(dir.x) > 0.5f ? new Vector3(bw, bh, 0.05f) : new Vector3(0.05f, bh, bw);
+                    Vector3 bar = Mathf.Abs(dir.x) > 0.5f ? new Vector3(bw * 1.15f, 0.08f, 0.08f) : new Vector3(0.08f, 0.08f, bw * 1.15f);
+                    Vector3 trim = Mathf.Abs(dir.x) > 0.5f ? new Vector3(bw, 0.12f, 0.06f) : new Vector3(0.06f, 0.12f, bw);
+                    Block(parent, "Banner", new Vector3(b.x, cy, b.z), size, cloth);
+                    Block(parent, "BannerBar", new Vector3(b.x, cy + bh * 0.5f + 0.04f, b.z) + inward * 0.03f, bar, gold);
+                    Block(parent, "BannerTrim", new Vector3(b.x, cy - bh * 0.5f + 0.06f, b.z) + inward * 0.01f, trim, gold);
+                }
+            }
+        }
+
+        if (wallPrefab == null) return;
+        Side(wallWest, new Vector3(x0, 0f, z0), Vector3.forward, z1 - z0, Vector3.right);
+        Side(wallEast, new Vector3(x1, 0f, z0), Vector3.forward, z1 - z0, Vector3.left);
+        Side(wallNorth, new Vector3(x0, 0f, z1), Vector3.right, x1 - x0, Vector3.back);
+        Side(wallSouth, new Vector3(x0, 0f, z0), Vector3.right, x1 - x0, Vector3.forward);
+    }
+
+    // 手前の列柱(壁と同じ高さの柱を等間隔に)
+    private void Colonnade(Transform parent, float x0, float x1, float z)
+    {
+        GameObject post = pillarPrefab;
+        if (post == null) return;
+        Piece pp = Measure(post, false);
+        float wallH = Mathf.Max(1f, wallTopY - floorTop);
+        float foot = Mathf.Max(0.001f, Mathf.Max(pp.bounds.size.x, pp.bounds.size.z));
+        float sx = 0.9f * cellSize / foot;
+        float sy = wallH / Mathf.Max(0.001f, pp.bounds.size.y);
+        Transform g = new GameObject("Colonnade").transform;
+        g.SetParent(parent, false);
+        int n = Mathf.Max(2, Mathf.RoundToInt((x1 - x0) / (4f * cellSize)) + 1);
+        for (int i = 0; i < n; i++)
+        {
+            float x = Mathf.Lerp(x0 + 0.5f * cellSize, x1 - 0.5f * cellSize, i / (n - 1f));
+            Place(pp, g, new Vector3(x, floorTop, z), 0f, new Vector3(sx, sy, sx), false, tint ? "Wall" : null, wallTint);
+        }
+    }
+
+    // ------------------------------------------------------------ 外周の建築
+
+    // 1辺ぶんの建築。origin から along 方向に length、outward は部屋から離れる向き、depth は使える奥行き
+    // extStart / extEnd: 列の始まり・終わりを角の方へ延ばす長さ(そこにも城の上面があるときだけ)
+    private void SideSkyline(Transform parent, Vector3 origin, Vector3 along, float length, Vector3 outward, float depth,
+        float extStart, float extEnd, System.Random rng)
+    {
+        Material stone = SkylineStone();
+        Material roof = GetFlatMaterial("CastleRoof", castleRoofColor);
+        Mesh pyramid = SaveMeshAsset(PyramidMesh(), "CastlePyramid");
+        Mesh cone = SaveMeshAsset(ConeMesh(16), "CastleCone");
+        float top = wallTopY;
+        float R(float lo, float hi) => lo + (float)rng.NextDouble() * (hi - lo);
+        Vector3 P(float u, float o, float y) => origin + along * u + outward * o + Vector3.up * y;
+
+        // 胸壁: 壁の外面のすぐ外側、壁の天端の上に並ぶ凹凸
+        float step = 1.3f * cellSize;
+        for (float a = step * 0.5f; a < length; a += step)
+            Block(parent, "Merlon", P(a, 0.3f * cellSize, top + 0.35f * cellSize),
+                Orient(along, new Vector3(0.65f * cellSize, 0.7f * cellSize, 0.5f * cellSize)), stone);
+        // 胸壁の下の細い歩廊の縁
+        Block(parent, "Parapet", P(length * 0.5f, 0.3f * cellSize, top + 0.05f * cellSize),
+            Orient(along, new Vector3(length, 0.1f * cellSize, 0.6f * cellSize)), stone);
+
+        // 城の棟(箱+四角錐の屋根)を2列。列の間と棟の間に少し隙間
+        float rowStart = 2f * cellSize;
+        for (int row = 0; row < 2; row++)
+        {
+            float d = R(4f, 6f) * cellSize;
+            if (rowStart + d > depth) break;
+            float a = -extStart + R(0f, 1f) * cellSize;
+            float end = length + extEnd;
+            while (a < end)
+            {
+                float l = R(5f, 8f) * cellSize;
+                if (a + l > end)
+                {
+                    l = end - a;                       // 列の終わりに合わせて短くする
+                    if (l < 2.5f * cellSize) break;    // 短すぎる棟は置かない
+                }
+                float h = R(hallHeightMin, hallHeightMax) * (row == 0 ? 1f : 1.35f);
+                float center = rowStart + d * 0.5f;
+                Vector3 c = P(a + l * 0.5f, center, top + h * 0.5f);
+                Vector3 size = Orient(along, new Vector3(l, h, d));
+                Block(parent, "Hall", c, size, stone);
+                Roof(parent, "HallRoof", pyramid, roof, P(a + l * 0.5f, center, top + h),
+                    new Vector3(size.x * 1.08f, Mathf.Min(l, d) * 0.45f, size.z * 1.08f));
+                a += l + R(0.6f, 1.4f) * cellSize;
+
+                // ときどき棟の間に塔
+                if (rng.NextDouble() < 0.35)
+                {
+                    float r = R(1.1f, 1.6f) * cellSize;
+                    Vector3 tp = P(a - 0.3f * cellSize, rowStart + r, 0f);
+                    Tower(parent, tp, r, (top - floorTop) + h + R(2f, 4f), stone, roof, cone);
+                }
+            }
+            rowStart += d + 1.5f * cellSize;
+        }
+    }
+
+    // 手前のテラスの手すり・柱と、下りの大階段。階段で下がった高さを返す
+    private float BuildTerraceAndStairs(Transform parent, float x0, float x1, float zBal, float zEnd, System.Random rng)
+    {
+        Transform g = new GameObject("TerraceStairs").transform;
+        g.SetParent(parent, false);
+        Material stone = SkylineStone();
+
+        // 下りの大階段(横幅いっぱい)
+        int n = Mathf.Max(1, stairSteps);
+        float rise = 0.22f * cellSize, tread = 0.6f * cellSize;
+        float drop = n * rise;
+        float bottom = floorTop - drop - 0.3f;
+        for (int i = 0; i < n; i++)
+        {
+            float zFront = zBal - (i + 1) * tread, zBack = zBal - i * tread;
+            float y = floorTop - (i + 1) * rise;
+            Block(g, "Step", new Vector3((x0 + x1) * 0.5f, (y + bottom) * 0.5f, (zFront + zBack) * 0.5f),
+                new Vector3(x1 - x0, y - bottom, tread + 0.01f), stone);
+        }
+        // 階段の下の踊り場(その先はもや)
+        float zLanding = zBal - n * tread;
+        if (zLanding > zEnd)
+            Block(g, "Landing", new Vector3((x0 + x1) * 0.5f, (floorTop - drop + bottom) * 0.5f, (zLanding + zEnd) * 0.5f),
+                new Vector3(x1 - x0, floorTop - drop - bottom, zLanding - zEnd), stone);
+
+        // 手すり(中央は階段の降り口として空ける)と柱
+        GameObject rail = FindPrefabByName("Handrail_A");
+        GameObject post = pillarPrefab != null ? pillarPrefab : FindPrefabByName("Pillar_A");
+        float cx = gridWidth * cellSize * 0.5f;
+        float gap = Mathf.Max(4f, gridWidth * 0.4f) * cellSize;
+        if (rail != null)
+        {
+            Piece rp = Measure(rail, true);
+            float len = Mathf.Max(0.001f, rp.bounds.size.x);
+            void RailRun(float a, float b)
+            {
+                float span = b - a;
+                if (span < 0.5f * cellSize) return;
+                int cnt = Mathf.Max(1, Mathf.RoundToInt(span / (2f * cellSize)));
+                float seg = span / cnt, sc = seg / len;
+                for (int i = 0; i < cnt; i++)
+                    Place(rp, g, new Vector3(a + (i + 0.5f) * seg, floorTop, zBal + 0.15f * cellSize), 0f,
+                        new Vector3(sc, sc, sc), false, tint ? "Wall" : null, wallTint);
+            }
+            RailRun(x0, cx - gap * 0.5f);
+            RailRun(cx + gap * 0.5f, x1);
+        }
+        if (post != null)
+        {
+            Piece pp = Measure(post, false);
+            float s = 1.6f * cellSize / Mathf.Max(0.001f, pp.bounds.size.y);
+            foreach (float x in new[] { cx - gap * 0.5f, cx + gap * 0.5f })
+                Place(pp, g, new Vector3(x, floorTop, zBal + 0.15f * cellSize), 0f, Vector3.one * s, false, tint ? "Wall" : null, wallTint);
+            for (float x = x0 + 3f * cellSize; x < cx - gap * 0.5f - cellSize; x += 6f * cellSize)
+                Place(pp, g, new Vector3(x, floorTop, zBal + 0.15f * cellSize), 0f, Vector3.one * s * 0.85f, false, tint ? "Wall" : null, wallTint);
+            for (float x = x1 - 3f * cellSize; x > cx + gap * 0.5f + cellSize; x -= 6f * cellSize)
+                Place(pp, g, new Vector3(x, floorTop, zBal + 0.15f * cellSize), 0f, Vector3.one * s * 0.85f, false, tint ? "Wall" : null, wallTint);
+        }
+        return drop;
+    }
+
+    // along が X 方向なら size そのまま、Z 方向なら X と Z を入れ替える
+    private static Vector3 Orient(Vector3 along, Vector3 sizeAlongX) =>
+        Mathf.Abs(along.x) > 0.5f ? sizeAlongX : new Vector3(sizeAlongX.z, sizeAlongX.y, sizeAlongX.x);
+
+    // 外周の建築用の石: 壁のプレハブのマテリアルを複製して繰り返しを細かくしたもの
+    private Material SkylineStone()
+    {
+        string path = $"{outputFolder}/CastleSkylineStone{MatSuffix}.mat";
+        Material mat = AssetDatabase.LoadAssetAtPath<Material>(path);
+        if (mat != null) return mat;
+        Material src = null;
+        if (wallPrefab != null)
+        {
+            Renderer r = wallPrefab.GetComponentInChildren<Renderer>();
+            if (r != null) src = r.sharedMaterial;
+        }
+        EnsureFolder(outputFolder);
+        mat = src != null ? new Material(src) : new Material(Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard"));
+        Color c = mat.HasProperty("_BaseColor") ? mat.GetColor("_BaseColor") : Color.white;
+        c = new Color(c.r * outerTint.r, c.g * outerTint.g, c.b * outerTint.b, 1f);
+        if (mat.HasProperty("_BaseColor")) mat.SetColor("_BaseColor", c);
+        Vector2 tiling = new Vector2(2f, 2f);
+        if (mat.HasProperty("_BaseMap")) mat.SetTextureScale("_BaseMap", tiling);
+        if (mat.HasProperty("_BumpMap")) mat.SetTextureScale("_BumpMap", tiling);
+        AssetDatabase.CreateAsset(mat, path);
+        return mat;
+    }
+
+    private void Block(Transform parent, string name, Vector3 center, Vector3 size, Material mat)
+    {
+        GameObject go = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        go.name = name;
+        DestroyImmediate(go.GetComponent<Collider>());
+        go.transform.SetParent(parent, false);
+        go.transform.localPosition = center;
+        go.transform.localScale = size;
+        go.GetComponent<MeshRenderer>().sharedMaterial = mat;
+        GameObjectUtility.SetStaticEditorFlags(go, StaticEditorFlags.BatchingStatic);
+    }
+
+    // 円柱の塔+張り出し+円錐の屋根。basePos の y は無視して床の高さから建てる
+    private void Tower(Transform parent, Vector3 basePos, float radius, float height, Material stone, Material roof, Mesh cone)
+    {
+        Transform t = new GameObject("Tower").transform;
+        t.SetParent(parent, false);
+        t.localPosition = new Vector3(basePos.x, floorTop, basePos.z);
+
+        GameObject body = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+        body.name = "Body";
+        DestroyImmediate(body.GetComponent<Collider>());
+        body.transform.SetParent(t, false);
+        body.transform.localPosition = new Vector3(0f, height * 0.5f, 0f);
+        body.transform.localScale = new Vector3(radius * 2f, height * 0.5f, radius * 2f);
+        body.GetComponent<MeshRenderer>().sharedMaterial = stone;
+        GameObjectUtility.SetStaticEditorFlags(body, StaticEditorFlags.BatchingStatic);
+
+        GameObject ring = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+        ring.name = "Ring";
+        DestroyImmediate(ring.GetComponent<Collider>());
+        ring.transform.SetParent(t, false);
+        ring.transform.localPosition = new Vector3(0f, height + 0.15f * cellSize, 0f);
+        ring.transform.localScale = new Vector3(radius * 2.3f, 0.15f * cellSize, radius * 2.3f);
+        ring.GetComponent<MeshRenderer>().sharedMaterial = stone;
+        GameObjectUtility.SetStaticEditorFlags(ring, StaticEditorFlags.BatchingStatic);
+
+        Roof(t, "Roof", cone, roof, new Vector3(0f, height + 0.3f * cellSize, 0f),
+            new Vector3(radius * 2.5f, radius * 2.4f, radius * 2.5f));
+    }
+
+    private void Roof(Transform parent, string name, Mesh mesh, Material mat, Vector3 localPos, Vector3 size)
+    {
+        GameObject go = new GameObject(name);
+        go.transform.SetParent(parent, false);
+        go.transform.localPosition = localPos;
+        go.transform.localScale = size;
+        go.AddComponent<MeshFilter>().sharedMesh = mesh;
+        go.AddComponent<MeshRenderer>().sharedMaterial = mat;
+        GameObjectUtility.SetStaticEditorFlags(go, StaticEditorFlags.BatchingStatic);
+    }
+
+    private Mesh SaveMeshAsset(Mesh mesh, string name)
+    {
+        EnsureFolder(outputFolder);
+        string path = $"{outputFolder}/{name}{MatSuffix}.asset";
+        Mesh existing = AssetDatabase.LoadAssetAtPath<Mesh>(path);
+        if (existing != null)
+        {
+            DestroyImmediate(mesh);
+            return existing;
+        }
+        AssetDatabase.CreateAsset(mesh, path);
+        return mesh;
+    }
+
+    // 底面の半径0.5・高さ1・底が原点の円錐
+    private static Mesh ConeMesh(int segments)
+    {
+        var verts = new List<Vector3>();
+        var tris = new List<int>();
+        for (int i = 0; i < segments; i++)
+        {
+            float a0 = i * Mathf.PI * 2f / segments, a1 = (i + 1) * Mathf.PI * 2f / segments;
+            int b = verts.Count;
+            verts.Add(new Vector3(Mathf.Cos(a0), 0f, Mathf.Sin(a0)) * 0.5f);
+            verts.Add(Vector3.up);
+            verts.Add(new Vector3(Mathf.Cos(a1), 0f, Mathf.Sin(a1)) * 0.5f);
+            tris.Add(b); tris.Add(b + 1); tris.Add(b + 2);
+        }
+        return FinishOutward(verts, tris, "Cone");
+    }
+
+    // 底面が1×1・高さ1・底が原点の四角錐
+    private static Mesh PyramidMesh()
+    {
+        Vector3[] c = { new Vector3(-0.5f, 0, -0.5f), new Vector3(0.5f, 0, -0.5f), new Vector3(0.5f, 0, 0.5f), new Vector3(-0.5f, 0, 0.5f) };
+        var verts = new List<Vector3>();
+        var tris = new List<int>();
+        for (int i = 0; i < 4; i++)
+        {
+            int b = verts.Count;
+            verts.Add(c[i]); verts.Add(Vector3.up); verts.Add(c[(i + 1) % 4]);
+            tris.Add(b); tris.Add(b + 1); tris.Add(b + 2);
+        }
+        return FinishOutward(verts, tris, "Pyramid");
+    }
+
+    // 面が外(中心軸から離れる向き)を向くように三角形の並びをそろえてメッシュにする
+    private static Mesh FinishOutward(List<Vector3> v, List<int> t, string name)
+    {
+        for (int i = 0; i < t.Count; i += 3)
+        {
+            Vector3 a = v[t[i]], b = v[t[i + 1]], c = v[t[i + 2]];
+            Vector3 n = Vector3.Cross(b - a, c - a);
+            Vector3 center = (a + b + c) / 3f;
+            if (Vector3.Dot(n, new Vector3(center.x, 0f, center.z)) < 0f)
+            {
+                int tmp = t[i + 1];
+                t[i + 1] = t[i + 2];
+                t[i + 2] = tmp;
+            }
+        }
+        Mesh m = new Mesh { name = name };
+        m.SetVertices(v);
+        m.SetTriangles(t, 0);
+        m.RecalculateNormals();
+        m.RecalculateBounds();
+        return m;
+    }
+
+    private static GameObject FindPrefabByName(string exactName)
+    {
+        foreach (string guid in AssetDatabase.FindAssets($"{exactName} t:Prefab"))
+        {
+            string path = AssetDatabase.GUIDToAssetPath(guid);
+            if (Path.GetFileNameWithoutExtension(path) == exactName)
+                return AssetDatabase.LoadAssetAtPath<GameObject>(path);
+        }
+        return null;
+    }
+
     private void BuildPillars(Transform parent, float wallThickness, StringBuilder log)
     {
         if (pillarPrefab == null) return;
@@ -828,7 +1389,9 @@ public sealed class CastleStageGenerator : EditorWindow
             foreach (Vector2Int c in cells)
             {
                 Vector3 pos = new Vector3((c.x + 0.5f) * cellSize, floorTop, (c.y + 0.5f) * cellSize);
-                Place(pillar, parent, pos, 0f, Vector3.one * s, false, tint ? "Wall" : null, wallTint);
+                GameObject holder = Place(pillar, parent, pos, 0f, Vector3.one * s, false, tint ? "Wall" : null, wallTint);
+                // どのマスの柱かを覚えておく(CSVで障害物が置かれたマスの柱は再生時に自動で隠れる)
+                if (holder != null) holder.AddComponent<GridDecor>().Configure(c, Vector2Int.one);
             }
             if (cells.Count > 0)
             {

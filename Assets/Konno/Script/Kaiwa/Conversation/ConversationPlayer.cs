@@ -101,6 +101,12 @@ namespace Conversation
         public float shakeStrength = 18f;
         public float emoteSize = 90f;
         public Color emoteColor = new Color(1f, 0.82f, 0.2f);
+        [Tooltip("記号を画像で出す時の高さ (px)。Database の Emotes に登録した画像に使う")]
+        public float emoteImageHeight = 150f;
+        [Tooltip("記号が出ている時間（秒）")]
+        public float emoteHoldTime = 0.9f;
+        [Tooltip("キャラの Emote Anchor が (0, 0)（未設定）の時に使う、記号の位置（立ち絵の左下が 0,0 / 右上が 1,1）")]
+        public Vector2 defaultEmoteAnchor = new Vector2(0.72f, 0.85f);
 
         [Header("演出")]
         public float backgroundFadeTime = 0.5f;
@@ -1804,19 +1810,67 @@ namespace Conversation
             if (string.IsNullOrEmpty(id) || !stage.TryGetValue(id, out var sc)) return;
 
             var size = sc.image.rectTransform.sizeDelta;
-            var txt = CreateText(sc.motion, "Emote", emoteSize, emoteColor, TextAlignmentOptions.Center);
-            txt.text = $"<b>{symbol}</b>";
-            txt.outlineWidth = 0.2f;
-            txt.outlineColor = Color.white;
+            // Emote Anchor が (0, 0) のまま（未設定）だと足元に出て画面の外になるので、頭の右上にする
+            Vector2 anchor = sc.profile.emoteAnchor;
+            if (anchor == Vector2.zero) anchor = defaultEmoteAnchor;
+            Vector2 pos = new Vector2(size.x * (anchor.x - 0.5f), size.y * anchor.y);
+            RectTransform rt;
 
-            var rt = txt.rectTransform;
-            rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0f);
-            rt.sizeDelta = new Vector2(240f, 160f);
-            rt.anchoredPosition = new Vector2(size.x * (sc.profile.emoteAnchor.x - 0.5f), size.y * sc.profile.emoteAnchor.y);
-            StartCoroutine(EmoteRoutine(rt, txt));
+            // Database の Emotes に同じ名前の画像があれば、画像で出す
+            var entry = database ? database.FindEmote(symbol) : null;
+            if (entry != null)
+            {
+                var go = new GameObject("Emote_" + entry.name, typeof(RectTransform));
+                rt = (RectTransform)go.transform;
+                rt.SetParent(sc.motion, false);
+
+                var r = entry.sprite.rect;
+                float h = emoteImageHeight * (entry.scale > 0f ? entry.scale : 1f);   // Scale が 0 以下（未設定）なら 1 倍
+                float w = r.height > 0f ? h * r.width / r.height : h;
+                rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0f);
+                rt.sizeDelta = new Vector2(w, h);
+
+                // 画像は子にして、左右反転・傾きはそちらにかける（ポンと出る拡大と分けるため）
+                var imgRt = NewRect("Image", rt);
+                imgRt.anchorMin = Vector2.zero;
+                imgRt.anchorMax = Vector2.one;
+                imgRt.offsetMin = imgRt.offsetMax = Vector2.zero;
+                var img = imgRt.gameObject.AddComponent<Image>();
+                img.sprite = entry.sprite;
+                img.preserveAspect = true;
+                img.raycastTarget = false;
+
+                Vector2 offset = entry.offset;
+                if (entry.leftSide)
+                {
+                    // 頭の反対側（左側）に出す
+                    pos.x = -pos.x;
+                    offset.x = -offset.x;
+                }
+                // 左右反転（Left Side で自動反転、Flip X でさらに反転）
+                bool flip = entry.leftSide != entry.flipX;
+                imgRt.localScale = new Vector3(flip ? -1f : 1f, 1f, 1f);
+                imgRt.localRotation = Quaternion.Euler(0f, 0f, flip ? -entry.rotation : entry.rotation);
+                pos += offset;
+            }
+            else
+            {
+                var txt = CreateText(sc.motion, "Emote", emoteSize, emoteColor, TextAlignmentOptions.Center);
+                txt.text = $"<b>{symbol}</b>";
+                txt.outlineWidth = 0.2f;
+                txt.outlineColor = Color.white;
+                rt = txt.rectTransform;
+                rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0f);
+                rt.sizeDelta = new Vector2(240f, 160f);
+            }
+
+            rt.anchoredPosition = pos;
+            var group = rt.gameObject.AddComponent<CanvasGroup>();
+            group.blocksRaycasts = false;
+            StartCoroutine(EmoteRoutine(rt, group));
         }
 
-        IEnumerator EmoteRoutine(RectTransform rt, TextMeshProUGUI txt)
+        IEnumerator EmoteRoutine(RectTransform rt, CanvasGroup group)
         {
             float t = 0f;
             while (t < 0.2f)
@@ -1828,13 +1882,13 @@ namespace Conversation
                 yield return null;
             }
             t = 0f;
-            while (t < 0.9f) { t += Dt; yield return null; }
+            while (t < emoteHoldTime) { t += Dt; yield return null; }
             t = 0f;
             while (t < 0.2f)
             {
                 if (!rt) yield break;
                 t += Dt;
-                txt.alpha = 1f - t / 0.2f;
+                group.alpha = 1f - t / 0.2f;
                 yield return null;
             }
             if (rt) Destroy(rt.gameObject);

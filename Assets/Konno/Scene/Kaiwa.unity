@@ -387,6 +387,7 @@ MonoBehaviour:
   onConversationFinished:
     m_PersistentCalls:
       m_Calls: []
+  stageLoader: {fileID: 0}
 --- !u!4 &190039259
 Transform:
   m_ObjectHideFlags: 0
@@ -501,6 +502,8 @@ MonoBehaviour:
   shakeStrength: 18
   emoteSize: 90
   emoteColor: {r: 1, g: 0.82, b: 0.2, a: 1}
+  emoteImageHeight: 150
+  emoteHoldTime: 0.9
   backgroundFadeTime: 0.5
   defaultScreenFadeTime: 0.6
   screenFadeColor: {r: 0, g: 0, b: 0, a: 1}
@@ -1892,7 +1895,7 @@ MonoBehaviour:
   autoShowSpeakers: 1
   referenceResolution: {x: 1920, y: 1080}
   sortingOrder: 100
-  font: {fileID: 11400000, guid: 8a310127899e66a4c87ffa480872feca, type: 2}
+  font: {fileID: 11400000, guid: 194a4c8eadf0f564ba21df03c315ff00, type: 2}
   windowSprite: {fileID: 0}
   windowColor: {r: 1, g: 1, b: 1, a: 1}
   boxHeight: 400
@@ -1959,6 +1962,8 @@ MonoBehaviour:
   shakeStrength: 18
   emoteSize: 90
   emoteColor: {r: 1, g: 0.82, b: 0.2, a: 1}
+  emoteImageHeight: 150
+  emoteHoldTime: 0.9
   backgroundFadeTime: 0.5
   defaultScreenFadeTime: 0.6
   screenFadeColor: {r: 0, g: 0, b: 0, a: 1}
@@ -2296,8 +2301,6 @@ MonoBehaviour:
     emote: "\u266A"
   - reactionId: Rea4
     emote: "\u2606"
-  - reactionId: Rea5
-    emote: 
   narratorNames:
   - "\u30ED\u30B0"
   - "\u30CA\u30EC\u30FC\u30B7\u30E7\u30F3"
