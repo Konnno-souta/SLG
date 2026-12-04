@@ -489,6 +489,13 @@ public class StageSelectManager : MonoBehaviour
         );
     }
 
+    public void OnClickCharacter()
+    {
+        string sceneName = "CharacterBook";
+
+        SceneManager.LoadScene(sceneName);
+    }
+
     // カメラを Player へ寄せながら画面を暗くして、そのあと会話へ（演出の追加）
     IEnumerator TransitionThenConversation(StagePoint stage)
     {
