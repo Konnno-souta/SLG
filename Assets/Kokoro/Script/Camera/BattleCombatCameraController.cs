@@ -81,6 +81,10 @@ public sealed class BattleCombatCameraController
     [SerializeField, Min(0f)]
     private float holdAfterHit = 0.8f;
 
+    [Header("戦闘専用UI")]
+    [SerializeField]
+    private BattleDuelHUD duelHud;
+
     // ====================================
     // 元のカメラ状態
     // ====================================
@@ -196,6 +200,24 @@ public sealed class BattleCombatCameraController
 
             targetCamera.fieldOfView =
                 combatFieldOfView;
+
+            // 戦闘専用UIを開始
+            if (duelHud == null && duelActors != null)
+            {
+                duelHud =
+                    duelActors.GetComponent<BattleDuelHUD>();
+            }
+
+            if (duelHud != null &&
+                duelHud.isActiveAndEnabled)
+            {
+                duelHud.Begin(
+                    attacker,
+                    target,
+                    targetCamera,
+                    this
+                );
+            }
 
             // 明転
             yield return FadeTo(
@@ -549,8 +571,8 @@ public sealed class BattleCombatCameraController
     // ====================================
 
     public Transform GetEffectTransform(
-        UnitView unit,
-        bool isHitTarget = false)
+    UnitView unit,
+    bool isHitTarget = false)
     {
         if (unit == null)
         {
@@ -562,7 +584,15 @@ public sealed class BattleCombatCameraController
         {
             if (isHitTarget)
             {
-                return duelActors.GetHitActorTransform(unit);
+                Transform actor =
+                    duelActors.GetHitActorTransform(unit);
+
+                if (duelHud != null)
+                {
+                    duelHud.SetHitTarget(unit);
+                }
+
+                return actor;
             }
 
             return duelActors.GetActorTransform(unit);
@@ -690,14 +720,17 @@ public sealed class BattleCombatCameraController
 
     private void ClearDuelStage()
     {
+        if (duelHud != null)
+        {
+            duelHud.End();
+        }
+
         movingActor = null;
 
         if (duelEffectRoot != null)
         {
             duelEffectRoot.SetActive(false);
-
             Destroy(duelEffectRoot);
-
             duelEffectRoot = null;
         }
 

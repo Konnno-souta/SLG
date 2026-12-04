@@ -397,7 +397,10 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::AttackRangeOverlay
   grid: {fileID: 555877683}
-  outlineColor: {r: 1, g: 0.15, b: 0.15, a: 1}
+  outlineColor: {r: 0.1254902, g: 0.4, b: 0.77254903, a: 1}
+  enemyMovementColor: {r: 1, g: 0.65, b: 0.65, a: 0.9}
+  enemyAfterMoveAttackColor: {r: 0.92, g: 0.32, b: 0.32, a: 1}
+  enemyDirectAttackColor: {r: 0.72, g: 0.06, b: 0.08, a: 1}
   lineWidth: 0.07
   heightOffset: 0.15
   customMaterial: {fileID: 0}
@@ -535,23 +538,23 @@ MonoBehaviour:
   - classId: 
     rangeType: Light Sorcerer
     attack: 0
-    hit: 0
-    hitDelay: 0
+    hit: 4
+    hitDelay: 0.2
     slashAngle: 0
     customAttack: {fileID: 0}
-    customHit: {fileID: 0}
+    customHit: {fileID: 6847941529095276009, guid: 453932525bbf5b4479609ef212f5b3d0, type: 3}
     customAttackRed: {fileID: 0}
-    customHitRed: {fileID: 0}
+    customHitRed: {fileID: 6847941529095276009, guid: 453932525bbf5b4479609ef212f5b3d0, type: 3}
   - classId: 
     rangeType: Dark Wizard
     attack: 0
-    hit: 0
-    hitDelay: 0
+    hit: 4
+    hitDelay: 0.2
     slashAngle: 0
     customAttack: {fileID: 0}
-    customHit: {fileID: 0}
+    customHit: {fileID: 9037899288426855556, guid: d404e662de0dcb24290010f813170c15, type: 3}
     customAttackRed: {fileID: 0}
-    customHitRed: {fileID: 0}
+    customHitRed: {fileID: 9037899288426855556, guid: d404e662de0dcb24290010f813170c15, type: 3}
   showLogs: 0
 --- !u!4 &285367936
 Transform:
@@ -616,6 +619,17 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &403181818 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 2991846614158115003, guid: e9bfedfd989a6364995a51ac35df1c94, type: 3}
+  m_PrefabInstance: {fileID: 7792957728612537417}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 866f077316940204ba107a210547bc24, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::BattleDuelHUDView
 --- !u!1 &425539221
 GameObject:
   m_ObjectHideFlags: 0
@@ -733,6 +747,7 @@ GameObject:
   - component: {fileID: 431209988}
   - component: {fileID: 431209989}
   - component: {fileID: 431209990}
+  - component: {fileID: 431209991}
   m_Layer: 0
   m_Name: Main Camera
   m_TagString: MainCamera
@@ -893,7 +908,7 @@ MonoBehaviour:
   cameraHeight: 2.8
   focusHeight: 1
   usePerspectiveForCombat: 1
-  combatFieldOfView: 48
+  combatFieldOfView: 40
   combatOrthographicSize: 2.8
   enterDuration: 0.6
   exitDuration: 0.5
@@ -905,6 +920,40 @@ MonoBehaviour:
   retreatDistance: 1
   retreatSpeed: 9
   holdAfterHit: 0.8
+  duelHud: {fileID: 924381941}
+--- !u!114 &431209991
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 431209984}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3f81a84f075edf84ebae486ea7308e9c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::BattleMapViewCamera
+  targetCamera: {fileID: 431209986}
+  grid: {fileID: 555877683}
+  gridInput: {fileID: 1607386811}
+  selectionController: {fileID: 2021734728}
+  combatCamera: {fileID: 431209990}
+  turnManager: {fileID: 0}
+  pitch: 40
+  yaw: 25
+  usePerspectiveMap: 1
+  mapFieldOfView: 32
+  cameraDistance: 25
+  initialZoom: 4.5
+  minZoom: 3
+  maxZoom: 10
+  zoomStep: 0.15
+  enableWheelZoom: 1
+  followSmoothTime: 0.12
+  zoomSmoothTime: 0.2
+  followEnemy: 1
+  enemyFollowSmoothTime: 0.1
+  snapToOffscreenEnemy: 1
 --- !u!1 &475331836
 GameObject:
   m_ObjectHideFlags: 0
@@ -2106,6 +2155,7 @@ GameObject:
   - component: {fileID: 924381939}
   - component: {fileID: 924381938}
   - component: {fileID: 924381940}
+  - component: {fileID: 924381941}
   m_Layer: 0
   m_Name: BattleDuelStage
   m_TagString: Untagged
@@ -2178,6 +2228,32 @@ MonoBehaviour:
   enemyPoint: {fileID: 1067679581}
   previewAlly: {fileID: 0}
   previewEnemy: {fileID: 0}
+--- !u!114 &924381941
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 924381937}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8767845da64517648aeecf1b9441df5b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::BattleDuelHUD
+  hudView: {fileID: 403181818}
+  textFont: {fileID: 11400000, guid: 194a4c8eadf0f564ba21df03c315ff00, type: 2}
+  hideDuringBattle:
+  - {fileID: 175694120}
+  - {fileID: 1407001723}
+  hpDrainDuration: 0.35
+  damageDuration: 0.9
+  damageHeight: 1.8
+  damageRise: 55
+  damageFontSize: 64
+  allyColor: {r: 0.22, g: 0.5, b: 0.85, a: 1}
+  enemyColor: {r: 0.8, g: 0.22, b: 0.25, a: 1}
+  panelColor: {r: 0.055, g: 0.075, b: 0.12, a: 0.94}
+  goldColor: {r: 0.8, g: 0.67, b: 0.45, a: 1}
 --- !u!1 &925752208
 GameObject:
   m_ObjectHideFlags: 0
@@ -2209,8 +2285,11 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::AttackRangeOverlay
   grid: {fileID: 555877683}
   outlineColor: {r: 1, g: 0.15, b: 0.15, a: 1}
-  lineWidth: 0.035
-  heightOffset: 0.8
+  enemyMovementColor: {r: 1, g: 0.65, b: 0.65, a: 0.9}
+  enemyAfterMoveAttackColor: {r: 0.92, g: 0.32, b: 0.32, a: 1}
+  enemyDirectAttackColor: {r: 0.72, g: 0.06, b: 0.08, a: 1}
+  lineWidth: 0.07
+  heightOffset: 0.15
   customMaterial: {fileID: 0}
 --- !u!4 &925752210
 Transform:
@@ -6088,6 +6167,103 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: d6b4ca5cb092602479f0bde3dee0887f, type: 3}
+--- !u!1001 &7792957728612537417
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications:
+    - target: {fileID: 3506184267290906218, guid: e9bfedfd989a6364995a51ac35df1c94, type: 3}
+      propertyPath: m_Name
+      value: BattleDuelHUDCanvas
+      objectReference: {fileID: 0}
+    - target: {fileID: 7288280543728733179, guid: e9bfedfd989a6364995a51ac35df1c94, type: 3}
+      propertyPath: m_Pivot.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7288280543728733179, guid: e9bfedfd989a6364995a51ac35df1c94, type: 3}
+      propertyPath: m_Pivot.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7288280543728733179, guid: e9bfedfd989a6364995a51ac35df1c94, type: 3}
+      propertyPath: m_AnchorMax.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7288280543728733179, guid: e9bfedfd989a6364995a51ac35df1c94, type: 3}
+      propertyPath: m_AnchorMax.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7288280543728733179, guid: e9bfedfd989a6364995a51ac35df1c94, type: 3}
+      propertyPath: m_AnchorMin.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7288280543728733179, guid: e9bfedfd989a6364995a51ac35df1c94, type: 3}
+      propertyPath: m_AnchorMin.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7288280543728733179, guid: e9bfedfd989a6364995a51ac35df1c94, type: 3}
+      propertyPath: m_SizeDelta.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7288280543728733179, guid: e9bfedfd989a6364995a51ac35df1c94, type: 3}
+      propertyPath: m_SizeDelta.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7288280543728733179, guid: e9bfedfd989a6364995a51ac35df1c94, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7288280543728733179, guid: e9bfedfd989a6364995a51ac35df1c94, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7288280543728733179, guid: e9bfedfd989a6364995a51ac35df1c94, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7288280543728733179, guid: e9bfedfd989a6364995a51ac35df1c94, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 7288280543728733179, guid: e9bfedfd989a6364995a51ac35df1c94, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7288280543728733179, guid: e9bfedfd989a6364995a51ac35df1c94, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7288280543728733179, guid: e9bfedfd989a6364995a51ac35df1c94, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7288280543728733179, guid: e9bfedfd989a6364995a51ac35df1c94, type: 3}
+      propertyPath: m_AnchoredPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7288280543728733179, guid: e9bfedfd989a6364995a51ac35df1c94, type: 3}
+      propertyPath: m_AnchoredPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7288280543728733179, guid: e9bfedfd989a6364995a51ac35df1c94, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7288280543728733179, guid: e9bfedfd989a6364995a51ac35df1c94, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7288280543728733179, guid: e9bfedfd989a6364995a51ac35df1c94, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: e9bfedfd989a6364995a51ac35df1c94, type: 3}
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0
@@ -6121,3 +6297,4 @@ SceneRoots:
   - {fileID: 2060810548}
   - {fileID: 1960456593}
   - {fileID: 924381939}
+  - {fileID: 7792957728612537417}

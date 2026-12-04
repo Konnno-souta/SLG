@@ -14,52 +14,52 @@ public enum BattlePhase
 public sealed class TurnManager : MonoBehaviour
 {
     // =====================================
-    // InspectorQÆ
+    // Inspectorå‚ç…§
     // =====================================
 
-    [Header("ƒVƒXƒeƒ€QÆ")]
+    [Header("ã‚·ã‚¹ãƒ†ãƒ å‚ç…§")]
     [SerializeField]
     private GridClickInput gridInput;
 
     [SerializeField]
     private UnitSelectionController selectionController;
 
-    [Header("ƒtƒF[ƒY•\¦i”CˆÓj")]
+    [Header("ãƒ•ã‚§ãƒ¼ã‚ºè¡¨ç¤ºï¼ˆä»»æ„ï¼‰")]
     [SerializeField]
     private TMP_Text phaseText;
 
-    [Header("“GƒtƒF[ƒY")]
+    [Header("æ•µãƒ•ã‚§ãƒ¼ã‚º")]
     [SerializeField, Min(0f)]
     private float enemyActionDelay = 0.3f;
 
-    [Header("“GAI")]
+    [Header("æ•µAI")]
     [SerializeField]
     private EnemyAiMovementController
         enemyAiMovementController;
 
-    [Header("í“¬Œ‹‰ÊUI")]
+    [Header("æˆ¦é—˜çµæœUI")]
     [SerializeField]
     private GameObject stageClearPanel;
 
     [SerializeField]
     private GameObject gameOverPanel;
 
-    [Header("ƒNƒŠƒA‰‰o")]
+    [Header("ã‚¯ãƒªã‚¢æ¼”å‡º")]
     [SerializeField]
     private StageClearPanel stageClearPresentation;
 
-    [Header("í“¬ƒJƒƒ‰")]
+    [Header("æˆ¦é—˜ã‚«ãƒ¡ãƒ©")]
     [SerializeField]
     private BattleCombatCameraController combatCamera;
 
     // =====================================
-    // ålŒö‚Ì¯•Ê
+    // ä¸»äººå…¬ã®è­˜åˆ¥
     // =====================================
 
     private const string ProtagonistCharacterId = "1";
 
     // =====================================
-    // í“¬ó‘Ô
+    // æˆ¦é—˜çŠ¶æ…‹
     // =====================================
 
     public BattlePhase CurrentPhase
@@ -81,20 +81,23 @@ public sealed class TurnManager : MonoBehaviour
     public bool IsBattleFinished =>
         isBattleFinished;
 
-    // HP0‚Ìƒ†ƒjƒbƒg‚àƒ[ƒh—p‚É•Û‚·‚éB
+    // HP0ã®ãƒ¦ãƒ‹ãƒƒãƒˆã‚‚ãƒ­ãƒ¼ãƒ‰ç”¨ã«ä¿æŒã™ã‚‹ã€‚
     private readonly List<UnitView> battleUnits =
         new List<UnitView>();
 
-    // ƒXƒLƒ‹ƒVƒXƒeƒ€‚©‚ç‘Sƒ†ƒjƒbƒg‚ğQÆ‚·‚éB
+    // ã‚¹ã‚­ãƒ«ã‚·ã‚¹ãƒ†ãƒ ã‹ã‚‰å…¨ãƒ¦ãƒ‹ãƒƒãƒˆã‚’å‚ç…§ã™ã‚‹ã€‚
     public IReadOnlyList<UnitView> BattleUnits =>
         battleUnits.AsReadOnly();
 
-    // Šù‘¶‚ÌƒCƒxƒ“ƒg‚ğˆÛB
+    // æ—¢å­˜ã®ã‚¤ãƒ™ãƒ³ãƒˆã‚’ç¶­æŒã€‚
     public event Action<BattlePhase, int>
         PhaseChanged;
 
+    // ç¾åœ¨è¡Œå‹•ä¸­ã®æ•µï¼ˆã‚«ãƒ¡ãƒ©è¿½å¾“ç”¨ï¼‰
+    public UnitView ActiveEnemyUnit { get; private set; }
+
     // =====================================
-    // UI‰Šú‰»
+    // UIåˆæœŸåŒ–
     // =====================================
 
     private void Awake()
@@ -111,7 +114,7 @@ public sealed class TurnManager : MonoBehaviour
     }
 
     // =====================================
-    // ‰Šú‰»
+    // åˆæœŸåŒ–
     // =====================================
 
     private IEnumerator Start()
@@ -120,7 +123,7 @@ public sealed class TurnManager : MonoBehaviour
             selectionController == null)
         {
             Debug.LogError(
-                "TurnManager‚ÌQÆ‚ª•s‘«‚µ‚Ä‚¢‚Ü‚·B",
+                "TurnManagerã®å‚ç…§ãŒä¸è¶³ã—ã¦ã„ã¾ã™ã€‚",
                 this
             );
 
@@ -129,7 +132,7 @@ public sealed class TurnManager : MonoBehaviour
             yield break;
         }
 
-        // StageLoader‚É‚æ‚éƒ†ƒjƒbƒg”z’u‚ğ‘Ò‚ÂB
+        // StageLoaderã«ã‚ˆã‚‹ãƒ¦ãƒ‹ãƒƒãƒˆé…ç½®ã‚’å¾…ã¤ã€‚
         yield return null;
 
         RefreshUnits();
@@ -143,7 +146,7 @@ public sealed class TurnManager : MonoBehaviour
         if (allyCount == 0)
         {
             Debug.LogError(
-                "TurnManager: –¡•ûƒ†ƒjƒbƒg‚ª‚¢‚Ü‚¹‚ñB",
+                "TurnManager: å‘³æ–¹ãƒ¦ãƒ‹ãƒƒãƒˆãŒã„ã¾ã›ã‚“ã€‚",
                 this
             );
 
@@ -152,13 +155,13 @@ public sealed class TurnManager : MonoBehaviour
             yield break;
         }
 
-        // ålŒö‚ÍCharacter_ID‚Å¯•Ê‚·‚éB
+        // ä¸»äººå…¬ã¯Character_IDã§è­˜åˆ¥ã™ã‚‹ã€‚
         if (!HasProtagonist())
         {
             Debug.LogError(
-                "TurnManager: ålŒö‚ÌƒNƒ‰ƒ“" +
-                "iCharacter_ID=1j‚ªŒ©‚Â‚©‚è‚Ü‚¹‚ñB" +
-                "Stage_CharaLayout.csv‚ğŠm”F‚µ‚Ä‚­‚¾‚³‚¢B",
+                "TurnManager: ä¸»äººå…¬ã®ã‚¯ãƒ©ãƒ³" +
+                "ï¼ˆCharacter_ID=1ï¼‰ãŒè¦‹ã¤ã‹ã‚Šã¾ã›ã‚“ã€‚" +
+                "Stage_CharaLayout.csvã‚’ç¢ºèªã—ã¦ãã ã•ã„ã€‚",
                 this
             );
 
@@ -168,8 +171,8 @@ public sealed class TurnManager : MonoBehaviour
         }
 
         Debug.Log(
-            $"ƒ^[ƒ“ŠÇ—ŠJn / –¡•û:{allyCount}‘Ì " +
-            $"“G:{enemyCount}‘Ì",
+            $"ã‚¿ãƒ¼ãƒ³ç®¡ç†é–‹å§‹ / å‘³æ–¹:{allyCount}ä½“ " +
+            $"æ•µ:{enemyCount}ä½“",
             this
         );
 
@@ -181,7 +184,7 @@ public sealed class TurnManager : MonoBehaviour
     }
 
     // =====================================
-    // –ˆƒtƒŒ[ƒ€ˆ—
+    // æ¯ãƒ•ãƒ¬ãƒ¼ãƒ å‡¦ç†
     // =====================================
 
     private void Update()
@@ -192,7 +195,7 @@ public sealed class TurnManager : MonoBehaviour
             return;
         }
 
-        // í“¬ƒJƒƒ‰‰‰o’†‚Íis‚ğ’â~B
+        // æˆ¦é—˜ã‚«ãƒ¡ãƒ©æ¼”å‡ºä¸­ã¯é€²è¡Œã‚’åœæ­¢ã€‚
         if (combatCamera != null &&
             combatCamera.IsInCombat)
         {
@@ -201,7 +204,7 @@ public sealed class TurnManager : MonoBehaviour
 
         UpdateUnitVisuals();
 
-        // ƒtƒF[ƒYis‚æ‚èŸ”s”»’è‚ğ—DæB
+        // ãƒ•ã‚§ãƒ¼ã‚ºé€²è¡Œã‚ˆã‚Šå‹æ•—åˆ¤å®šã‚’å„ªå…ˆã€‚
         if (TryFinishBattle())
         {
             return;
@@ -212,7 +215,7 @@ public sealed class TurnManager : MonoBehaviour
             return;
         }
 
-        // ƒXƒLƒ‹‘ÎÛ‘I‘ğ’†‚àƒtƒF[ƒY‚ği‚ß‚È‚¢B
+        // ã‚¹ã‚­ãƒ«å¯¾è±¡é¸æŠä¸­ã‚‚ãƒ•ã‚§ãƒ¼ã‚ºã‚’é€²ã‚ãªã„ã€‚
         if (isChangingPhase ||
             (selectionController != null &&
              selectionController.IsSkillSelectionActive))
@@ -220,7 +223,7 @@ public sealed class TurnManager : MonoBehaviour
             return;
         }
 
-        // ¶‘¶‚µ‚Ä‚¢‚é–¡•û‘Sˆõ‚Ìs“®I—¹‚ğŠm”FB
+        // ç”Ÿå­˜ã—ã¦ã„ã‚‹å‘³æ–¹å…¨å“¡ã®è¡Œå‹•çµ‚äº†ã‚’ç¢ºèªã€‚
         if (AreAllAlliesFinished())
         {
             StartCoroutine(
@@ -230,7 +233,7 @@ public sealed class TurnManager : MonoBehaviour
     }
 
     // =====================================
-    // ƒ†ƒjƒbƒgŠÇ—
+    // ãƒ¦ãƒ‹ãƒƒãƒˆç®¡ç†
     // =====================================
 
     public void RefreshUnits()
@@ -290,7 +293,7 @@ public sealed class TurnManager : MonoBehaviour
     }
 
     // =====================================
-    // –¡•û‘Sˆõ‚Ìs“®I—¹Šm”F
+    // å‘³æ–¹å…¨å“¡ã®è¡Œå‹•çµ‚äº†ç¢ºèª
     // =====================================
 
     private bool AreAllAlliesFinished()
@@ -321,7 +324,7 @@ public sealed class TurnManager : MonoBehaviour
     }
 
     // =====================================
-    // ålŒö‘¶İŠm”F
+    // ä¸»äººå…¬å­˜åœ¨ç¢ºèª
     // =====================================
 
     private bool HasProtagonist()
@@ -347,7 +350,7 @@ public sealed class TurnManager : MonoBehaviour
     }
 
     // =====================================
-    // ålŒö¶‘¶Šm”F
+    // ä¸»äººå…¬ç”Ÿå­˜ç¢ºèª
     // =====================================
 
     private bool IsProtagonistAlive()
@@ -375,7 +378,7 @@ public sealed class TurnManager : MonoBehaviour
     }
 
     // =====================================
-    // Ÿ”s”»’è
+    // å‹æ•—åˆ¤å®š
     // =====================================
 
     private bool TryFinishBattle()
@@ -385,15 +388,15 @@ public sealed class TurnManager : MonoBehaviour
             return true;
         }
 
-        // ’Ç‰ÁFƒXƒLƒ‹g—p’†‚ÍŸ”s”»’è‚ğˆê’â~‚·‚é
-        // ƒGƒA‚Ì‰^”À’†‚ÉålŒö‚ğí“¬•s”\‚ÆŒë”»’è‚µ‚È‚¢‚½‚ß
+        // è¿½åŠ ï¼šã‚¹ã‚­ãƒ«ä½¿ç”¨ä¸­ã¯å‹æ•—åˆ¤å®šã‚’ä¸€æ™‚åœæ­¢ã™ã‚‹
+        // ã‚¨ã‚¢ã®é‹æ¬ä¸­ã«ä¸»äººå…¬ã‚’æˆ¦é—˜ä¸èƒ½ã¨èª¤åˆ¤å®šã—ãªã„ãŸã‚
         if (selectionController != null &&
             selectionController.IsSkillSelectionActive)
         {
             return false;
         }
 
-        // Šù‘¶‚Ì”s–k”»’è
+        // æ—¢å­˜ã®æ•—åŒ—åˆ¤å®š
         if (!IsProtagonistAlive())
         {
             FinishBattle(false);
@@ -401,7 +404,7 @@ public sealed class TurnManager : MonoBehaviour
             return true;
         }
 
-        // Šù‘¶‚ÌŸ—˜”»’è
+        // æ—¢å­˜ã®å‹åˆ©åˆ¤å®š
         if (CountUnits(UnitTeam.Enemy) == 0)
         {
             FinishBattle(true);
@@ -413,7 +416,7 @@ public sealed class TurnManager : MonoBehaviour
     }
 
     // =====================================
-    // í“¬I—¹
+    // æˆ¦é—˜çµ‚äº†
     // =====================================
 
     private void FinishBattle(bool isVictory)
@@ -427,11 +430,12 @@ public sealed class TurnManager : MonoBehaviour
 
         isChangingPhase = false;
 
+        ActiveEnemyUnit = null;
         CurrentPhase = BattlePhase.None;
 
         SetPlayerControlEnabled(false);
 
-        // Œ‹‰Êƒpƒlƒ‹•\¦
+        // çµæœãƒ‘ãƒãƒ«è¡¨ç¤º
         if (stageClearPanel != null)
         {
             stageClearPanel.SetActive(isVictory);
@@ -442,7 +446,7 @@ public sealed class TurnManager : MonoBehaviour
             gameOverPanel.SetActive(!isVictory);
         }
 
-        // ƒXƒe[ƒWƒNƒŠƒA‰‰o
+        // ã‚¹ãƒ†ãƒ¼ã‚¸ã‚¯ãƒªã‚¢æ¼”å‡º
         if (isVictory)
         {
             if (stageClearPresentation != null)
@@ -457,14 +461,14 @@ public sealed class TurnManager : MonoBehaviour
             else
             {
                 Debug.LogWarning(
-                    "StageClearPanel‚Ì‰‰oQÆ‚ª" +
-                    "İ’è‚³‚ê‚Ä‚¢‚Ü‚¹‚ñB",
+                    "StageClearPanelã®æ¼”å‡ºå‚ç…§ãŒ" +
+                    "è¨­å®šã•ã‚Œã¦ã„ã¾ã›ã‚“ã€‚",
                     this
                 );
             }
         }
 
-        // ƒ^[ƒ“•\¦‚Éí“¬Œ‹‰Ê‚ğ”½‰fB
+        // ã‚¿ãƒ¼ãƒ³è¡¨ç¤ºã«æˆ¦é—˜çµæœã‚’åæ˜ ã€‚
         if (phaseText != null)
         {
             phaseText.text =
@@ -477,21 +481,21 @@ public sealed class TurnManager : MonoBehaviour
         if (isVictory)
         {
             Debug.Log(
-                "ySTAGE CLEARz\n" +
-                "‚·‚×‚Ä‚Ì“Gƒ†ƒjƒbƒg‚ğŒ‚”j‚µ‚Ü‚µ‚½B",
+                "ã€STAGE CLEARã€‘\n" +
+                "ã™ã¹ã¦ã®æ•µãƒ¦ãƒ‹ãƒƒãƒˆã‚’æ’ƒç ´ã—ã¾ã—ãŸã€‚",
                 this
             );
         }
         else
         {
             Debug.Log(
-                "yGAME OVERz\n" +
-                "ålŒöƒNƒ‰ƒ“‚ªí“¬•s”\‚É‚È‚è‚Ü‚µ‚½B",
+                "ã€GAME OVERã€‘\n" +
+                "ä¸»äººå…¬ã‚¯ãƒ©ãƒ³ãŒæˆ¦é—˜ä¸èƒ½ã«ãªã‚Šã¾ã—ãŸã€‚",
                 this
             );
         }
 
-        // í“¬I—¹‚ÍPhaseChanged‚ğŒÄ‚Î‚È‚¢B
+        // æˆ¦é—˜çµ‚äº†æ™‚ã¯PhaseChangedã‚’å‘¼ã°ãªã„ã€‚
     }
 
     // =====================================
@@ -505,9 +509,10 @@ public sealed class TurnManager : MonoBehaviour
             return;
         }
 
+        ActiveEnemyUnit = null;
         CurrentPhase = BattlePhase.Player;
 
-        // ¶‘¶‚µ‚Ä‚¢‚é–¡•û‚Ìs“®‚ğƒŠƒZƒbƒgB
+        // ç”Ÿå­˜ã—ã¦ã„ã‚‹å‘³æ–¹ã®è¡Œå‹•ã‚’ãƒªã‚»ãƒƒãƒˆã€‚
         foreach (UnitView unit in battleUnits)
         {
             if (!IsValidUnit(unit))
@@ -533,13 +538,13 @@ public sealed class TurnManager : MonoBehaviour
             $"TURN {TurnNumber} : PLAYER PHASE"
         );
 
-        // Šù‘¶‚Ì’‹–éEŠëŒ¯”ÍˆÍ‚Ö‚Ì’Ê’mB
+        // æ—¢å­˜ã®æ˜¼å¤œãƒ»å±é™ºç¯„å›²ã¸ã®é€šçŸ¥ã€‚
         PhaseChanged?.Invoke(
             CurrentPhase,
             TurnNumber
         );
 
-        // ƒXƒLƒ‹ƒVƒXƒeƒ€‚Ö‚Ì’Ê’mB
+        // ã‚¹ã‚­ãƒ«ã‚·ã‚¹ãƒ†ãƒ ã¸ã®é€šçŸ¥ã€‚
         SkillManager.Instance?.NotifyPhaseStarted(
             CurrentPhase,
             TurnNumber
@@ -575,7 +580,7 @@ public sealed class TurnManager : MonoBehaviour
             TurnNumber
         );
 
-        // ¶‘¶‚µ‚Ä‚¢‚é“G‚Ìs“®‚ğƒŠƒZƒbƒgB
+        // ç”Ÿå­˜ã—ã¦ã„ã‚‹æ•µã®è¡Œå‹•ã‚’ãƒªã‚»ãƒƒãƒˆã€‚
         foreach (UnitView unit in battleUnits)
         {
             if (!IsValidUnit(unit))
@@ -591,13 +596,13 @@ public sealed class TurnManager : MonoBehaviour
 
         UpdateUnitVisuals();
 
-        // ƒXƒLƒ‹ƒVƒXƒeƒ€‚Ö‚Ì’Ê’mB
+        // ã‚¹ã‚­ãƒ«ã‚·ã‚¹ãƒ†ãƒ ã¸ã®é€šçŸ¥ã€‚
         SkillManager.Instance?.NotifyPhaseStarted(
             CurrentPhase,
             TurnNumber
         );
 
-        // “G‚ğ1‘Ì‚¸‚Âs“®‚³‚¹‚éB
+        // æ•µã‚’1ä½“ãšã¤è¡Œå‹•ã•ã›ã‚‹ã€‚
         foreach (UnitView unit in battleUnits)
         {
             if (TryFinishBattle())
@@ -611,16 +616,19 @@ public sealed class TurnManager : MonoBehaviour
                 continue;
             }
 
-            // Äs“®‚É‚æ‚Á‚Äs“®Ï‚İ‚ª‰ğœ‚³‚ê‚½
-            // ê‡‚É‚à“¯‚¶“G‚ğs“®‚³‚¹‚éB
+            // å†è¡Œå‹•ã«ã‚ˆã£ã¦è¡Œå‹•æ¸ˆã¿ãŒè§£é™¤ã•ã‚ŒãŸ
+            // å ´åˆã«ã‚‚åŒã˜æ•µã‚’è¡Œå‹•ã•ã›ã‚‹ã€‚
             while (IsValidUnit(unit) &&
                    !unit.State.HasActed)
             {
+                // è¡Œå‹•ã™ã‚‹æ•µã‚’ãƒãƒƒãƒ—ã‚«ãƒ¡ãƒ©ã¸é€šçŸ¥ã€‚
+                ActiveEnemyUnit = unit;
+
                 yield return new WaitForSeconds(
                     enemyActionDelay
                 );
 
-                // ‘Ò‹@’†‚Ìí“¬I—¹‚É‚à‘Î‰B
+                // å¾…æ©Ÿä¸­ã®æˆ¦é—˜çµ‚äº†ã«ã‚‚å¯¾å¿œã€‚
                 if (TryFinishBattle())
                 {
                     yield break;
@@ -631,7 +639,7 @@ public sealed class TurnManager : MonoBehaviour
                     continue;
                 }
 
-                // Šù‘¶‚Ì“GAI‚É‚æ‚éˆÚ“®EUŒ‚B
+                // æ—¢å­˜ã®æ•µAIã«ã‚ˆã‚‹ç§»å‹•ãƒ»æ”»æ’ƒã€‚
                 if (enemyAiMovementController != null)
                 {
                     yield return StartCoroutine(
@@ -640,7 +648,7 @@ public sealed class TurnManager : MonoBehaviour
                     );
                 }
 
-                // ålŒö‚ª“|‚³‚ê‚½ê‡‚Í’â~B
+                // ä¸»äººå…¬ãŒå€’ã•ã‚ŒãŸå ´åˆã¯åœæ­¢ã€‚
                 if (TryFinishBattle())
                 {
                     yield break;
@@ -651,7 +659,7 @@ public sealed class TurnManager : MonoBehaviour
                     continue;
                 }
 
-                // s“®I—¹‚ÆƒXƒLƒ‹’Ê’mB
+                // è¡Œå‹•çµ‚äº†ã¨ã‚¹ã‚­ãƒ«é€šçŸ¥ã€‚
                 if (!SkillBattleAPI.TryCompleteAction(
                         unit) &&
                     !unit.State.HasActed)
@@ -660,14 +668,14 @@ public sealed class TurnManager : MonoBehaviour
                 }
 
                 Debug.Log(
-                    $"{unit.name}: “G‚Ìs“®I—¹"
+                    $"{unit.name}: æ•µã®è¡Œå‹•çµ‚äº†"
                 );
 
                 UpdateUnitVisuals();
             }
         }
 
-        // ‘S“Gs“®Œã‚É‚àŸ”s‚ğŠm”FB
+        // å…¨æ•µè¡Œå‹•å¾Œã«ã‚‚å‹æ•—ã‚’ç¢ºèªã€‚
         if (TryFinishBattle())
         {
             yield break;
@@ -677,7 +685,7 @@ public sealed class TurnManager : MonoBehaviour
     }
 
     // =====================================
-    // ƒ^[ƒ“I—¹
+    // ã‚¿ãƒ¼ãƒ³çµ‚äº†
     // =====================================
 
     private void EndTurn()
@@ -689,7 +697,7 @@ public sealed class TurnManager : MonoBehaviour
         }
 
         Debug.Log(
-            $"TURN {TurnNumber} I—¹"
+            $"TURN {TurnNumber} çµ‚äº†"
         );
 
         TurnNumber++;
@@ -698,7 +706,7 @@ public sealed class TurnManager : MonoBehaviour
     }
 
     // =====================================
-    // ƒvƒŒƒCƒ„[‘€ì‚ÌØ‚è‘Ö‚¦
+    // ãƒ—ãƒ¬ã‚¤ãƒ¤ãƒ¼æ“ä½œã®åˆ‡ã‚Šæ›¿ãˆ
     // =====================================
 
     private void SetPlayerControlEnabled(
@@ -716,7 +724,7 @@ public sealed class TurnManager : MonoBehaviour
     }
 
     // =====================================
-    // s“®I—¹•\¦
+    // è¡Œå‹•çµ‚äº†è¡¨ç¤º
     // =====================================
 
     private void UpdateUnitVisuals()
@@ -743,7 +751,7 @@ public sealed class TurnManager : MonoBehaviour
     }
 
     // =====================================
-    // ƒtƒF[ƒY•\¦
+    // ãƒ•ã‚§ãƒ¼ã‚ºè¡¨ç¤º
     // =====================================
 
     private void UpdatePhaseText()
@@ -775,7 +783,7 @@ public sealed class TurnManager : MonoBehaviour
     }
 
     // =====================================
-    // ‘æ16’iŠKFƒ^[ƒ“•œŒ³
+    // ç¬¬16æ®µéšï¼šã‚¿ãƒ¼ãƒ³å¾©å…ƒ
     // =====================================
 
     public bool TryRestorePlayerTurnForLoad(
@@ -784,7 +792,7 @@ public sealed class TurnManager : MonoBehaviour
         if (restoredTurnNumber < 1)
         {
             Debug.LogError(
-                "ƒ[ƒh¸”sFƒ^[ƒ“”Ô†‚ª•s³‚Å‚·B",
+                "ãƒ­ãƒ¼ãƒ‰å¤±æ•—ï¼šã‚¿ãƒ¼ãƒ³ç•ªå·ãŒä¸æ­£ã§ã™ã€‚",
                 this
             );
 
@@ -795,30 +803,30 @@ public sealed class TurnManager : MonoBehaviour
             CurrentPhase != BattlePhase.Player)
         {
             Debug.LogWarning(
-                "í“¬I—¹Œã‚Ü‚½‚ÍPLAYER PHASEˆÈŠO‚Å‚Í" +
-                "ƒ[ƒh‚Å‚«‚Ü‚¹‚ñB",
+                "æˆ¦é—˜çµ‚äº†å¾Œã¾ãŸã¯PLAYER PHASEä»¥å¤–ã§ã¯" +
+                "ãƒ­ãƒ¼ãƒ‰ã§ãã¾ã›ã‚“ã€‚",
                 this
             );
 
             return false;
         }
 
-        // Šù‘¶‚Ìs“®ó‘Ô‚ğˆÛ‚·‚éB
+        // æ—¢å­˜ã®è¡Œå‹•çŠ¶æ…‹ã‚’ç¶­æŒã™ã‚‹ã€‚
         TurnNumber = restoredTurnNumber;
 
-        // ’‹–éEŠëŒ¯”ÍˆÍ‚ÌXVB
+        // æ˜¼å¤œãƒ»å±é™ºç¯„å›²ã®æ›´æ–°ã€‚
         PhaseChanged?.Invoke(
             BattlePhase.Player,
             TurnNumber
         );
 
-        // ’Êí‚Ìƒ^[ƒ“ŠJn‚Æ‹æ•Ê‚·‚éB
+        // é€šå¸¸ã®ã‚¿ãƒ¼ãƒ³é–‹å§‹ã¨åŒºåˆ¥ã™ã‚‹ã€‚
         SkillManager.Instance?.NotifyBattleRestored(
             TurnNumber
         );
 
         Debug.Log(
-            $"yƒ^[ƒ“•œŒ³zTURN {TurnNumber}" +
+            $"ã€ã‚¿ãƒ¼ãƒ³å¾©å…ƒã€‘TURN {TurnNumber}" +
             " / PLAYER PHASE",
             this
         );
