@@ -21,7 +21,7 @@ MonoBehaviour:
     variants: []
     randomRotate: 1
     scale: {x: 1.6, y: 2.3999996, z: 1.6}
-    scaleJitter: 0.4
+    scaleJitter: 0.15
     bigPrefab: {fileID: 7695452236310468076, guid: c9ae7a97e4456a64da4b57459e9b183a, type: 3}
     bigSize: 2
     bigScale: {x: 2.8, y: 3.799999, z: 2.8}
