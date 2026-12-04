@@ -34,6 +34,11 @@ public sealed class SkillSelectionController : MonoBehaviour
     // 移動フェーズ用(エアなど)
     private bool inMovePhase;
     private int moveRange;
+
+    // 追加：運搬時の移動前の状態を保持する
+    private Vector2Int moveStartPosition;
+    private bool moveStartHadMoved;
+
     private HashSet<Vector2Int> moveReachable = new HashSet<Vector2Int>();
 
     // 配置フェーズ用(エアの降ろす先)
@@ -81,10 +86,12 @@ public sealed class SkillSelectionController : MonoBehaviour
 
             Debug.LogError("SkillBegin_IdNull");
             Debug.LogError($"Target({characterName}) Id : {characterId}");
+
             End(false, false);
             return;
         }
-        if(!SkillTargetRules.TryGet(skillId, out rule))
+
+        if (!SkillTargetRules.TryGet(skillId, out rule))
         {
             Debug.LogError("SkillBegin_RuleNull");
             End(false, false);
@@ -104,7 +111,7 @@ public sealed class SkillSelectionController : MonoBehaviour
         valid = rule.GetValidCells(user, mgr);
         overlay.ShowRange(valid);
 
-        // 通常攻撃型: ダメージ予測パネルを表示(通常攻撃と同じ)
+        // 通常攻撃型: ダメージ予測パネルを表示
         if (rule.AttackCount > 0 && attackPreviewPanel != null)
         {
             attackPreviewPanel.Show();
@@ -114,7 +121,8 @@ public sealed class SkillSelectionController : MonoBehaviour
                 UnitBattleStats stats = user.State.CombatStats;
 
                 attackPreviewPanel.ShowNoRange(
-                    stats.CurrentClassName, stats.RangeType);
+                    stats.CurrentClassName,
+                    stats.RangeType);
             }
         }
 
@@ -129,10 +137,14 @@ public sealed class SkillSelectionController : MonoBehaviour
         suppressUntil = Time.frameCount + 1;
     }
 
-    private void Update()
+    // 修正：通常の操作処理と同じEsc入力を二重に拾わない
+    private void LateUpdate()
     {
         // 配置フェーズ(移動が済んだ後)はキャンセルできない
-        if (user != null && !isExecuting && !inPlacePhase && CancelPressed())
+        if (user != null &&
+            !isExecuting &&
+            !inPlacePhase &&
+            CancelPressed())
         {
             if (inMovePhase)
             {
@@ -180,7 +192,8 @@ public sealed class SkillSelectionController : MonoBehaviour
 
         var mgr = SkillManager.Instance;
 
-        List<UnitView> targets = rule.ResolveTargets(user, cell, mgr);
+        List<UnitView> targets =
+            rule.ResolveTargets(user, cell, mgr);
 
         // 対象が必要なスキルは、対象がいないマスでは何もしない
         if (rule.RequireTarget &&
@@ -202,7 +215,7 @@ public sealed class SkillSelectionController : MonoBehaviour
 
         if (!mgr.TryUse(skillId, ctx))
         {
-            return;   // 失敗時は選択を続ける
+            return;
         }
 
         if (rule.FollowUpMoveRange > 0)
@@ -231,6 +244,10 @@ public sealed class SkillSelectionController : MonoBehaviour
         pending = null;
         moveRange = rule.FollowUpMoveRange;
 
+        // 追加：運搬時の移動前の状態を記録
+        moveStartPosition = user.State.Position;
+        moveStartHadMoved = user.State.HasMoved;
+
         overlay.Clear();
 
         moveReachable = GridRangeCalculator.Calculate(
@@ -239,8 +256,8 @@ public sealed class SkillSelectionController : MonoBehaviour
             moveRange,
             IsCellOccupied);
 
-        // 移動後に配置するスキル: 配置マスが1つも無い移動先は選べない
-        // (降ろせず詰むのを防ぐ)
+        // 移動後に配置するスキル:
+        // 配置マスが1つも無い移動先は選べない
         if (rule.GetPlaceCells != null)
         {
             moveReachable.RemoveWhere(
@@ -290,10 +307,11 @@ public sealed class SkillSelectionController : MonoBehaviour
     }
 
     private IEnumerator MoveRoutine(
-        UnitView unit, Vector2Int destination, List<Vector2Int> path)
+        UnitView unit,
+        Vector2Int destination,
+        List<Vector2Int> path)
     {
         isExecuting = true;
-
         gridInput.SetGridInputEnabled(false);
 
         if (gridDebugView != null)
@@ -307,9 +325,7 @@ public sealed class SkillSelectionController : MonoBehaviour
         unit.State.CompleteMove(destination);
 
         isExecuting = false;
-
         gridInput.SetGridInputEnabled(true);
-
         inMovePhase = false;
 
         if (rule.GetPlaceCells != null)
@@ -324,7 +340,8 @@ public sealed class SkillSelectionController : MonoBehaviour
         }
     }
 
-    // 移動選択中(移動前)のキャンセル: スキルの効果を巻き戻してコマンドメニューへ戻る
+    // 移動選択中(移動前)のキャンセル:
+    // スキルの効果を巻き戻してコマンドメニューへ戻る
     private void CancelMovePhase()
     {
         if (gridDebugView != null)
@@ -332,27 +349,34 @@ public sealed class SkillSelectionController : MonoBehaviour
             gridDebugView.ClearMovementRange();
         }
 
-        rule.OnFollowUpCancelled?.Invoke(user, SkillManager.Instance);
+        rule.OnFollowUpCancelled?.Invoke(
+            user,
+            SkillManager.Instance);
 
         End(false, false);
     }
 
     // ========================================
     // 配置フェーズ(エアの降ろす先)
-    // 移動完了後、前後左右の空きマスを選ぶ → 味方を移動して隠し状態を解除 → スキル終了
+    // 移動完了後、前後左右の空きマスを選ぶ
     // ========================================
 
     private void BeginPlacePhase(SkillManager mgr)
     {
         inPlacePhase = true;
 
-        placeCells = rule.GetPlaceCells(user, user.State.Position, mgr);
+        placeCells = rule.GetPlaceCells(
+            user,
+            user.State.Position,
+            mgr);
 
         if (placeCells.Count == 0)
         {
-            // 移動先の絞り込みで通常は起きない。詰まないようスキルを終了する。
-            Debug.LogWarning("[Skill] 配置できるマスがありません。スキルを終了します。");
-            End(true, true);
+            // 修正：降ろせない場合、追加移動と運搬を取り消す
+            Debug.LogWarning(
+                "[Skill] 配置できるマスがありません。運搬を取り消します。");
+
+            RollbackFollowUpMove(mgr);
             return;
         }
 
@@ -370,8 +394,25 @@ public sealed class SkillSelectionController : MonoBehaviour
         }
 
         // 配置に失敗したら選択を続ける
-        if (!rule.OnPlace(user, cell, SkillManager.Instance))
+        var mgr = SkillManager.Instance;
+
+        if (!rule.OnPlace(user, cell, mgr))
         {
+            // 修正：現在の配置可能マスを再確認
+            placeCells = rule.GetPlaceCells(
+                user,
+                user.State.Position,
+                mgr);
+
+            if (placeCells.Count == 0)
+            {
+                RollbackFollowUpMove(mgr);
+            }
+            else
+            {
+                overlay.ShowRange(placeCells);
+            }
+
             return;
         }
 
@@ -379,9 +420,32 @@ public sealed class SkillSelectionController : MonoBehaviour
     }
 
     // ========================================
+    // 追加：運搬時の追加移動を取り消す
+    // ========================================
+
+    private void RollbackFollowUpMove(SkillManager mgr)
+    {
+        // 通常移動済みの状態は維持する
+        if (moveStartHadMoved)
+        {
+            user.State.CompleteMove(moveStartPosition);
+        }
+        else
+        {
+            user.State.UndoMove(moveStartPosition);
+        }
+
+        user.SyncPosition(mgr.Grid);
+
+        // 運搬している味方を元の状態へ戻す
+        rule.OnFollowUpCancelled?.Invoke(user, mgr);
+
+        End(false, false);
+    }
+
+    // ========================================
     // 通常攻撃型スキル(リオンなど)
-    // 対象選択は UnitSelectionController の攻撃と同じ:
-    // 敵を選ぶとダメージ予測、同じ敵をもう一度選ぶと実行。
+    // 対象選択は UnitSelectionController の攻撃と同じ
     // ========================================
 
     private void OnAttackCell(Vector2Int cell)
@@ -431,7 +495,10 @@ public sealed class SkillSelectionController : MonoBehaviour
 
         // 2回目(同じ敵): 実行
         var ctx = new SkillContext(
-            mgr, user, new List<UnitView> { target }, cell);
+            mgr,
+            user,
+            new List<UnitView> { target },
+            cell);
 
         if (!mgr.CanUse(skillId, ctx) ||
             !BattleAttackExecutor.TryPreview(user, target, out _))
@@ -446,7 +513,8 @@ public sealed class SkillSelectionController : MonoBehaviour
             return;
         }
 
-        StartCoroutine(AttackRoutine(user, target, rule.AttackCount));
+        StartCoroutine(
+            AttackRoutine(user, target, rule.AttackCount));
     }
 
     private UnitView FindEnemyAt(SkillManager mgr, Vector2Int cell)
@@ -466,14 +534,14 @@ public sealed class SkillSelectionController : MonoBehaviour
     }
 
     // UnitSelectionController.ExecuteAttackEffectRoutine と同じ流れを、
-    // 指定回数だけ繰り返す(カメラは最初に入り、最後に出る)
+    // 指定回数だけ繰り返す
     private IEnumerator AttackRoutine(
-        UnitView attacker, UnitView target, int count)
+        UnitView attacker,
+        UnitView target,
+        int count)
     {
         isExecuting = true;
-
         gridInput.SetGridInputEnabled(false);
-
         overlay.Clear();
 
         if (attackPreviewPanel != null)
@@ -519,7 +587,9 @@ public sealed class SkillSelectionController : MonoBehaviour
 
             // 4. ダメージ処理
             if (!BattleAttackExecutor.TryExecute(
-                    attacker, target, out BattleAttackPreview result))
+                    attacker,
+                    target,
+                    out BattleAttackPreview result))
             {
                 break;
             }
@@ -556,7 +626,6 @@ public sealed class SkillSelectionController : MonoBehaviour
         }
 
         isExecuting = false;
-
         gridInput.SetGridInputEnabled(true);
 
         attackCandidate = null;
@@ -568,7 +637,7 @@ public sealed class SkillSelectionController : MonoBehaviour
         }
         else
         {
-            // 1回も当たらなかった場合は選択に戻る
+            // 1回も攻撃処理に成功しなかった場合は選択に戻る
             overlay.ShowRange(valid);
 
             if (attackPreviewPanel != null)

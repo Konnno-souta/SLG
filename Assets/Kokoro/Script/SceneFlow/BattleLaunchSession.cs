@@ -1,9 +1,5 @@
-
 using UnityEngine;
 
-/// <summary>
-/// シーン間で引き継ぐ起動方法。
-/// </summary>
 public enum BattleLaunchMode
 {
     Direct,
@@ -11,16 +7,6 @@ public enum BattleLaunchMode
     Continue
 }
 
-/// <summary>
-/// 第24段階：
-/// タイトルで選択したDATA番号を
-/// マップ選択・会話・戦闘Sceneへ渡す。
-///
-/// staticなのでSceneManager.LoadSceneを
-/// またいでも情報を保持する。
-///
-/// JSONデータそのものは保持しない。
-/// </summary>
 public static class BattleLaunchSession
 {
     public static BattleLaunchMode Mode
@@ -48,12 +34,13 @@ public static class BattleLaunchSession
         Mode == BattleLaunchMode.Continue &&
         continuePending;
 
-    // 新規開始直後は、上書き前の古いデータを
-    // F10で誤ってロードしないようにする。
     public static bool CanDebugLoad =>
         Mode != BattleLaunchMode.NewGame ||
         savedAfterNewGame;
 
+    // =====================================
+    // 新規ゲーム
+    // =====================================
 
     public static bool BeginNewGame(int slot)
     {
@@ -62,8 +49,8 @@ public static class BattleLaunchSession
             return false;
         }
 
-        // 追加：新規DATAのマップ進行を初期化
-        if (!StageProgressSaveSystem.ResetSlotForNewGame(slot))
+        if (!StageProgressSaveSystem
+            .ResetSlotForNewGame(slot))
         {
             Debug.LogError(
                 $"【マップ進行初期化失敗】DATA{slot}"
@@ -72,10 +59,10 @@ public static class BattleLaunchSession
             return false;
         }
 
-        // 以下は既存処理
         Mode = BattleLaunchMode.NewGame;
         CurrentSlot = slot;
         StageId = "";
+
         continuePending = false;
         savedAfterNewGame = false;
 
@@ -85,6 +72,10 @@ public static class BattleLaunchSession
 
         return true;
     }
+
+    // =====================================
+    // コンテニュー
+    // =====================================
 
     public static bool BeginContinue(
         int slot,
@@ -99,6 +90,7 @@ public static class BattleLaunchSession
         Mode = BattleLaunchMode.Continue;
         CurrentSlot = slot;
         StageId = stageId.Trim();
+
         continuePending = true;
         savedAfterNewGame = false;
 
@@ -110,7 +102,41 @@ public static class BattleLaunchSession
         return true;
     }
 
-    public static void NotifySaveCompleted(int slot)
+    // =====================================
+    // 追加：マップ選択から戦闘IDを受け取る
+    // =====================================
+
+    public static bool SelectBattleStage(
+        string stageId)
+    {
+        if (string.IsNullOrWhiteSpace(stageId))
+        {
+            Debug.LogError(
+                "ステージIDが指定されていません。"
+            );
+
+            return false;
+        }
+
+        StageId = stageId.Trim();
+
+        // マップから開始する場合は
+        // 戦闘セーブの自動復元を行わない。
+        continuePending = false;
+
+        Debug.Log(
+            $"【戦闘ステージ選択】StageID={StageId}"
+        );
+
+        return true;
+    }
+
+    // =====================================
+    // セーブ・ロード通知
+    // =====================================
+
+    public static void NotifySaveCompleted(
+        int slot)
     {
         if (slot == CurrentSlot &&
             Mode == BattleLaunchMode.NewGame)
@@ -129,6 +155,7 @@ public static class BattleLaunchSession
         Mode = BattleLaunchMode.Direct;
         CurrentSlot = 1;
         StageId = "";
+
         continuePending = false;
         savedAfterNewGame = false;
     }

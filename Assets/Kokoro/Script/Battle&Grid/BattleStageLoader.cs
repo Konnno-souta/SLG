@@ -2,26 +2,43 @@ using System;
 using UnityEngine;
 
 /// <summary>
-/// StageConfigをAwakeで読み込み、
-/// GridDebugView.Startより前にサイズを適用。
-/// StartでBattleUnitSpawnerを呼んで配置する。
-/// 3D_Nameの地形PrefabはResources/Stages/から読み込む。
+/// ステージIDから地形・グリッドサイズ・
+/// ユニット配置を読み込む。
+///
+/// マップ選択からIDが渡された場合は
+/// そのIDを優先する。
+///
+/// 戦闘Sceneを直接Playした場合は
+/// InspectorのStage IDを使用する。
 /// </summary>
-public sealed class BattleStageLoader : MonoBehaviour
+public sealed class BattleStageLoader
+    : MonoBehaviour
 {
     [Header("プランナーの正式CSV")]
-    [SerializeField] private TextAsset stageConfigCsv;
-    [SerializeField] private TextAsset stageCharaLayoutCsv;
+
+    [SerializeField]
+    private TextAsset stageConfigCsv;
+
+    [SerializeField]
+    private TextAsset stageCharaLayoutCsv;
 
     [Header("ステージ指定")]
-    [Tooltip("StageConfig.csvのStageIDを指定。例：1、6、61、7、8、9")]
-    [SerializeField] private string stageId = "1";
+
+    [Tooltip("直接Play時のステージID")]
+    [SerializeField]
+    private string stageId = "1";
 
     [Header("参照")]
-    [SerializeField] private BattleGrid grid;
-    [SerializeField] private BattleUnitSpawner spawner;
+
+    [SerializeField]
+    private BattleGrid grid;
+
+    [SerializeField]
+    private BattleUnitSpawner spawner;
 
     private bool initialized;
+
+    private GameObject fieldInstance;
 
     public StageConfigData CurrentStage
     {
@@ -29,69 +46,105 @@ public sealed class BattleStageLoader : MonoBehaviour
         private set;
     }
 
+    // =====================================
+    // ステージ初期化
+    // =====================================
+
     private void Awake()
     {
-        if (grid == null || stageConfigCsv == null)
+        if (grid == null ||
+            stageConfigCsv == null)
         {
             Debug.LogError(
-                "BattleStageLoader: GridまたはStageConfig.csvが未設定です。",
+                "BattleStageLoader: " +
+                "GridまたはStageConfig.csvが" +
+                "未設定です。",
                 this
             );
+
             return;
         }
 
         try
         {
-            int matches = 0;
-
-            // ストーリーIDではなく戦闘マップIDで検索する。
+            // マップ選択・コンテニューから
+            // 渡されたステージIDを優先する。
             string requestedStageId =
-                (stageId ?? "").Trim();
+                BattleLaunchSession.StageId;
+
+            // 戦闘Sceneの単体テスト用。
+            if (string.IsNullOrWhiteSpace(
+                requestedStageId))
+            {
+                requestedStageId = stageId;
+            }
+
+            requestedStageId =
+                (requestedStageId ?? "").Trim();
+
+            int matches = 0;
 
             foreach (CsvRow row in CsvReader.Read(
                 stageConfigCsv,
                 "StageID"))
             {
-                if (row.Get("StageID") != requestedStageId)
+                if (row.Get("StageID") !=
+                    requestedStageId)
+                {
                     continue;
+                }
 
                 matches++;
-                CurrentStage = StageConfigData.FromCsv(row);
+
+                CurrentStage =
+                    StageConfigData.FromCsv(row);
             }
 
             if (matches != 1)
             {
                 throw new FormatException(
-                    $"StageID={requestedStageId} の行数が" +
-                    $"{matches}件です。1件だけ必要です。"
+                    $"StageID={requestedStageId} " +
+                    $"の行数が{matches}件です。" +
+                    "1件だけ必要です。"
                 );
             }
 
+            // 既存のグリッド初期化。
             grid.Initialize(
                 CurrentStage.Width,
                 CurrentStage.Height
             );
 
+            // 既存の地形読み込み。
             LoadField();
 
             initialized = true;
 
             Debug.Log(
-                $"ステージ初期化: {CurrentStage.StageId}, " +
-                $"{CurrentStage.Width}×{CurrentStage.Height}, " +
-                $"ストーリーID={CurrentStage.StoryId}, " +
-                $"地形Prefab名={CurrentStage.FieldName}",
+                $"ステージ初期化: " +
+                $"{CurrentStage.StageId}, " +
+                $"{CurrentStage.Width}×" +
+                $"{CurrentStage.Height}, " +
+                $"ストーリーID=" +
+                $"{CurrentStage.StoryId}, " +
+                $"地形Prefab名=" +
+                $"{CurrentStage.FieldName}",
                 this
             );
         }
         catch (Exception ex)
         {
             Debug.LogError(
-                $"StageConfig読込エラー: {ex.Message}",
+                $"StageConfig読込エラー: " +
+                ex.Message,
                 this
             );
         }
     }
+
+    // =====================================
+    // ユニット配置
+    // =====================================
 
     private void Start()
     {
@@ -102,29 +155,29 @@ public sealed class BattleStageLoader : MonoBehaviour
             spawner == null)
         {
             Debug.LogError(
-                "BattleStageLoader: Stage_CharaLayout.csvか" +
+                "BattleStageLoader: " +
+                "Stage_CharaLayout.csvか" +
                 "Spawnerが未設定です。",
                 this
             );
+
             return;
         }
 
-        // 配置CSVも戦闘マップのStageIDで検索する。
         spawner.SpawnStage(
             CurrentStage.StageId,
             stageCharaLayoutCsv
         );
     }
 
-    private GameObject fieldInstance;
+    // =====================================
+    // 地形Prefab読み込み
+    // =====================================
 
-    /// <summary>
-    /// Resources/Stages/{3D_Name}の地形Prefabを生成する。
-    /// Prefabが無い場合は警告だけ出して続行する。
-    /// </summary>
     private void LoadField()
     {
-        string fieldName = CurrentStage.FieldName;
+        string fieldName =
+            CurrentStage.FieldName;
 
         if (string.IsNullOrEmpty(fieldName))
             return;
@@ -141,6 +194,7 @@ public sealed class BattleStageLoader : MonoBehaviour
                 $"Resources/Stages/{fieldName}",
                 this
             );
+
             return;
         }
 

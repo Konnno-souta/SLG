@@ -160,7 +160,15 @@ namespace Conversation
                 if (afterCsv) conv.LoadReactionList(afterCsv.text);
             }
 
-            var rows = conv.ParseStory(csv.text, label);
+            // CSVの表記揺れに対応。
+            string normalizedCsv = csv.text
+                .Replace(" IntroText_ID", "IntroText_ID")
+                .Replace("AfterText＿ID", "AfterText_ID");
+
+            var rows = conv.ParseStory(
+                normalizedCsv,
+                label
+            );
             string script = conv.BuildScript(rows, stageId.ToString(), label);
 
             foreach (var w in conv.warnings) Debug.LogWarning("[SlgStory] " + w, this);

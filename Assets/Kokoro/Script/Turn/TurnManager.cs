@@ -385,7 +385,15 @@ public sealed class TurnManager : MonoBehaviour
             return true;
         }
 
-        // 敗北を優先する。
+        // 追加：スキル使用中は勝敗判定を一時停止する
+        // エアの運搬中に主人公を戦闘不能と誤判定しないため
+        if (selectionController != null &&
+            selectionController.IsSkillSelectionActive)
+        {
+            return false;
+        }
+
+        // 既存の敗北判定
         if (!IsProtagonistAlive())
         {
             FinishBattle(false);
@@ -393,7 +401,7 @@ public sealed class TurnManager : MonoBehaviour
             return true;
         }
 
-        // 敵全滅で勝利。
+        // 既存の勝利判定
         if (CountUnits(UnitTeam.Enemy) == 0)
         {
             FinishBattle(true);
