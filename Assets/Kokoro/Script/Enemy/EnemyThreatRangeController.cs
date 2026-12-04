@@ -1,44 +1,43 @@
-
 using System.Collections;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
 /// <summary>
-/// ‘æ13’iŠKF“GŠëŒ¯”ÍˆÍ‚Ì•\¦ŠÇ—B
+/// ç¬¬13æ®µéšï¼šæ•µå±é™ºç¯„å›²ã®è¡¨ç¤ºç®¡ç†ã€‚
 ///
-/// EPLAYER PHASE‚Å•\¦
-/// EENEMY PHASE‚Å‚Í”ñ•\¦
-/// EVƒL[‚Å•\¦^”ñ•\¦‚ğØ‚è‘Ö‚¦
-/// Eƒ†ƒjƒbƒg‚ÌˆÊ’u•ÏX‚ğŒŸ’m
-/// E’‹–éƒNƒ‰ƒXØ‚è‘Ö‚¦‚ğŒŸ’m
-/// E•K—v‚È‚Æ‚«‚¾‚¯ÄŒvZ
+/// ãƒ»PLAYER PHASEã§è¡¨ç¤º
+/// ãƒ»ENEMY PHASEã§ã¯éè¡¨ç¤º
+/// ãƒ»Vã‚­ãƒ¼ã§è¡¨ç¤ºï¼éè¡¨ç¤ºã‚’åˆ‡ã‚Šæ›¿ãˆ
+/// ãƒ»ãƒ¦ãƒ‹ãƒƒãƒˆã®ä½ç½®å¤‰æ›´ã‚’æ¤œçŸ¥
+/// ãƒ»æ˜¼å¤œã‚¯ãƒ©ã‚¹åˆ‡ã‚Šæ›¿ãˆã‚’æ¤œçŸ¥
+/// ãƒ»å¿…è¦ãªã¨ãã ã‘å†è¨ˆç®—
 ///
-/// •\¦‚É‚Í‘æ12’iŠK‚Ì
-/// AttackRangeOverlay‚ğÄ—˜—p‚·‚éB
+/// è¡¨ç¤ºã«ã¯ç¬¬12æ®µéšã®
+/// AttackRangeOverlayã‚’å†åˆ©ç”¨ã™ã‚‹ã€‚
 /// </summary>
 public sealed class EnemyThreatRangeController : MonoBehaviour
 {
     // ======================================
-    // InspectorQÆ
+    // Inspectorå‚ç…§
     // ======================================
 
-    [Header("í“¬ƒOƒŠƒbƒh")]
+    [Header("æˆ¦é—˜ã‚°ãƒªãƒƒãƒ‰")]
     [SerializeField]
     private BattleGrid grid;
 
-    [Header("ƒ^[ƒ“ŠÇ—")]
+    [Header("ã‚¿ãƒ¼ãƒ³ç®¡ç†")]
     [SerializeField]
     private TurnManager turnManager;
 
-    [Header("ŠëŒ¯”ÍˆÍ•\¦")]
+    [Header("å±é™ºç¯„å›²è¡¨ç¤º")]
     [SerializeField]
     private AttackRangeOverlay threatOverlay;
 
-    [Header("•\¦İ’è")]
+    [Header("è¡¨ç¤ºè¨­å®š")]
     [SerializeField]
     private bool showOnPlayerPhaseStart = true;
 
-    [Header("ŠJ”­—p")]
+    [Header("é–‹ç™ºç”¨")]
     [SerializeField]
     private bool enableDebugToggleKey = true;
 
@@ -46,25 +45,25 @@ public sealed class EnemyThreatRangeController : MonoBehaviour
     private bool showLogs = true;
 
     // ======================================
-    // “à•”ƒf[ƒ^
+    // å†…éƒ¨ãƒ‡ãƒ¼ã‚¿
     // ======================================
 
-    // ƒXƒe[ƒW“à‚Ì–¡•ûE“G
+    // ã‚¹ãƒ†ãƒ¼ã‚¸å†…ã®å‘³æ–¹ãƒ»æ•µ
     private UnitView[] cachedUnits;
 
-    // Œ»İ•\¦’†‚©‚Ç‚¤‚©
+    // ç¾åœ¨è¡¨ç¤ºä¸­ã‹ã©ã†ã‹
     private bool isVisible;
 
-    // ÄŒvZ‚ª•K—v‚©
+    // å†è¨ˆç®—ãŒå¿…è¦ã‹
     private bool needsRefresh = true;
 
-    // ‘O‰ñ‚Ì”z’uEƒNƒ‰ƒXó‘Ô
+    // å‰å›ã®é…ç½®ãƒ»ã‚¯ãƒ©ã‚¹çŠ¶æ…‹
     private int lastSnapshotHash;
 
     public bool IsVisible => isVisible;
 
     // ======================================
-    // ‰Šú‰»
+    // åˆæœŸåŒ–
     // ======================================
 
     private void Awake()
@@ -75,7 +74,7 @@ public sealed class EnemyThreatRangeController : MonoBehaviour
         {
             Debug.LogError(
                 "EnemyThreatRangeController: " +
-                "Inspector‚ÌQÆ‚ª•s‘«‚µ‚Ä‚¢‚Ü‚·B",
+                "Inspectorã®å‚ç…§ãŒä¸è¶³ã—ã¦ã„ã¾ã™ã€‚",
                 this
             );
 
@@ -83,14 +82,14 @@ public sealed class EnemyThreatRangeController : MonoBehaviour
             return;
         }
 
-        // Å‰‚Í”ÍˆÍ‚ğÁ‚µ‚Ä‚¨‚­B
+        // æœ€åˆã¯ç¯„å›²ã‚’æ¶ˆã—ã¦ãŠãã€‚
         threatOverlay.Clear();
     }
 
     private void OnEnable()
     {
-        // ‘æ11’iŠK‚Å‚àg—p‚µ‚Ä‚¢‚é
-        // TurnManager‚ÌƒtƒF[ƒY•ÏXƒCƒxƒ“ƒgB
+        // ç¬¬11æ®µéšã§ã‚‚ä½¿ç”¨ã—ã¦ã„ã‚‹
+        // TurnManagerã®ãƒ•ã‚§ãƒ¼ã‚ºå¤‰æ›´ã‚¤ãƒ™ãƒ³ãƒˆã€‚
         if (turnManager != null)
         {
             turnManager.PhaseChanged +=
@@ -105,14 +104,14 @@ public sealed class EnemyThreatRangeController : MonoBehaviour
             yield break;
         }
 
-        // BattleStageLoader.Start‚É‚æ‚é
-        // ƒ†ƒjƒbƒg¶¬‚ğ‘Ò‚ÂB
+        // BattleStageLoader.Startã«ã‚ˆã‚‹
+        // ãƒ¦ãƒ‹ãƒƒãƒˆç”Ÿæˆã‚’å¾…ã¤ã€‚
         yield return null;
 
         RefreshUnits();
 
-        // ‚±‚Ì“_‚Å‚·‚Å‚É–¡•ûƒtƒF[ƒY‚È‚çA
-        // ‰‰ñ‚ÌŠëŒ¯”ÍˆÍ•\¦‚ğ—LŒø‚É‚·‚éB
+        // ã“ã®æ™‚ç‚¹ã§ã™ã§ã«å‘³æ–¹ãƒ•ã‚§ãƒ¼ã‚ºãªã‚‰ã€
+        // åˆå›ã®å±é™ºç¯„å›²è¡¨ç¤ºã‚’æœ‰åŠ¹ã«ã™ã‚‹ã€‚
         if (turnManager.CurrentPhase ==
             BattlePhase.Player)
         {
@@ -137,17 +136,17 @@ public sealed class EnemyThreatRangeController : MonoBehaviour
     }
 
     // ======================================
-    // ƒ†ƒjƒbƒgˆê——‚Ìæ“¾
+    // ãƒ¦ãƒ‹ãƒƒãƒˆä¸€è¦§ã®å–å¾—
     // ======================================
 
     /// <summary>
-    /// ƒV[ƒ“‚É‘¶İ‚·‚éUnitView‚ğÄæ“¾‚·‚éB
+    /// ã‚·ãƒ¼ãƒ³ã«å­˜åœ¨ã™ã‚‹UnitViewã‚’å†å–å¾—ã™ã‚‹ã€‚
     ///
-    /// ƒXƒe[ƒWŠJnEV‚µ‚¢–¡•ûƒtƒF[ƒYŠJn
-    /// ‚ÉŒÄ‚Ño‚·B
+    /// ã‚¹ãƒ†ãƒ¼ã‚¸é–‹å§‹æ™‚ãƒ»æ–°ã—ã„å‘³æ–¹ãƒ•ã‚§ãƒ¼ã‚ºé–‹å§‹æ™‚
+    /// ã«å‘¼ã³å‡ºã™ã€‚
     ///
-    /// «—ˆA‘‰‡ƒ†ƒjƒbƒg‚ğ’Ç‰Á‚µ‚½‚Æ‚«‚à
-    /// ‚±‚ÌŠÖ”‚ğŒÄ‚×‚éB
+    /// å°†æ¥ã€å¢—æ´ãƒ¦ãƒ‹ãƒƒãƒˆã‚’è¿½åŠ ã—ãŸã¨ãã‚‚
+    /// ã“ã®é–¢æ•°ã‚’å‘¼ã¹ã‚‹ã€‚
     /// </summary>
     public void RefreshUnits()
     {
@@ -163,17 +162,17 @@ public sealed class EnemyThreatRangeController : MonoBehaviour
     }
 
     // ======================================
-    // ƒtƒF[ƒY•ÏX
+    // ãƒ•ã‚§ãƒ¼ã‚ºå¤‰æ›´
     // ======================================
 
     /// <summary>
-    /// TurnManager‚ÌPhaseChanged‚©‚çŒÄ‚Î‚ê‚éB
+    /// TurnManagerã®PhaseChangedã‹ã‚‰å‘¼ã°ã‚Œã‚‹ã€‚
     ///
-    /// PLAYER PHASEF
-    ///     ÅVó‘Ô‚ğæ“¾‚µ‚Ä•\¦
+    /// PLAYER PHASEï¼š
+    ///     æœ€æ–°çŠ¶æ…‹ã‚’å–å¾—ã—ã¦è¡¨ç¤º
     ///
-    /// ENEMY PHASEF
-    ///     ŠëŒ¯”ÍˆÍ‚ğ”ñ•\¦
+    /// ENEMY PHASEï¼š
+    ///     å±é™ºç¯„å›²ã‚’éè¡¨ç¤º
     /// </summary>
     private void OnPhaseChanged(
         BattlePhase phase,
@@ -192,7 +191,7 @@ public sealed class EnemyThreatRangeController : MonoBehaviour
     }
 
     // ======================================
-    // VƒL[“ü—Í
+    // Vã‚­ãƒ¼å…¥åŠ›
     // ======================================
 
     private void Update()
@@ -203,7 +202,7 @@ public sealed class EnemyThreatRangeController : MonoBehaviour
             return;
         }
 
-        // PLAYER PHASE‚Ì‚İ‘€ì‰Â”\
+        // PLAYER PHASEã®ã¿æ“ä½œå¯èƒ½
         if (turnManager.CurrentPhase !=
             BattlePhase.Player)
         {
@@ -225,15 +224,15 @@ public sealed class EnemyThreatRangeController : MonoBehaviour
     }
 
     // ======================================
-    // •\¦E”ñ•\¦‚ÌØ‚è‘Ö‚¦
+    // è¡¨ç¤ºãƒ»éè¡¨ç¤ºã®åˆ‡ã‚Šæ›¿ãˆ
     // ======================================
 
     /// <summary>
-    /// ‘¼‚ÌUI‚©‚ç‚àŒÄ‚Ño‚¹‚éŒöŠJŠÖ”B
+    /// ä»–ã®UIã‹ã‚‰ã‚‚å‘¼ã³å‡ºã›ã‚‹å…¬é–‹é–¢æ•°ã€‚
     ///
     /// visible:
-    ///     true  = •\¦‚·‚é
-    ///     false = •\¦‚µ‚È‚¢
+    ///     true  = è¡¨ç¤ºã™ã‚‹
+    ///     false = è¡¨ç¤ºã—ãªã„
     /// </summary>
     public void SetVisible(bool visible)
     {
@@ -243,7 +242,7 @@ public sealed class EnemyThreatRangeController : MonoBehaviour
             return;
         }
 
-        // “GƒtƒF[ƒY‚Å‚Í•\¦‚µ‚È‚¢B
+        // æ•µãƒ•ã‚§ãƒ¼ã‚ºã§ã¯è¡¨ç¤ºã—ãªã„ã€‚
         if (visible &&
             turnManager.CurrentPhase !=
                 BattlePhase.Player)
@@ -259,13 +258,13 @@ public sealed class EnemyThreatRangeController : MonoBehaviour
             return;
         }
 
-        // •\¦ON‚ÉØ‚è‘Ö‚¦‚½‚Æ‚«‚ÍA
-        // •K‚¸ÅVó‘Ô‚©‚çŒvZ‚·‚éB
+        // è¡¨ç¤ºONã«åˆ‡ã‚Šæ›¿ãˆãŸã¨ãã¯ã€
+        // å¿…ãšæœ€æ–°çŠ¶æ…‹ã‹ã‚‰è¨ˆç®—ã™ã‚‹ã€‚
         needsRefresh = true;
     }
 
     // ======================================
-    // •ÏXŒŸ’m
+    // å¤‰æ›´æ¤œçŸ¥
     // ======================================
 
     private void LateUpdate()
@@ -282,8 +281,8 @@ public sealed class EnemyThreatRangeController : MonoBehaviour
         int currentSnapshot =
             CalculateSnapshotHash();
 
-        // ”z’uEƒNƒ‰ƒXEˆÚ“®—Í‚È‚Ç‚É
-        // •ÏX‚ª‚È‚¯‚ê‚ÎÄŒvZ‚µ‚È‚¢B
+        // é…ç½®ãƒ»ã‚¯ãƒ©ã‚¹ãƒ»ç§»å‹•åŠ›ãªã©ã«
+        // å¤‰æ›´ãŒãªã‘ã‚Œã°å†è¨ˆç®—ã—ãªã„ã€‚
         if (!needsRefresh &&
             currentSnapshot == lastSnapshotHash)
         {
@@ -299,13 +298,13 @@ public sealed class EnemyThreatRangeController : MonoBehaviour
     }
 
     /// <summary>
-    /// Šeƒ†ƒjƒbƒg‚Ìó‘Ô‚ğƒnƒbƒVƒ…‚É‚Ü‚Æ‚ß‚éB
+    /// å„ãƒ¦ãƒ‹ãƒƒãƒˆã®çŠ¶æ…‹ã‚’ãƒãƒƒã‚·ãƒ¥ã«ã¾ã¨ã‚ã‚‹ã€‚
     ///
-    /// ‚±‚Ì’l‚ª•Ï‰»‚µ‚½ê‡‚É‚¾‚¯
-    /// ŠëŒ¯”ÍˆÍ‚ÌÄŒvZ‚ğs‚¤B
+    /// ã“ã®å€¤ãŒå¤‰åŒ–ã—ãŸå ´åˆã«ã ã‘
+    /// å±é™ºç¯„å›²ã®å†è¨ˆç®—ã‚’è¡Œã†ã€‚
     ///
-    /// ƒnƒbƒVƒ…‚Í•ÏXŒŸ’m‚ÌŠÈˆÕè’iB
-    /// «—ˆ‚Íê—pƒCƒxƒ“ƒg‚Ö•ÏX‚µ‚Ä‚à‚æ‚¢B
+    /// ãƒãƒƒã‚·ãƒ¥ã¯å¤‰æ›´æ¤œçŸ¥ã®ç°¡æ˜“æ‰‹æ®µã€‚
+    /// å°†æ¥ã¯å°‚ç”¨ã‚¤ãƒ™ãƒ³ãƒˆã¸å¤‰æ›´ã—ã¦ã‚‚ã‚ˆã„ã€‚
     /// </summary>
     private int CalculateSnapshotHash()
     {
@@ -329,22 +328,22 @@ public sealed class EnemyThreatRangeController : MonoBehaviour
                 UnitState state =
                     unit.State;
 
-                // ‚Ç‚Ìƒ†ƒjƒbƒg‚©¯•Ê‚·‚é
+                // ã©ã®ãƒ¦ãƒ‹ãƒƒãƒˆã‹è­˜åˆ¥ã™ã‚‹
                 hash = hash * 31 +
                     unit.GetInstanceID();
 
-                // –¡•û‚©“G‚©
+                // å‘³æ–¹ã‹æ•µã‹
                 hash = hash * 31 +
                     (int)state.Team;
 
-                // ƒOƒŠƒbƒhÀ•W
+                // ã‚°ãƒªãƒƒãƒ‰åº§æ¨™
                 hash = hash * 31 +
                     state.Position.x;
 
                 hash = hash * 31 +
                     state.Position.y;
 
-                // ˆÚ“®—Í
+                // ç§»å‹•åŠ›
                 hash = hash * 31 +
                     state.MoveRange;
 
@@ -357,22 +356,22 @@ public sealed class EnemyThreatRangeController : MonoBehaviour
                     continue;
                 }
 
-                // ’‹–éƒNƒ‰ƒX
+                // æ˜¼å¤œã‚¯ãƒ©ã‚¹
                 hash = hash * 31 +
                     (int)stats.ClassMode;
 
-                // UŒ‚Ë’ö
+                // æ”»æ’ƒå°„ç¨‹
                 hash = hash * 31 +
                     stats.MinAttackRange;
 
                 hash = hash * 31 +
                     stats.MaxAttackRange;
 
-                // HP0‚É‚æ‚éí“¬•s”\ó‘Ô
+                // HP0ã«ã‚ˆã‚‹æˆ¦é—˜ä¸èƒ½çŠ¶æ…‹
                 hash = hash * 31 +
                     (stats.IsDead ? 1 : 0);
 
-                // UŒ‚Œ`ó
+                // æ”»æ’ƒå½¢çŠ¶
                 string rangeType =
                     stats.RangeType;
 
@@ -387,7 +386,7 @@ public sealed class EnemyThreatRangeController : MonoBehaviour
     }
 
     // ======================================
-    // ŠëŒ¯”ÍˆÍ‚ÌÄŒvZ‚Æ•\¦
+    // å±é™ºç¯„å›²ã®å†è¨ˆç®—ã¨è¡¨ç¤º
     // ======================================
 
     private void RecalculateThreatRange()
@@ -400,21 +399,21 @@ public sealed class EnemyThreatRangeController : MonoBehaviour
         }
 
         var dangerCells =
-            EnemyThreatRangeCalculator.Calculate(
+            EnemyThreatRangeCalculator.CalculateDetailed(
                 grid,
                 cachedUnits
             );
 
-        // ‘æ12’iŠK‚ÌÔ˜g•\¦‚ğÄ—˜—p
-        threatOverlay.ShowRange(
+        // å±é™ºç¯„å›²ã®ç¨®é¡ã”ã¨ã«è‰²ã‚’åˆ†ã‘ã‚‹
+        threatOverlay.ShowThreatRange(
             dangerCells
         );
 
         if (showLogs)
         {
             Debug.Log(
-                "y“G‚ÌŠëŒ¯”ÍˆÍz" +
-                $"{dangerCells.Count}ƒ}ƒX‚ğ•\¦",
+                "ã€æ•µã®å±é™ºç¯„å›²ã€‘" +
+                $"{dangerCells.GetAllCells().Count}ãƒã‚¹ã‚’è¡¨ç¤º",
                 this
             );
         }

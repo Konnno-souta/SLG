@@ -1,8 +1,7 @@
-
 using UnityEngine;
 
 /// <summary>
-/// 1ƒ}ƒX‚ÌŒ©‚½–Ú‚ğŠÇ—‚·‚éB
+/// 1ãƒã‚¹ã®è¦‹ãŸç›®ã‚’ç®¡ç†ã™ã‚‹ã€‚
 /// </summary>
 [RequireComponent(typeof(Renderer))]
 public sealed class GridCellView : MonoBehaviour
@@ -15,9 +14,9 @@ public sealed class GridCellView : MonoBehaviour
     private Color normalColor;
     private Color selectedColor;
 
-    // ˆÚ“®‰Â”\‚Èƒ}ƒX‚ÌF
+    // ç§»å‹•å¯èƒ½ãªãƒã‚¹ã®è‰²
     private Color movableColor =
-        new Color(0.2f, 0.6f, 1f);
+        new Color(0.25f, 0.65f, 1f, 0.48f);
 
     private bool isSelected;
     private bool isMovable;
@@ -45,7 +44,7 @@ public sealed class GridCellView : MonoBehaviour
     }
 
     /// <summary>
-    /// ƒJ[ƒ\ƒ‹‚É‚æ‚é‘I‘ğó‘ÔB
+    /// ã‚«ãƒ¼ã‚½ãƒ«ã«ã‚ˆã‚‹é¸æŠçŠ¶æ…‹ã€‚
     /// </summary>
     public void SetSelected(bool selected)
     {
@@ -54,7 +53,7 @@ public sealed class GridCellView : MonoBehaviour
     }
 
     /// <summary>
-    /// ˆÚ“®‰Â”\”ÍˆÍ‚Ì•\¦B
+    /// ç§»å‹•å¯èƒ½ç¯„å›²ã®è¡¨ç¤ºã€‚
     /// </summary>
     public void SetMovable(bool movable)
     {
@@ -63,7 +62,7 @@ public sealed class GridCellView : MonoBehaviour
     }
 
     /// <summary>
-    /// ó‘Ô‚É‰‚¶‚Äƒ}ƒX‚ÌF‚ğ•Ï‚¦‚éB
+    /// çŠ¶æ…‹ã«å¿œã˜ã¦ãƒã‚¹ã®è‰²ã‚’å¤‰ãˆã‚‹ã€‚
     /// </summary>
     private void UpdateColor()
     {
@@ -72,7 +71,7 @@ public sealed class GridCellView : MonoBehaviour
         if (isMovable)
             color = movableColor;
 
-        // ƒJ[ƒ\ƒ‹‚ÌF‚ğÅ—Dæ
+        // ã‚«ãƒ¼ã‚½ãƒ«ã®è‰²ã‚’æœ€å„ªå…ˆ
         if (isSelected)
             color = selectedColor;
 

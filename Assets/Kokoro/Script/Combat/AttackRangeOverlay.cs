@@ -1,318 +1,227 @@
-
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Rendering;
 
 /// <summary>
-/// UŒ‚‰Â”\ƒ}ƒX‚ğÔ‚¢˜g‚Å•\¦‚·‚éB
-///
-/// ELineRenderer‚ÅlŠp‚¢˜g‚ğì‚é
-/// ECollider‚Íì‚ç‚È‚¢
-/// EŠù‘¶GridDebugView‚É‚ÍŠ±Â‚µ‚È‚¢
-/// Eˆê“xì‚Á‚½˜g‚ÍÄ—˜—p‚·‚é
-///
-/// 20~30ƒ}ƒX‚ÌƒXƒe[ƒW‚Å‚àA
-/// UŒ‚Œó•âƒ}ƒX‚Ì”‚¾‚¯•\¦‚·‚éB
+/// æ”»æ’ƒç¯„å›²ãƒ»æ•µå±é™ºç¯„å›²ã‚’æ ã§è¡¨ç¤ºã™ã‚‹ã€‚
+/// æ—¢å­˜ã®ShowRange / Clearã¯ãã®ã¾ã¾åˆ©ç”¨å¯èƒ½ã€‚
+/// Colliderã¯ç”Ÿæˆã›ãšã€LineRendererã‚’å†åˆ©ç”¨ã™ã‚‹ã€‚
 /// </summary>
 public sealed class AttackRangeOverlay : MonoBehaviour
 {
-    [Header("QÆ")]
-    [SerializeField]
-    private BattleGrid grid;
+    [Header("å‚ç…§")]
+    [SerializeField] private BattleGrid grid;
 
-    [Header("•\¦F")]
-    [SerializeField]
-    private Color outlineColor =
+    [Header("è¡¨ç¤ºè‰²ï¼ˆé€šå¸¸ã®æ”»æ’ƒãƒ»ã‚¹ã‚­ãƒ«ï¼‰")]
+    [SerializeField] private Color outlineColor =
         new Color(1f, 0.15f, 0.15f, 1f);
 
-    [Header("ü‚Ì‘¾‚³")]
-    [SerializeField, Min(0.01f)]
-    private float lineWidth = 0.07f;
+    [Header("æ•µã®å±é™ºç¯„å›²ã®è‰²")]
+    [SerializeField] private Color enemyMovementColor =
+        new Color(1f, 0.65f, 0.65f, 0.9f);
+    [SerializeField] private Color enemyAfterMoveAttackColor =
+        new Color(0.92f, 0.32f, 0.32f, 1f);
+    [SerializeField] private Color enemyDirectAttackColor =
+        new Color(0.72f, 0.06f, 0.08f, 1f);
 
-    [Header("’n–Ê‚©‚ç‚Ì‚‚³")]
-    [SerializeField, Min(0f)]
-    private float heightOffset = 0.15f;
+    [Header("ç·šã®å¤ªã•")]
+    [SerializeField, Min(0.01f)] private float lineWidth = 0.07f;
 
-    [Header("•\¦—pMateriali”CˆÓj")]
-    [SerializeField]
-    private Material customMaterial;
+    [Header("åœ°é¢ã‹ã‚‰ã®é«˜ã•")]
+    [SerializeField, Min(0f)] private float heightOffset = 0.15f;
 
-    // Ä—˜—p‚·‚éLineRenderer
+    [Header("è¡¨ç¤ºç”¨Materialï¼ˆä»»æ„ï¼‰")]
+    [SerializeField] private Material customMaterial;
+
     private readonly List<LineRenderer> markerPool =
         new List<LineRenderer>();
-
-    // ©“®¶¬‚µ‚½Material
     private Material generatedMaterial;
+    private MaterialPropertyBlock colorBlock;
+
+    private static readonly int BaseColorId =
+        Shader.PropertyToID("_BaseColor");
+    private static readonly int ColorId =
+        Shader.PropertyToID("_Color");
 
     private void Awake()
     {
+        colorBlock = new MaterialPropertyBlock();
         if (grid == null)
-        {
-            Debug.LogError(
-                "AttackRangeOverlay: " +
-                "BattleGrid‚ªİ’è‚³‚ê‚Ä‚¢‚Ü‚¹‚ñB",
-                this
-            );
-        }
+            Debug.LogError("AttackRangeOverlay: BattleGridãŒè¨­å®šã•ã‚Œã¦ã„ã¾ã›ã‚“ã€‚", this);
     }
 
-    // ====================================
-    // UŒ‚”ÍˆÍ‚ğ•\¦
-    // ====================================
-
-    /// <summary>
-    /// w’è‚³‚ê‚½ƒ}ƒX‚ÉÔ‚¢˜g‚ğ•\¦‚·‚éB
-    /// </summary>
-    public void ShowRange(
-        IEnumerable<Vector2Int> cells)
+    // æ—¢å­˜ã®æ”»æ’ƒç¯„å›²ãƒ»ã‚¹ã‚­ãƒ«ç¯„å›²ã®å‘¼ã³å‡ºã—ã‚’ç¶­æŒã€‚
+    public void ShowRange(IEnumerable<Vector2Int> cells)
     {
         Clear();
-
-        if (grid == null || cells == null)
-        {
-            return;
-        }
+        if (grid == null || cells == null) return;
 
         int index = 0;
-
         foreach (Vector2Int cell in cells)
         {
-            if (!grid.IsInside(cell))
-            {
-                continue;
-            }
-
-            LineRenderer marker =
-                GetOrCreateMarker(index);
-
-            if (marker == null)
-            {
-                continue;
-            }
-
-            marker.gameObject.SetActive(true);
-
-            DrawCellOutline(marker, cell);
-
-            index++;
+            // æ•µã®å¤–æ ã¨é‡ãªã‚‰ãªã„ã‚ˆã†å°‘ã—å†…å´ã«æãã€‚
+            DrawMarker(ref index, cell, outlineColor, 0.35f, 1f);
         }
     }
 
-    // ====================================
-    // •\¦‚ğÁ‚·
-    // ====================================
+    // æ•µã®å±é™ºç¯„å›²å°‚ç”¨ã€‚æ”»æ’ƒã¨ç§»å‹•ã®é‡è¤‡ã‚‚åŒºåˆ¥ã™ã‚‹ã€‚
+    public void ShowThreatRange(
+        EnemyThreatRangeCalculator.ThreatRanges ranges)
+    {
+        Clear();
+        if (grid == null || ranges == null) return;
 
-    /// <summary>
-    /// UŒ‚”ÍˆÍ‚ğ”ñ•\¦‚É‚·‚éB
-    ///
-    /// GameObject‚ÍDestroy‚µ‚È‚¢‚Ì‚ÅA
-    /// Ÿ‚É•\¦‚·‚é‚Æ‚«Ä—˜—p‚Å‚«‚éB
-    /// </summary>
+        int index = 0;
+        foreach (Vector2Int cell in ranges.GetAllCells())
+        {
+            bool moving = ranges.Movement.Contains(cell);
+            bool direct = ranges.DirectAttack.Contains(cell);
+            bool afterMove = ranges.AfterMoveAttack.Contains(cell);
+
+            Color color = direct ? enemyDirectAttackColor
+                : afterMove ? enemyAfterMoveAttackColor
+                : enemyMovementColor;
+
+            float width = direct ? 1.3f : afterMove ? 1f : 0.7f;
+            DrawMarker(ref index, cell, color, 0.45f, width);
+
+            // åŒã˜ãƒã‚¹ãŒç§»å‹•ç¯„å›²ã§ã‚‚ã‚ã‚‹ãªã‚‰è–„èµ¤ã®å†…æ ã‚’è¿½åŠ ã€‚
+            // é’ã„ç§»å‹•å¡—ã‚Šã‚’è¦†ã‚ãšã€ä¸¡æ–¹ã®æƒ…å ±ã‚’æ®‹ã™ã€‚
+            if (moving && (direct || afterMove))
+                DrawMarker(ref index, cell, enemyMovementColor, 0.23f, 0.6f);
+        }
+    }
+
     public void Clear()
     {
         foreach (LineRenderer marker in markerPool)
-        {
             if (marker != null)
-            {
                 marker.gameObject.SetActive(false);
-            }
-        }
     }
 
-    // ====================================
-    // •\¦˜g‚Ì¶¬‚ÆÄ—˜—p
-    // ====================================
+    private void DrawMarker(
+        ref int index, Vector2Int cell,
+        Color color, float halfRatio, float widthRatio)
+    {
+        if (!grid.IsInside(cell)) return;
 
-    private LineRenderer GetOrCreateMarker(
-        int index)
+        LineRenderer line = GetOrCreateMarker(index);
+        if (line == null) return;
+
+        line.gameObject.SetActive(true);
+
+        Vector3 center = grid.CellToWorld(cell)
+            + grid.transform.up * heightOffset;
+        float half = grid.CellSize * halfRatio;
+        Vector3 right = grid.transform.TransformVector(
+            new Vector3(half, 0f, 0f));
+        Vector3 forward = grid.transform.TransformVector(
+            new Vector3(0f, 0f, half));
+
+        line.SetPosition(0, center - right - forward);
+        line.SetPosition(1, center + right - forward);
+        line.SetPosition(2, center + right + forward);
+        line.SetPosition(3, center - right + forward);
+
+        line.widthMultiplier = lineWidth * widthRatio;
+
+        ApplyMarkerColor(line, color);
+        index++;
+    }
+
+    private void ApplyMarkerColor(LineRenderer line, Color color)
+    {
+        // Materialã®è‰²ã¨LineRendererã®è‰²ãŒäºŒé‡ã«æ›ã‹ã‚‹ã“ã¨ã‚’é˜²ãã€‚
+        // URP Unlitãªã©ã€é ‚ç‚¹è‰²ã‚’ç„¡è¦–ã™ã‚‹Shaderã«ã‚‚å¯¾å¿œã€‚
+        Material material = line.sharedMaterial;
+        bool hasBase = material.HasProperty(BaseColorId);
+        bool hasColor = material.HasProperty(ColorId);
+        if (colorBlock == null)
+            colorBlock = new MaterialPropertyBlock();
+        colorBlock.Clear();
+        if (hasBase) colorBlock.SetColor(BaseColorId, color);
+        if (hasColor) colorBlock.SetColor(ColorId, color);
+        line.SetPropertyBlock(colorBlock);
+
+        line.startColor = hasBase || hasColor ? Color.white : color;
+        line.endColor = line.startColor;
+    }
+
+    private LineRenderer GetOrCreateMarker(int index)
     {
         if (index < markerPool.Count)
-        {
             return markerPool[index];
-        }
 
         Material material = GetDisplayMaterial();
-
-        if (material == null)
-        {
-            return null;
-        }
+        if (material == null) return null;
 
         GameObject markerObject =
-            new GameObject(
-                $"AttackRangeMarker_{index}"
-            );
+            new GameObject($"AttackRangeMarker_{index}");
+        markerObject.transform.SetParent(transform, false);
 
-        markerObject.transform.SetParent(
-            transform,
-            false
-        );
-
-        LineRenderer line =
-            markerObject.AddComponent<LineRenderer>();
-
+        LineRenderer line = markerObject.AddComponent<LineRenderer>();
         line.useWorldSpace = true;
-
-        // 4‚Â‚Ì’¸“_‚ğ‚Â‚È‚¬lŠpŒ`‚É‚·‚é
         line.positionCount = 4;
         line.loop = true;
-
         line.widthMultiplier = lineWidth;
-
-        line.startColor = outlineColor;
-        line.endColor = outlineColor;
-
         line.sharedMaterial = material;
-
-        line.shadowCastingMode =
-            ShadowCastingMode.Off;
-
+        line.shadowCastingMode = ShadowCastingMode.Off;
         line.receiveShadows = false;
-
         line.numCornerVertices = 0;
         line.numCapVertices = 0;
 
         markerPool.Add(line);
-
         return line;
     }
 
-    /// <summary>
-    /// g—p‚·‚éMaterial‚ğæ“¾‚·‚éB
-    /// </summary>
     private Material GetDisplayMaterial()
     {
-        if (customMaterial != null)
-        {
-            return customMaterial;
-        }
+        if (customMaterial != null) return customMaterial;
+        if (generatedMaterial != null) return generatedMaterial;
 
-        if (generatedMaterial != null)
-        {
-            return generatedMaterial;
-        }
-
-        // ‰Â”\‚È‚çƒXƒvƒ‰ƒCƒg—p‚ÌShader‚ğg—p
-        Shader shader =
-            Shader.Find("Sprites/Default");
-
-        // g—p‚Å‚«‚È‚¢ê‡‚Ì‘ã‘Ö
+        Shader shader = Shader.Find("Sprites/Default");
         if (shader == null)
-        {
-            shader = Shader.Find(
-                "Universal Render Pipeline/Unlit"
-            );
-        }
-
+            shader = Shader.Find("Universal Render Pipeline/Unlit");
         if (shader == null)
-        {
             shader = Shader.Find("Unlit/Color");
-        }
-
         if (shader == null)
         {
-            Debug.LogError(
-                "AttackRangeOverlay: " +
-                "•\¦—pShader‚ªŒ©‚Â‚©‚è‚Ü‚¹‚ñB",
-                this
-            );
-
+            Debug.LogError("AttackRangeOverlay: è¡¨ç¤ºç”¨ShaderãŒè¦‹ã¤ã‹ã‚Šã¾ã›ã‚“ã€‚", this);
             return null;
         }
 
-        generatedMaterial = new Material(shader);
-
-        generatedMaterial.name =
-            "Runtime_AttackRangeMaterial";
-
-        // Shader‘¤‚Å‚àÔ‚¢F‚ğİ’è‚·‚é
-        if (generatedMaterial.HasProperty("_BaseColor"))
+        generatedMaterial = new Material(shader)
         {
-            generatedMaterial.SetColor(
-                "_BaseColor",
-                outlineColor
-            );
-        }
+            name = "Runtime_AttackRangeMaterial"
+        };
 
-        if (generatedMaterial.HasProperty("_Color"))
+        if (generatedMaterial.HasProperty(BaseColorId))
+            generatedMaterial.SetColor(BaseColorId, Color.white);
+        if (generatedMaterial.HasProperty(ColorId))
+            generatedMaterial.SetColor(ColorId, Color.white);
+
+        // URP Unlitã®ä»£æ›¿ã®å ´åˆã‚‚ã‚¢ãƒ«ãƒ•ã‚¡ã‚’æœ‰åŠ¹ã«ã™ã‚‹ã€‚
+        if (generatedMaterial.HasProperty("_Surface"))
         {
-            generatedMaterial.SetColor(
-                "_Color",
-                outlineColor
-            );
+            generatedMaterial.SetFloat("_Surface", 1f);
+            generatedMaterial.SetFloat("_Blend", 0f);
+            generatedMaterial.SetFloat("_SrcBlend", (float)BlendMode.SrcAlpha);
+            generatedMaterial.SetFloat("_DstBlend", (float)BlendMode.OneMinusSrcAlpha);
+            generatedMaterial.SetFloat("_SrcBlendAlpha", (float)BlendMode.One);
+            generatedMaterial.SetFloat("_DstBlendAlpha", (float)BlendMode.OneMinusSrcAlpha);
+            generatedMaterial.SetFloat("_ZWrite", 0f);
+            generatedMaterial.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+            generatedMaterial.SetOverrideTag("RenderType", "Transparent");
+            generatedMaterial.SetShaderPassEnabled("ShadowCaster", false);
+            generatedMaterial.SetShaderPassEnabled("DepthOnly", false);
+            generatedMaterial.renderQueue = (int)RenderQueue.Transparent;
         }
-
         return generatedMaterial;
     }
 
-    // ====================================
-    // 1ƒ}ƒX•ª‚ÌÔ‚¢˜g
-    // ====================================
-
-    private void DrawCellOutline(
-        LineRenderer line,
-        Vector2Int cell)
-    {
-        Vector3 center =
-            grid.CellToWorld(cell);
-
-        float half =
-            grid.CellSize * 0.45f;
-
-        // ƒOƒŠƒbƒh‚ÌŒü‚«‚ğl—¶‚·‚é
-        Vector3 right =
-            grid.transform.TransformVector(
-                new Vector3(half, 0f, 0f)
-            );
-
-        Vector3 forward =
-            grid.transform.TransformVector(
-                new Vector3(0f, 0f, half)
-            );
-
-        Vector3 up =
-            grid.transform.up * heightOffset;
-
-        center += up;
-
-        // l‹÷‚ğŒv‰ñ‚è‚É“o˜^
-        line.SetPosition(
-            0,
-            center - right - forward
-        );
-
-        line.SetPosition(
-            1,
-            center + right - forward
-        );
-
-        line.SetPosition(
-            2,
-            center + right + forward
-        );
-
-        line.SetPosition(
-            3,
-            center - right + forward
-        );
-
-        line.startColor = outlineColor;
-        line.endColor = outlineColor;
-        line.widthMultiplier = lineWidth;
-    }
-
-    // ====================================
-    // I—¹‚Ì•Ğ•t‚¯
-    // ====================================
-
     private void OnDestroy()
     {
-        // ©“®¶¬Material‚¾‚¯”jŠü‚·‚éB
-        // Inspector‚©‚çw’è‚³‚ê‚½Material‚Í
-        // ‹¤—LƒAƒZƒbƒg‚È‚Ì‚Å”jŠü‚µ‚È‚¢B
         if (generatedMaterial != null)
-        {
             Destroy(generatedMaterial);
-        }
     }
 }

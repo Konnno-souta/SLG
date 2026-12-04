@@ -1,50 +1,59 @@
-
 using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
-/// ‘æ13’iŠKF“G‚ÌŠëŒ¯”ÍˆÍŒvZB
+/// ç¬¬13æ®µéšï¼šæ•µã®å±é™ºç¯„å›²è¨ˆç®—ã€‚
 ///
-/// “G‚ÌŠëŒ¯”ÍˆÍ‚ÍˆÈ‰º‚Ì‡Œv‚Æ‚·‚éB
+/// æ•µã®å±é™ºç¯„å›²ã¯ä»¥ä¸‹ã®åˆè¨ˆã¨ã™ã‚‹ã€‚
 ///
-/// 1. “G‚ªˆÚ“®‚Å‚«‚éƒ}ƒX
-/// 2. ˆÚ“®‚µ‚È‚¢ê‡‚ÌUŒ‚‰Â”\ƒ}ƒX
-/// 3. ŠeˆÚ“®æ‚©‚ç‚ÌUŒ‚‰Â”\ƒ}ƒX
+/// 1. æ•µãŒç§»å‹•ã§ãã‚‹ãƒã‚¹
+/// 2. ç§»å‹•ã—ãªã„å ´åˆã®æ”»æ’ƒå¯èƒ½ãƒã‚¹
+/// 3. å„ç§»å‹•å…ˆã‹ã‚‰ã®æ”»æ’ƒå¯èƒ½ãƒã‚¹
 ///
-/// •¡”‚Ì“G‚ª“¯‚¶ƒ}ƒX‚ğŠëŒ¯”ÍˆÍ‚ÉŠÜ‚ß‚Ä‚à
-/// HashSet‚É‚æ‚Á‚Äd•¡‚ğœŠO‚·‚éB
+/// è¤‡æ•°ã®æ•µãŒåŒã˜ãƒã‚¹ã‚’å±é™ºç¯„å›²ã«å«ã‚ã¦ã‚‚
+/// HashSetã«ã‚ˆã£ã¦é‡è¤‡ã‚’é™¤å¤–ã™ã‚‹ã€‚
 ///
-/// ¦ ¡‰ñ‚ÍÀÛ‚Ì“GAI‚ÌˆÚ“®æ‚ğ
-///    —\‘ª‚·‚é‚à‚Ì‚Å‚Í‚È‚¢B
+/// â€» ä»Šå›ã¯å®Ÿéš›ã®æ•µAIã®ç§»å‹•å…ˆã‚’
+///    äºˆæ¸¬ã™ã‚‹ã‚‚ã®ã§ã¯ãªã„ã€‚
 /// </summary>
 public static class EnemyThreatRangeCalculator
 {
-    /// <summary>
-    /// ‘S“G‚ÌŠëŒ¯”ÍˆÍ‚ğŒvZ‚·‚éB
-    ///
-    /// grid:
-    ///     Œ»İ‚Ìí“¬ƒOƒŠƒbƒh
-    ///
-    /// units:
-    ///     –¡•û‚Æ“G‚ğŠÜ‚Ş‘Sƒ†ƒjƒbƒg
-    ///
-    /// –ß‚è’l:
-    ///     ŠëŒ¯”ÍˆÍ‚ÌƒOƒŠƒbƒhÀ•Wˆê——
-    /// </summary>
+    // è¡¨ç¤ºç”¨ã®å†…è¨³ã€‚é‡è¤‡ã¯ä¿æŒã—ã€æç”»æ™‚ã«ä½¿ã„åˆ†ã‘ã‚‹ã€‚
+    public sealed class ThreatRanges
+    {
+        public readonly HashSet<Vector2Int> Movement = new HashSet<Vector2Int>();
+        public readonly HashSet<Vector2Int> DirectAttack = new HashSet<Vector2Int>();
+        public readonly HashSet<Vector2Int> AfterMoveAttack = new HashSet<Vector2Int>();
+
+        public HashSet<Vector2Int> GetAllCells()
+        {
+            var result = new HashSet<Vector2Int>(Movement);
+            result.UnionWith(DirectAttack);
+            result.UnionWith(AfterMoveAttack);
+            return result;
+        }
+    }
+
+    // å¾“æ¥ã®å‘¼ã³å‡ºã—ãƒ»å±é™ºç¯„å›²ã®åˆè¨ˆã‚’ç¶­æŒã€‚
     public static HashSet<Vector2Int> Calculate(
         BattleGrid grid,
         IEnumerable<UnitView> units)
     {
-        HashSet<Vector2Int> dangerCells =
-            new HashSet<Vector2Int>();
+        return CalculateDetailed(grid, units).GetAllCells();
+    }
 
+    public static ThreatRanges CalculateDetailed(
+        BattleGrid grid,
+        IEnumerable<UnitView> units)
+    {
+        var dangerCells = new ThreatRanges();
         if (grid == null || units == null)
         {
             return dangerCells;
         }
 
         // ======================================
-        // 1. —LŒø‚Èƒ†ƒjƒbƒg‚ğûW
+        // 1. æœ‰åŠ¹ãªãƒ¦ãƒ‹ãƒƒãƒˆã‚’åé›†
         // ======================================
 
         List<UnitView> validUnits =
@@ -64,7 +73,7 @@ public static class EnemyThreatRangeCalculator
 
             UnitState state = unit.State;
 
-            // ƒOƒŠƒbƒhŠO‚Í‘ÎÛ‚É‚µ‚È‚¢B
+            // ã‚°ãƒªãƒƒãƒ‰å¤–ã¯å¯¾è±¡ã«ã—ãªã„ã€‚
             if (!grid.IsInside(state.Position))
             {
                 continue;
@@ -73,7 +82,7 @@ public static class EnemyThreatRangeCalculator
             UnitBattleStats stats =
                 state.CombatStats;
 
-            // í“¬•s”\ƒ†ƒjƒbƒg‚ÍœŠO‚·‚éB
+            // æˆ¦é—˜ä¸èƒ½ãƒ¦ãƒ‹ãƒƒãƒˆã¯é™¤å¤–ã™ã‚‹ã€‚
             if (stats != null && stats.IsDead)
             {
                 continue;
@@ -81,13 +90,13 @@ public static class EnemyThreatRangeCalculator
 
             validUnits.Add(unit);
 
-            // ‘Sƒ†ƒjƒbƒg‚ÌŒ»İˆÊ’u‚ğ‹L˜^B
-            // ˆÚ“®”ÍˆÍ‚Ìè—L”»’è‚Ég—p‚·‚éB
+            // å…¨ãƒ¦ãƒ‹ãƒƒãƒˆã®ç¾åœ¨ä½ç½®ã‚’è¨˜éŒ²ã€‚
+            // ç§»å‹•ç¯„å›²ã®å æœ‰åˆ¤å®šã«ä½¿ç”¨ã™ã‚‹ã€‚
             occupiedCells.Add(state.Position);
         }
 
         // ======================================
-        // 2. “G1‘Ì‚¸‚ÂŠëŒ¯”ÍˆÍ‚ğŒvZ
+        // 2. æ•µ1ä½“ãšã¤å±é™ºç¯„å›²ã‚’è¨ˆç®—
         // ======================================
 
         foreach (UnitView enemy in validUnits)
@@ -95,7 +104,7 @@ public static class EnemyThreatRangeCalculator
             UnitState enemyState =
                 enemy.State;
 
-            // –¡•û‚ÌˆÚ“®EUŒ‚”ÍˆÍ‚ÍŠÜ‚ß‚È‚¢B
+            // å‘³æ–¹ã®ç§»å‹•ãƒ»æ”»æ’ƒç¯„å›²ã¯å«ã‚ãªã„ã€‚
             if (enemyState.Team != UnitTeam.Enemy)
             {
                 continue;
@@ -104,8 +113,8 @@ public static class EnemyThreatRangeCalculator
             UnitBattleStats enemyStats =
                 enemyState.CombatStats;
 
-            // ‘æ8’iŠK‚ÌƒXƒe[ƒ^ƒX‰Šú‰»‘O‚È‚ç
-            // UŒ‚Œ`ó‚ª•ª‚©‚ç‚È‚¢‚Ì‚ÅƒXƒLƒbƒvB
+            // ç¬¬8æ®µéšã®ã‚¹ãƒ†ãƒ¼ã‚¿ã‚¹åˆæœŸåŒ–å‰ãªã‚‰
+            // æ”»æ’ƒå½¢çŠ¶ãŒåˆ†ã‹ã‚‰ãªã„ã®ã§ã‚¹ã‚­ãƒƒãƒ—ã€‚
             if (enemyStats == null)
             {
                 continue;
@@ -118,7 +127,7 @@ public static class EnemyThreatRangeCalculator
                 enemyState.MoveRange;
 
             // ==================================
-            // 3. “G‚ÌˆÚ“®‰Â”\”ÍˆÍ‚ğŒvZ
+            // 3. æ•µã®ç§»å‹•å¯èƒ½ç¯„å›²ã‚’è¨ˆç®—
             // ==================================
 
             HashSet<Vector2Int> movableCells =
@@ -127,21 +136,21 @@ public static class EnemyThreatRangeCalculator
                     enemyPosition,
                     moveRange,
 
-                    // ‚Ù‚©‚Ìƒ†ƒjƒbƒg‚ª‚¢‚éƒ}ƒX‚Í
-                    // ˆÚ“®æE’Ê‰ßƒ}ƒX‚Æ‚µ‚Äg‚í‚È‚¢B
+                    // ã»ã‹ã®ãƒ¦ãƒ‹ãƒƒãƒˆãŒã„ã‚‹ãƒã‚¹ã¯
+                    // ç§»å‹•å…ˆãƒ»é€šéãƒã‚¹ã¨ã—ã¦ä½¿ã‚ãªã„ã€‚
                     //
-                    // ©•ª‚ÌŒ»İˆÊ’u‚¾‚¯—áŠOB
+                    // è‡ªåˆ†ã®ç¾åœ¨ä½ç½®ã ã‘ä¾‹å¤–ã€‚
                     position =>
                         occupiedCells.Contains(position) &&
                         position != enemyPosition
                 );
 
-            // ˆÚ“®‚µ‚È‚¢UŒ‚‚àl—¶‚·‚é‚½‚ßA
-            // •K‚¸Œ»İˆÊ’u‚ğ’Ç‰Á‚·‚éB
+            // ç§»å‹•ã—ãªã„æ”»æ’ƒã‚‚è€ƒæ…®ã™ã‚‹ãŸã‚ã€
+            // å¿…ãšç¾åœ¨ä½ç½®ã‚’è¿½åŠ ã™ã‚‹ã€‚
             movableCells.Add(enemyPosition);
 
             // ==================================
-            // 4. ˆÚ“®‰Â”\ƒ}ƒX‚ğŠëŒ¯”ÍˆÍ‚É’Ç‰Á
+            // 4. ç§»å‹•å¯èƒ½ãƒã‚¹ã‚’å±é™ºç¯„å›²ã«è¿½åŠ 
             // ==================================
 
             foreach (Vector2Int moveCell in movableCells)
@@ -151,10 +160,10 @@ public static class EnemyThreatRangeCalculator
                     continue;
                 }
 
-                dangerCells.Add(moveCell);
+                dangerCells.Movement.Add(moveCell);
 
                 // ==============================
-                // 5. ˆÚ“®æ‚©‚ç‚ÌUŒ‚”ÍˆÍ
+                // 5. ç§»å‹•å…ˆã‹ã‚‰ã®æ”»æ’ƒç¯„å›²
                 // ==============================
 
                 HashSet<Vector2Int> attackCells =
@@ -169,7 +178,10 @@ public static class EnemyThreatRangeCalculator
                 {
                     if (grid.IsInside(attackCell))
                     {
-                        dangerCells.Add(attackCell);
+                        if (moveCell == enemyPosition)
+                            dangerCells.DirectAttack.Add(attackCell);
+                        else
+                            dangerCells.AfterMoveAttack.Add(attackCell);
                     }
                 }
             }
