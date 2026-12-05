@@ -389,6 +389,9 @@ MonoBehaviour:
   shakeStrength: 18
   emoteSize: 90
   emoteColor: {r: 1, g: 0.82, b: 0.2, a: 1}
+  emoteImageHeight: 150
+  emoteHoldTime: 0.9
+  defaultEmoteAnchor: {x: 0.72, y: 0.85}
   backgroundFadeTime: 0.5
   defaultScreenFadeTime: 0.6
   screenFadeColor: {r: 0, g: 0, b: 0, a: 1}
@@ -4652,8 +4655,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 5f2d7ea7bd1f2ce4781615829d3ec374, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SceneLoadButton
-  scene: {fileID: 102900000, guid: 4d8ffc54c793a7345828012a4390d00b, type: 3}
-  sceneName: title_pre
+  scene: {fileID: 102900000, guid: f188493b303f1514690d026fab18d15f, type: 3}
+  sceneName: title_pre2
   fader: {fileID: 1349417439}
   fadeDuration: 0.5
 --- !u!114 &1208157504

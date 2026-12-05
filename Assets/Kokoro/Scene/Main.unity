@@ -664,10 +664,10 @@ RectTransform:
   - {fileID: 1008976829}
   m_Father: {fileID: 475331840}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0, y: 0}
-  m_AnchorMax: {x: 1, y: 1}
-  m_AnchoredPosition: {x: -792.5, y: 292.5}
-  m_SizeDelta: {x: -1615, y: -615}
+  m_AnchorMin: {x: 0, y: 1}
+  m_AnchorMax: {x: 0, y: 1}
+  m_AnchoredPosition: {x: 167.5, y: -247.5}
+  m_SizeDelta: {x: 305, y: 465}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &425539223
 MonoBehaviour:
@@ -1217,7 +1217,7 @@ MonoBehaviour:
   darkColor: {r: 1, g: 1, b: 1, a: 0.19607843}
   selectedColor: {r: 1, g: 0.92156863, b: 0.015686275, a: 1}
   transparent: 1
-  tileMaterial: {fileID: 0}
+  tileMaterial: {fileID: 2100000, guid: e5ef51f2ef2af914da888523644e79a8, type: 2}
   fillRatio: 0.95
   thickness: 0.02
   heightOffset: 0
