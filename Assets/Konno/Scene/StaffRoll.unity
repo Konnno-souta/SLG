@@ -305,7 +305,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 65fc7feef10b1954e986671708531dfd, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::StaffRoll.StaffRollPlayer
-  data: {fileID: 11400000, guid: 0a4526c3880be5d44829c4a3eabaa32f, type: 2}
+  data: {fileID: 11400000, guid: d8a7e0b8cb54cb241bf7b00485d1f141, type: 2}
   textSource: {fileID: 4900000, guid: fc7ce30a6d0b79140877f7044c2190ca, type: 3}
   playOnStart: 1
   startDelay: 1

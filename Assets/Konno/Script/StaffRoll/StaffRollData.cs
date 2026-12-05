@@ -20,6 +20,14 @@ namespace StaffRoll
         Right   // 右側
     }
 
+    /// <summary>文字のまとまりの横に置く画像の、上下の位置</summary>
+    public enum SideImageVertical
+    {
+        Center, // まとまりの上下の真ん中
+        Top,    // まとまりの上の端にそろえる
+        Bottom  // まとまりの下の端にそろえる
+    }
+
     /// <summary>文字の横（左か右）に置く画像1枚分の設定</summary>
     [Serializable]
     public class SideImage
@@ -36,6 +44,8 @@ namespace StaffRoll
         public bool flipX = false;
         [Tooltip("オン: 画像の高さぶん場所を取る（前後の項目と重ならない） / オフ: 場所を取らず、画像は前後の項目の横まではみ出す（名前の間隔はそのまま）")]
         public bool reserveHeight = true;
+        [Tooltip("上下の位置。左を Bottom・右を Top のようにすると、左右で斜めにずれて交互に出る")]
+        public SideImageVertical vertical = SideImageVertical.Center;
 
         public bool Has => image != null;
     }
@@ -92,6 +102,8 @@ namespace StaffRoll
         public SideImage leftImage = new SideImage();
         [Tooltip("セクションの文字の右側に置く画像")]
         public SideImage rightImage = new SideImage();
+        [Tooltip("この画像を、このセクションから何セクション分の横に並べるか（1 でこのセクションだけ、3 なら次の2つのセクションまでまとめて、その真ん中に置く）")]
+        [Min(1)] public int sideImageSpan = 1;
 
         public bool HasSideImage => (leftImage != null && leftImage.Has) || (rightImage != null && rightImage.Has);
     }
