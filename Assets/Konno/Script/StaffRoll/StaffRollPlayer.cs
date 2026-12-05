@@ -362,19 +362,25 @@ namespace StaffRoll
             lastElement = null;
 
             var sections = activeData.sections;
+            RectTransform spanGroup = null;     // 横に画像を並べるセクションのまとまり（Side Image Span の分）
+            StaffRollSection spanOwner = null;  // そのまとまりの画像を持っているセクション
+            int spanLeft = 0;                   // まとまりに入るセクションの残り
             for (int s = 0; s < sections.Count; s++)
             {
                 var sec = sections[s];
 
-                // セクションの中身を1つのまとまりにする（文字の横の画像を、このまとまりの真ん中に合わせるため）
-                parentRoot = content;
-                if (sec.HasSideImage)
+                // 横に画像があるセクションから、Side Image Span の数だけのセクションを1つのまとまりにする
+                // （画像はこのまとまりの上下の真ん中に置く）
+                if (spanLeft <= 0 && sec.HasSideImage)
                 {
-                    parentRoot = CreateVerticalGroup(content, "Section", 0f);
-                    parentRoot.GetComponent<VerticalLayoutGroup>().childAlignment = TextAnchor.MiddleCenter;
+                    spanGroup = CreateVerticalGroup(content, "SectionGroup", 0f);
+                    spanGroup.GetComponent<VerticalLayoutGroup>().childAlignment = TextAnchor.MiddleCenter;
                     // 画像が文字より背が高い時に、次のセクションと重ならないように高さを確保する
-                    parentRoot.gameObject.AddComponent<LayoutElement>().minHeight = SideImageHeight(sec.leftImage, sec.rightImage);
+                    spanGroup.gameObject.AddComponent<LayoutElement>().minHeight = SideImageHeight(sec.leftImage, sec.rightImage);
+                    spanOwner = sec;
+                    spanLeft = Mathf.Max(1, sec.sideImageSpan);
                 }
+                parentRoot = spanLeft > 0 ? spanGroup : content;
 
                 if (!string.IsNullOrEmpty(sec.title))
                 {
@@ -389,12 +395,29 @@ namespace StaffRoll
                     if (!isLast && sec.entries[e].type != EntryType.Space) CreateSpace(parentRoot, entrySpacing);
                 }
 
-                CreateSideImage(parentRoot, sec.leftImage, -1f);
-                CreateSideImage(parentRoot, sec.rightImage, 1f);
-                parentRoot = content;
-
                 bool lastSection = s == sections.Count - 1;
-                if (!lastSection) CreateSpace(content, sec.spacingAfter >= 0f ? sec.spacingAfter : sectionSpacing);
+                float gap = sec.spacingAfter >= 0f ? sec.spacingAfter : sectionSpacing;
+
+                if (spanLeft > 0) spanLeft--;
+                if (spanOwner != null && spanLeft > 0 && !lastSection)
+                {
+                    // まだまとまりが続く：セクションの間の余白もまとまりの中に入れる
+                    CreateSpace(spanGroup, gap);
+                }
+                else
+                {
+                    // まとまりの終わり：横の画像を置く
+                    if (spanOwner != null)
+                    {
+                        CreateSideImage(spanGroup, spanOwner.leftImage, -1f);
+                        CreateSideImage(spanGroup, spanOwner.rightImage, 1f);
+                        spanOwner = null;
+                        spanGroup = null;
+                        spanLeft = 0;
+                    }
+                    if (!lastSection) CreateSpace(content, gap);
+                }
+                parentRoot = content;
             }
 
             bool hasFinal = activeData.finalImage != null || !string.IsNullOrEmpty(activeData.finalText);
@@ -432,8 +455,13 @@ namespace StaffRoll
         {
             float h = 0f;
             // 「高さを確保する」がオンの画像だけ、場所を取る
-            if (a != null && a.Has && a.reserveHeight) h = Mathf.Max(h, a.size.y);
-            if (b != null && b.Has && b.reserveHeight) h = Mathf.Max(h, b.size.y);
+            bool ra = a != null && a.Has && a.reserveHeight;
+            bool rb = b != null && b.Has && b.reserveHeight;
+            if (ra) h = Mathf.Max(h, a.size.y);
+            if (rb) h = Mathf.Max(h, b.size.y);
+            // 片方が上・もう片方が下（斜め）の時は、2枚が上下に重ならない高さを確保する
+            if (ra && rb && a.vertical != SideImageVertical.Center && b.vertical != SideImageVertical.Center && a.vertical != b.vertical)
+                h = a.size.y + b.size.y;
             return h;
         }
 
@@ -566,8 +594,10 @@ namespace StaffRoll
             img.raycastTarget = false;
 
             var rt = (RectTransform)go.transform;
-            rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
-            rt.pivot = new Vector2(0.5f, 0.5f);
+            // 上下の位置：まとまりの真ん中・上の端・下の端
+            float ay = si.vertical == SideImageVertical.Top ? 1f : si.vertical == SideImageVertical.Bottom ? 0f : 0.5f;
+            rt.anchorMin = rt.anchorMax = new Vector2(0.5f, ay);
+            rt.pivot = new Vector2(0.5f, ay);
             rt.sizeDelta = si.size;
             if (si.flipX) rt.localScale = new Vector3(-1f, 1f, 1f);
             // 中心から distance 離して置く（Offset の X は外側に向かってずらす）
