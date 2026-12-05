@@ -2046,7 +2046,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 61288c3a90d791243ab6b5042a183001, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SceneFlowNavigator
-  titleSceneName: title_pre
+  titleSceneName: title_pre2
   mapSelectSceneName: MapScene
   stage01SceneName: Main
   stage02SceneName: Main

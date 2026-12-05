@@ -2696,6 +2696,14 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 5306492836991470817, guid: 505fe346e8230864aba0a4fe79382561, type: 3}
+      propertyPath: buttons.Array.data[0].slotMode
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 5306492836991470817, guid: 505fe346e8230864aba0a4fe79382561, type: 3}
+      propertyPath: buttons.Array.data[1].slotMode
+      value: 2
+      objectReference: {fileID: 0}
     - target: {fileID: 5738457507460937271, guid: 505fe346e8230864aba0a4fe79382561, type: 3}
       propertyPath: m_SizeDelta.x
       value: 352.3759
