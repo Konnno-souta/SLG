@@ -95,9 +95,33 @@ public class MenuSlider : MonoBehaviour
             Log("1秒後も位置は保たれています");
     }
 
+    // 隠す位置：パネル全体が親（画面）の外に出る位置
+    // 実際に見えている大きさ（Scale・Pivot・Pos X を含む）から計算するので、パネルを大きくしてもはみ出さない
     Vector2 HiddenPos()
     {
-        float offset = rect.rect.width + hideMargin;
+        RectTransform parent = rect.parent as RectTransform;
+        if (parent == null)
+        {
+            float simple = rect.rect.width * Mathf.Abs(rect.localScale.x) + hideMargin;
+            return shownPos + new Vector2(fromLeft ? -simple : simple, 0f);
+        }
+
+        // 今のパネルの左端・右端（親の座標）
+        Vector3[] c = new Vector3[4];
+        rect.GetWorldCorners(c);
+        float left = parent.InverseTransformPoint(c[0]).x;
+        float right = parent.InverseTransformPoint(c[2]).x;
+
+        // 表示位置にいるときの左端・右端に直す
+        float shift = shownPos.x - rect.anchoredPosition.x;
+        left += shift;
+        right += shift;
+
+        float offset = fromLeft
+            ? right - parent.rect.xMin + hideMargin    // 右端が画面の左端より外に出るまで
+            : parent.rect.xMax - left + hideMargin;    // 左端が画面の右端より外に出るまで
+
+        offset = Mathf.Max(0f, offset);
         return shownPos + new Vector2(fromLeft ? -offset : offset, 0f);
     }
 
