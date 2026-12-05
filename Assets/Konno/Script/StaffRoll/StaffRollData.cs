@@ -12,6 +12,34 @@ namespace StaffRoll
         Space         // 空白
     }
 
+    /// <summary>画像を置く位置</summary>
+    public enum ImageAlign
+    {
+        Center, // 真ん中
+        Left,   // 左側
+        Right   // 右側
+    }
+
+    /// <summary>文字の横（左か右）に置く画像1枚分の設定</summary>
+    [Serializable]
+    public class SideImage
+    {
+        [Tooltip("画像（空なら無し）")]
+        public Sprite image;
+        [Tooltip("画像の大きさ (px)")]
+        public Vector2 size = new Vector2(320, 320);
+        [Tooltip("画面の中心から画像の中心までの距離 (px)。大きいほど文字から離れる")]
+        public float distance = 450f;
+        [Tooltip("位置のずれ (px)。X プラスで外側、Y プラスで上（上下は文字のまとまりの真ん中が基準）")]
+        public Vector2 offset = Vector2.zero;
+        [Tooltip("画像を左右反転する")]
+        public bool flipX = false;
+        [Tooltip("オン: 画像の高さぶん場所を取る（前後の項目と重ならない） / オフ: 場所を取らず、画像は前後の項目の横まではみ出す（名前の間隔はそのまま）")]
+        public bool reserveHeight = true;
+
+        public bool Has => image != null;
+    }
+
     [Serializable]
     public class StaffRollEntry
     {
@@ -26,12 +54,26 @@ namespace StaffRoll
         [Tooltip("Image用")]
         public Sprite image;
         public Vector2 imageSize = new Vector2(400, 200);
+        [Tooltip("Image用：置く位置（真ん中・左側・右側）")]
+        public ImageAlign imageAlign = ImageAlign.Center;
+        [Tooltip("Image用：位置のずれ (px)。X プラスで右、Y プラスで上")]
+        public Vector2 imageOffset = Vector2.zero;
+        [Tooltip("Image用：オンなら場所を取らずに、この後の文字の横に並べて流す（左側・右側の時に使う）")]
+        public bool imageBesideText = false;
 
         [Tooltip("Space用の高さ(px)")]
         public float spaceHeight = 60f;
 
         [Tooltip("0以下ならプレイヤー側のデフォルトサイズ")]
         public float fontSizeOverride = 0f;
+
+        [Header("この項目の両サイドに出す画像（空の側は無し）")]
+        [Tooltip("この項目の文字の左側に置く画像")]
+        public SideImage leftImage = new SideImage();
+        [Tooltip("この項目の文字の右側に置く画像")]
+        public SideImage rightImage = new SideImage();
+
+        public bool HasSideImage => (leftImage != null && leftImage.Has) || (rightImage != null && rightImage.Has);
     }
 
     [Serializable]
@@ -44,6 +86,14 @@ namespace StaffRoll
 
         [Tooltip("このセクション後の余白。負の値ならプレイヤー側のデフォルト")]
         public float spacingAfter = -1f;
+
+        [Header("セクション全体（見出し〜最後の名前）の両サイドに出す画像（空の側は無し）")]
+        [Tooltip("セクションの文字の左側に置く画像")]
+        public SideImage leftImage = new SideImage();
+        [Tooltip("セクションの文字の右側に置く画像")]
+        public SideImage rightImage = new SideImage();
+
+        public bool HasSideImage => (leftImage != null && leftImage.Has) || (rightImage != null && rightImage.Has);
     }
 
     [CreateAssetMenu(menuName = "StaffRoll/Staff Roll Data", fileName = "StaffRollData")]

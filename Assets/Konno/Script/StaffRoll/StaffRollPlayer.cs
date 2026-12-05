@@ -124,6 +124,7 @@ namespace StaffRoll
         CanvasGroup group;
         RectMask2D mask;
         RectTransform finalElement;
+        RectTransform parentRoot;   // 今の項目を入れる先（普段は content、横に画像があるセクションはそのまとまり）
         RectTransform lastElement;
         StaffRollData activeData;
         Coroutine routine;
@@ -365,18 +366,32 @@ namespace StaffRoll
             {
                 var sec = sections[s];
 
+                // セクションの中身を1つのまとまりにする（文字の横の画像を、このまとまりの真ん中に合わせるため）
+                parentRoot = content;
+                if (sec.HasSideImage)
+                {
+                    parentRoot = CreateVerticalGroup(content, "Section", 0f);
+                    parentRoot.GetComponent<VerticalLayoutGroup>().childAlignment = TextAnchor.MiddleCenter;
+                    // 画像が文字より背が高い時に、次のセクションと重ならないように高さを確保する
+                    parentRoot.gameObject.AddComponent<LayoutElement>().minHeight = SideImageHeight(sec.leftImage, sec.rightImage);
+                }
+
                 if (!string.IsNullOrEmpty(sec.title))
                 {
-                    CreateText(content, sec.title, titleSize, titleColor, titleStyle, TextAlignmentOptions.Center);
-                    CreateSpace(content, titleSpacing);
+                    CreateText(parentRoot, sec.title, titleSize, titleColor, titleStyle, TextAlignmentOptions.Center);
+                    CreateSpace(parentRoot, titleSpacing);
                 }
 
                 for (int e = 0; e < sec.entries.Count; e++)
                 {
-                    BuildEntry(sec.entries[e]);
+                    BuildEntryWithSideImages(sec.entries[e]);
                     bool isLast = e == sec.entries.Count - 1;
-                    if (!isLast && sec.entries[e].type != EntryType.Space) CreateSpace(content, entrySpacing);
+                    if (!isLast && sec.entries[e].type != EntryType.Space) CreateSpace(parentRoot, entrySpacing);
                 }
+
+                CreateSideImage(parentRoot, sec.leftImage, -1f);
+                CreateSideImage(parentRoot, sec.rightImage, 1f);
+                parentRoot = content;
 
                 bool lastSection = s == sections.Count - 1;
                 if (!lastSection) CreateSpace(content, sec.spacingAfter >= 0f ? sec.spacingAfter : sectionSpacing);
@@ -397,6 +412,31 @@ namespace StaffRoll
             }
         }
 
+        /// <summary>項目を作る。左右に画像がある項目は1つのまとまりにして、その横に画像を置く</summary>
+        void BuildEntryWithSideImages(StaffRollEntry entry)
+        {
+            if (!entry.HasSideImage) { BuildEntry(entry); return; }
+
+            var prev = parentRoot;
+            parentRoot = CreateVerticalGroup(prev, "Entry", 0f);
+            parentRoot.GetComponent<VerticalLayoutGroup>().childAlignment = TextAnchor.MiddleCenter;   // 文字を画像の上下の真ん中に
+            // 画像が文字より背が高い時に、前後の項目と重ならないように高さを確保する
+            parentRoot.gameObject.AddComponent<LayoutElement>().minHeight = SideImageHeight(entry.leftImage, entry.rightImage);
+            BuildEntry(entry);
+            CreateSideImage(parentRoot, entry.leftImage, -1f);
+            CreateSideImage(parentRoot, entry.rightImage, 1f);
+            parentRoot = prev;
+        }
+
+        static float SideImageHeight(SideImage a, SideImage b)
+        {
+            float h = 0f;
+            // 「高さを確保する」がオンの画像だけ、場所を取る
+            if (a != null && a.Has && a.reserveHeight) h = Mathf.Max(h, a.size.y);
+            if (b != null && b.Has && b.reserveHeight) h = Mathf.Max(h, b.size.y);
+            return h;
+        }
+
         void BuildEntry(StaffRollEntry entry)
         {
             float nSize = entry.fontSizeOverride > 0f ? entry.fontSizeOverride : nameSize;
@@ -405,22 +445,22 @@ namespace StaffRoll
             switch (entry.type)
             {
                 case EntryType.Space:
-                    CreateSpace(content, entry.spaceHeight);
+                    CreateSpace(parentRoot, entry.spaceHeight);
                     break;
 
                 case EntryType.Text:
-                    CreateText(content, entry.names, tSize, textColor, textStyle, stackedAlignment);
+                    CreateText(parentRoot, entry.names, tSize, textColor, textStyle, stackedAlignment);
                     break;
 
                 case EntryType.Image:
-                    if (entry.image != null) CreateImage(content, entry.image, entry.imageSize);
+                    if (entry.image != null) CreatePlacedImage(parentRoot, entry);
                     break;
 
                 case EntryType.RoleAndNames:
                     if (roleLayout == RoleLayout.SideBySide)
                     {
                         var row = new GameObject("Row", typeof(RectTransform));
-                        row.transform.SetParent(content, false);
+                        row.transform.SetParent(parentRoot, false);
                         var h = row.AddComponent<HorizontalLayoutGroup>();
                         h.spacing = sideBySideGap;
                         h.childControlWidth = true;
@@ -439,10 +479,10 @@ namespace StaffRoll
                     {
                         if (!string.IsNullOrEmpty(entry.role))
                         {
-                            CreateText(content, entry.role, roleSize, roleColor, roleStyle, stackedAlignment);
-                            CreateSpace(content, roleNameGap);
+                            CreateText(parentRoot, entry.role, roleSize, roleColor, roleStyle, stackedAlignment);
+                            CreateSpace(parentRoot, roleNameGap);
                         }
-                        CreateText(content, entry.names ?? "", nSize, nameColor, nameStyle, stackedAlignment);
+                        CreateText(parentRoot, entry.names ?? "", nSize, nameColor, nameStyle, stackedAlignment);
                     }
                     break;
             }
@@ -480,6 +520,59 @@ namespace StaffRoll
             le.preferredHeight = size.y;
             le.minHeight = size.y;
             lastElement = (RectTransform)go.transform;
+        }
+
+        /// <summary>
+        /// 位置（真ん中・左側・右側）とずれを指定して画像を置く。
+        /// imageBesideText がオンなら高さ 0 の枠に吊るすので、この後の文字の横に並んで流れる。
+        /// </summary>
+        void CreatePlacedImage(Transform parent, StaffRollEntry entry)
+        {
+            var slot = new GameObject("ImageSlot", typeof(RectTransform));
+            slot.transform.SetParent(parent, false);
+            var le = slot.AddComponent<LayoutElement>();
+            float slotHeight = entry.imageBesideText ? 0f : entry.imageSize.y;
+            le.minHeight = slotHeight;
+            le.preferredHeight = slotHeight;
+
+            var go = new GameObject("Image", typeof(RectTransform));
+            go.transform.SetParent(slot.transform, false);
+            var img = go.AddComponent<Image>();
+            img.sprite = entry.image;
+            img.preserveAspect = true;
+            img.raycastTarget = false;
+
+            // 枠の上端を基準に、左・真ん中・右にそろえる
+            float ax = entry.imageAlign == ImageAlign.Left ? 0f : entry.imageAlign == ImageAlign.Right ? 1f : 0.5f;
+            var rt = (RectTransform)go.transform;
+            rt.anchorMin = rt.anchorMax = new Vector2(ax, 1f);
+            rt.pivot = new Vector2(ax, 1f);
+            rt.sizeDelta = entry.imageSize;
+            rt.anchoredPosition = entry.imageOffset;
+
+            lastElement = entry.imageBesideText ? rt : (RectTransform)slot.transform;
+        }
+
+        /// <summary>文字のまとまりの横に画像を置く（side: -1 で左、1 で右）。上下はまとまりの真ん中に合わせる</summary>
+        void CreateSideImage(RectTransform group, SideImage si, float side)
+        {
+            if (si == null || !si.Has) return;
+            var go = new GameObject(side < 0f ? "SideImageLeft" : "SideImageRight", typeof(RectTransform));
+            go.transform.SetParent(group, false);
+            go.AddComponent<LayoutElement>().ignoreLayout = true;   // 文字の並びには入れない
+            var img = go.AddComponent<Image>();
+            img.sprite = si.image;
+            img.preserveAspect = true;
+            img.raycastTarget = false;
+
+            var rt = (RectTransform)go.transform;
+            rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
+            rt.pivot = new Vector2(0.5f, 0.5f);
+            rt.sizeDelta = si.size;
+            if (si.flipX) rt.localScale = new Vector3(-1f, 1f, 1f);
+            // 中心から distance 離して置く（Offset の X は外側に向かってずらす）
+            float x = side * (si.distance + si.offset.x);
+            rt.anchoredPosition = new Vector2(x, si.offset.y);
         }
 
         void CreateSpace(Transform parent, float height)
