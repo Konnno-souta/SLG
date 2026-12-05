@@ -24,6 +24,15 @@ public sealed class AttackRangeOverlay : MonoBehaviour
     [SerializeField] private Color enemyDirectAttackColor =
         new Color(0.72f, 0.06f, 0.08f, 1f);
 
+    [Header("攻撃対象の強調")]
+    [SerializeField]
+    private Color attackTargetColor =
+    new Color(1f, 0.65f, 0.15f, 1f);
+
+    [SerializeField]
+    private Color attackTargetInnerColor =
+        new Color(1f, 0.9f, 0.55f, 1f);
+
     [Header("線の太さ")]
     [SerializeField, Min(0.01f)] private float lineWidth = 0.07f;
 
@@ -43,6 +52,38 @@ public sealed class AttackRangeOverlay : MonoBehaviour
     private static readonly int ColorId =
         Shader.PropertyToID("_Color");
 
+
+    public void ShowAttackTargets(
+    IEnumerable<Vector2Int> cells)
+    {
+        Clear();
+
+        if (grid == null || cells == null)
+            return;
+
+        int index = 0;
+
+        foreach (Vector2Int cell in cells)
+        {
+            // 明るく太い外枠
+            DrawMarker(
+                ref index,
+                cell,
+                attackTargetColor,
+                0.40f,
+                1.6f
+            );
+
+            // 細い内枠
+            DrawMarker(
+                ref index,
+                cell,
+                attackTargetInnerColor,
+                0.29f,
+                0.8f
+            );
+        }
+    }
     private void Awake()
     {
         colorBlock = new MaterialPropertyBlock();

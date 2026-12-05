@@ -3,6 +3,7 @@ using System;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
+using System.Collections.Generic;
 
 /// <summary>
 /// 戦闘マップのカーソル入力を管理する。
@@ -90,6 +91,122 @@ public sealed class GridClickInput : MonoBehaviour
         }
     }
 
+    // nullの場合は通常のカーソル操作。
+    private HashSet<Vector2Int> attackTargetCells;
+
+    // 攻撃対象を制限する。
+    public void SetAttackTargetCells(
+        IEnumerable<Vector2Int> cells,
+        Vector2Int origin)
+    {
+        attackTargetCells =
+            new HashSet<Vector2Int>(cells);
+
+        if (attackTargetCells.Count == 0)
+        {
+            if (gridDebugView != null)
+            {
+                gridDebugView.SetSelectedCell(
+                    new Vector2Int(-1, -1)
+                );
+            }
+
+            return;
+        }
+
+        // 現在のカーソルが有効なら維持。
+        if (hasCursor &&
+            attackTargetCells.Contains(cursorPosition))
+        {
+            UpdateCursor(cursorPosition);
+            return;
+        }
+
+        // 攻撃側に一番近い敵を最初に選ぶ。
+        Vector2Int nearest = origin;
+        float bestDistance = float.MaxValue;
+
+        foreach (Vector2Int cell in attackTargetCells)
+        {
+            float distance =
+                (cell - origin).sqrMagnitude;
+
+            if (distance < bestDistance)
+            {
+                bestDistance = distance;
+                nearest = cell;
+            }
+        }
+
+        UpdateCursor(nearest);
+    }
+
+    // 通常のカーソル操作に戻す。
+    public void ClearAttackTargetCells(
+        Vector2Int? returnPosition = null)
+    {
+        if (attackTargetCells == null)
+            return;
+
+        attackTargetCells = null;
+
+        if (returnPosition.HasValue)
+        {
+            UpdateCursor(returnPosition.Value);
+        }
+        else if (hasCursor && gridDebugView != null)
+        {
+            gridDebugView.SetSelectedCell(
+                cursorPosition
+            );
+        }
+    }
+
+    private bool IsSelectableCell(Vector2Int position)
+    {
+        return attackTargetCells == null ||
+               attackTargetCells.Contains(position);
+    }
+
+    // 攻撃時は空きマスを飛ばして敵へ移動。
+    private void MoveAttackCursor(Vector2Int direction)
+    {
+        if (!hasCursor || attackTargetCells == null)
+            return;
+
+        Vector2Int bestCell = cursorPosition;
+        float bestScore = float.MaxValue;
+
+        foreach (Vector2Int cell in attackTargetCells)
+        {
+            Vector2Int delta = cell - cursorPosition;
+
+            int forward =
+                delta.x * direction.x +
+                delta.y * direction.y;
+
+            if (forward <= 0)
+                continue;
+
+            int lateral = Mathf.Abs(
+                delta.x * direction.y -
+                delta.y * direction.x
+            );
+
+            float score =
+                delta.sqrMagnitude +
+                lateral * lateral * 2f;
+
+            if (score < bestScore)
+            {
+                bestScore = score;
+                bestCell = cell;
+            }
+        }
+
+        UpdateCursor(bestCell);
+    }
+
     private void Update()
     {
         if (!inputEnabled)
@@ -164,6 +281,10 @@ public sealed class GridClickInput : MonoBehaviour
             return;
 
         if (!TryGetMouseCell(out Vector2Int position))
+            return;
+
+        // 空きマス・無効な対象は決定させない。
+        if (!IsSelectableCell(position))
             return;
 
         UpdateCursor(position);
@@ -350,6 +471,11 @@ public sealed class GridClickInput : MonoBehaviour
 
     private void MoveCursor(Vector2Int direction)
     {
+        if (attackTargetCells != null)
+        {
+            MoveAttackCursor(direction);
+            return;
+        }
         EnsureCursor();
 
         Vector2Int nextPosition =
@@ -392,9 +518,10 @@ public sealed class GridClickInput : MonoBehaviour
     /// </summary>
     private void UpdateCursor(Vector2Int position)
     {
-        if (!grid.IsInside(position))
+        if (!grid.IsInside(position) ||!IsSelectableCell(position))
+        {
             return;
-
+        }
         bool changed =
             !hasCursor ||
             cursorPosition != position;
@@ -447,11 +574,12 @@ public sealed class GridClickInput : MonoBehaviour
 
     private void ConfirmCell()
     {
-        if (!hasCursor)
+        if (!hasCursor ||
+            !IsSelectableCell(cursorPosition))
+        {
             return;
+        }
 
-        // 移動やユニット選択は
-        // これまでどおり既存システムへ通知
         CellSelected?.Invoke(cursorPosition);
     }
 

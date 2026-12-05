@@ -1,358 +1,323 @@
-
+using System;
 using System.Collections;
-using System.Text;
 using TMPro;
 using UnityEngine;
+using UnityEngine.UI;
 
 /// <summary>
-/// ƒJ[ƒ\ƒ‹‚ª‡‚Á‚Ä‚¢‚éƒ†ƒjƒbƒg‚Ì
-/// ƒXƒe[ƒ^ƒX‚ğ‰æ–Ê‚É•\¦‚·‚éB
-///
-/// Character.csv‚ÆClass.csv‚©‚ç
-/// ‰Šú‰»Ï‚İ‚ÌUnitBattleStats‚ğ—˜—p‚·‚éB
-///
-/// CSV‚ğ’¼Ú“Ç‚İ’¼‚µ‚½‚èA
-/// ƒXƒe[ƒ^ƒX‚ğ•ÏX‚µ‚½‚è‚Í‚µ‚È‚¢B
+/// ã‚«ãƒ¼ã‚½ãƒ«ä½ç½®ã®ãƒ¦ãƒ‹ãƒƒãƒˆã®ã‚¹ãƒ†ãƒ¼ã‚¿ã‚¹ã¨ãƒã‚¹ãƒˆã‚¢ãƒƒãƒ—ã‚’è¡¨ç¤ºã™ã‚‹ã€‚
+/// æ”»æ’ƒå¯¾è±¡é¸æŠä¸­ã¯é€šå¸¸ã‚¹ãƒ†ãƒ¼ã‚¿ã‚¹ã‚’éè¡¨ç¤ºã«ã™ã‚‹ã€‚
 /// </summary>
 public sealed class UnitCursorStatusPanel : MonoBehaviour
 {
-    [Header("“ü—ÍQÆ")]
-    [SerializeField]
-    private GridClickInput gridInput;
+    [Serializable]
+    private sealed class PortraitEntry
+    {
+        public string designId;
+        public Sprite sprite;
+    }
 
-    [Header("UIQÆ")]
-    [SerializeField]
-    private GameObject panelRoot;
+    [Serializable]
+    private sealed class ClassIconEntry
+    {
+        public string iconId;
+        public Sprite sprite;
+    }
 
-    [SerializeField]
-    private TMP_Text statusText;
+    [Header("å…¥åŠ›å‚ç…§")]
+    [SerializeField] private GridClickInput gridInput;
 
-    // í“¬Q‰Áƒ†ƒjƒbƒg‚ÌQÆ
+    [Header("UIå‚ç…§")]
+    [SerializeField] private GameObject panelRoot;
+    [SerializeField] private TMP_Text statusText;
+    // æ—¢å­˜ã®åå‰æ¬„ã‚’å†åˆ©ç”¨ã—ã€ãã®ä¸‹ã«ã‚¢ã‚¤ã‚³ãƒ³ã¨ã‚¯ãƒ©ã‚¹åã‚’è¡¨ç¤ºã€‚
+    [SerializeField] private TMP_Text nameClassText;
+    [SerializeField] private TMP_Text classNameText;
+    [SerializeField] private Image classIconImage;
+    [SerializeField] private Image portraitImage;
+
+    [Header("æ”»æ’ƒäºˆæ¸¬ã¨ã®é€£æº")]
+    [SerializeField] private AttackTargetPreviewPanel attackPreviewPanel;
+
+    [Header("ç«‹ã¡çµµ")]
+    [SerializeField] private Sprite fallbackPortrait;
+    [SerializeField] private PortraitEntry[] portraits;
+
+    [Header("ã‚¯ãƒ©ã‚¹ã‚¢ã‚¤ã‚³ãƒ³ï¼ˆClass.csvã®CL_ICï¼‰")]
+    [SerializeField] private ClassIconEntry[] classIcons;
+
     private UnitView[] cachedUnits;
-
-    // Œ»İ•\¦‚µ‚Ä‚¢‚éƒ†ƒjƒbƒg
     private UnitView displayedUnit;
-
-    // HP‚âƒNƒ‰ƒX‚ª•Ï‚í‚Á‚½‚©Šm”F‚·‚é‚½‚ß‚Ì’l
     private int lastHP;
     private bool lastStatsReady;
     private BattleClassMode lastClassMode;
 
     private void Awake()
     {
-        if (gridInput == null ||
-            panelRoot == null ||
-            statusText == null)
+        if (gridInput == null || panelRoot == null || statusText == null)
         {
-            Debug.LogError(
-                "UnitCursorStatusPanel‚ÌQÆ‚ª" +
-                "•s‘«‚µ‚Ä‚¢‚Ü‚·B",
-                this
-            );
-
+            Debug.LogError("UnitCursorStatusPanelã®å‚ç…§ãŒä¸è¶³ã—ã¦ã„ã¾ã™ã€‚", this);
             enabled = false;
             return;
         }
 
-        // ‰Šúó‘Ô‚Í”ñ•\¦
         panelRoot.SetActive(false);
     }
 
     private IEnumerator Start()
     {
-        if (!enabled)
-            yield break;
+        if (!enabled) yield break;
 
-        // ƒJ[ƒ\ƒ‹ˆÚ“®’Ê’m‚ğó‚¯æ‚é
         gridInput.CursorChanged += OnCursorChanged;
 
-        // BattleStageLoader‚É‚æ‚é©“®¶¬‚ğ‘Ò‚Â
+        // CSVã‹ã‚‰ãƒ¦ãƒ‹ãƒƒãƒˆãŒç”Ÿæˆã•ã‚Œã‚‹ã®ã‚’å¾…ã¤ã€‚
         yield return null;
-
         RefreshUnits();
     }
 
     private void OnDestroy()
     {
         if (gridInput != null)
-        {
             gridInput.CursorChanged -= OnCursorChanged;
-        }
     }
 
     private void Update()
     {
-        if (gridInput == null)
-            return;
-
-        // ˆÚ“®Œã‚ÌˆÊ’u‚âHP‚Ì•Ï‰»‚ğ”½‰f‚·‚éB
-        // –ˆƒtƒŒ[ƒ€•¶š—ñ‚ğì‚é‚Ì‚Å‚Í‚È‚­A
-        // ‘ÎÛ‚Ü‚½‚Í•\¦“à—e‚ª•Ï‚í‚Á‚½‚Æ‚«‚¾‚¯XVB
         UpdatePanel();
     }
 
-    // =====================================
-    // ƒ†ƒjƒbƒgQÆ
-    // =====================================
-
-    /// <summary>
-    /// ƒV[ƒ““à‚ÌUnitView‚ğ‚Ü‚Æ‚ß‚Äæ“¾‚·‚éB
-    ///
-    /// ƒXƒe[ƒWŠJn‚ÉŒÄ‚Ño‚·B
-    /// «—ˆA‘‰‡‚ğ¶¬‚µ‚½ê‡‚É‚àÄÀs‚Å‚«‚éB
-    /// </summary>
     public void RefreshUnits()
     {
 #if UNITY_2022_2_OR_NEWER
-        cachedUnits = FindObjectsByType<UnitView>(
-            FindObjectsSortMode.None
-        );
+        cachedUnits = FindObjectsByType<UnitView>(FindObjectsSortMode.None);
 #else
         cachedUnits = FindObjectsOfType<UnitView>();
 #endif
 
-        // Äæ“¾Œã‚Í•\¦“à—e‚ğXV
         displayedUnit = null;
-
         UpdatePanel();
     }
 
-    /// <summary>
-    /// w’èÀ•W‚É‚¢‚éƒ†ƒjƒbƒg‚ğ’T‚·B
-    /// </summary>
+    private void OnCursorChanged(Vector2Int position)
+    {
+        UpdatePanel();
+    }
+
     private UnitView FindUnitAt(Vector2Int position)
     {
-        if (cachedUnits == null)
-            return null;
+        if (cachedUnits == null) return null;
 
         foreach (UnitView unit in cachedUnits)
         {
-            if (unit == null ||
-                !unit.gameObject.activeInHierarchy ||
+            if (unit == null || !unit.gameObject.activeInHierarchy ||
                 unit.State == null)
-            {
                 continue;
-            }
+
+            if (unit.State.CombatStats != null &&
+                unit.State.CombatStats.CurrentHP <= 0)
+                continue;
 
             if (unit.State.Position == position)
-            {
                 return unit;
-            }
         }
 
         return null;
     }
 
-    // =====================================
-    // ƒJ[ƒ\ƒ‹ˆÚ“®’Ê’m
-    // =====================================
-
-    private void OnCursorChanged(
-        Vector2Int position)
+    // é€šå¸¸ã‚¹ãƒ†ãƒ¼ã‚¿ã‚¹ã¨æ”»æ’ƒäºˆæ¸¬ã§åŒã˜ç«‹ã¡çµµä¸€è¦§ã‚’ä½¿ã†ã€‚
+    public Sprite GetPortrait(UnitView unit)
     {
-        UpdatePanel();
-    }
+        if (unit == null) return null;
 
-    // =====================================
-    // ƒXƒe[ƒ^ƒX•\¦
-    // =====================================
+        if (unit.MasterData != null && portraits != null)
+        {
+            string id = unit.MasterData.DesignNormal;
+
+            if (!string.IsNullOrWhiteSpace(id))
+            {
+                foreach (PortraitEntry entry in portraits)
+                {
+                    if (entry == null || entry.sprite == null ||
+                        string.IsNullOrWhiteSpace(entry.designId))
+                        continue;
+
+                    if (string.Equals(entry.designId.Trim(), id.Trim(),
+                        StringComparison.OrdinalIgnoreCase))
+                        return entry.sprite;
+                }
+            }
+        }
+
+        return fallbackPortrait;
+    }
 
     private void UpdatePanel()
     {
-        if (gridInput == null ||
-            !gridInput.HasCursor)
+        if (panelRoot == null || statusText == null)
+            return;
+
+        // æ”»æ’ƒäºˆæ¸¬ã‚’è¡¨ç¤ºã—ã¦ã„ã‚‹é–“ã¯é€šå¸¸UIã‚’å‡ºã•ãªã„ã€‚
+        if ((attackPreviewPanel != null && attackPreviewPanel.IsOpen) ||
+            gridInput == null || !gridInput.HasCursor)
         {
             HidePanel();
             return;
         }
 
-        UnitView unit =
-            FindUnitAt(gridInput.CursorPosition);
+        UnitView unit = FindUnitAt(gridInput.CursorPosition);
 
-        // ƒLƒƒƒ‰ƒNƒ^[‚ª‚¢‚È‚¢ƒ}ƒX
         if (unit == null)
         {
             HidePanel();
             return;
         }
 
-        UnitBattleStats stats =
-            unit.State.CombatStats;
-
+        UnitBattleStats stats = unit.State.CombatStats;
         bool statsReady = stats != null;
+        int hp = statsReady ? stats.CurrentHP : -1;
+        BattleClassMode mode = statsReady ? stats.ClassMode : BattleClassMode.Light;
 
-        // Œ»İHP
-        int hp = statsReady
-            ? stats.CurrentHP
-            : -1;
-
-        // Œ»İ‚ÌƒNƒ‰ƒX
-        BattleClassMode mode = statsReady
-            ? stats.ClassMode
-            : BattleClassMode.Light;
-
-        // “¯‚¶ƒ†ƒjƒbƒgEHPEƒNƒ‰ƒX‚È‚çA
-        // –ˆƒtƒŒ[ƒ€•¶š—ñ‚ğì‚è’¼‚³‚È‚¢B
-        if (panelRoot.activeSelf &&
-            displayedUnit == unit &&
-            lastHP == hp &&
-            lastStatsReady == statsReady &&
+        if (panelRoot.activeSelf && displayedUnit == unit &&
+            lastHP == hp && lastStatsReady == statsReady &&
             (!statsReady || lastClassMode == mode))
-        {
             return;
-        }
 
         displayedUnit = unit;
         lastHP = hp;
         lastStatsReady = statsReady;
         lastClassMode = mode;
 
+        if (portraitImage != null)
+        {
+            portraitImage.sprite = GetPortrait(unit);
+            portraitImage.preserveAspect = true;
+            portraitImage.raycastTarget = false;
+            portraitImage.enabled = portraitImage.sprite != null;
+        }
+
         if (statsReady)
-        {
             ShowFullStatus(unit, stats);
-        }
         else
-        {
             ShowLoadingStatus(unit);
-        }
 
         panelRoot.SetActive(true);
     }
 
-    /// <summary>
-    /// í“¬”\—Í‚ğ‚·‚×‚Ä•\¦‚·‚éB
-    /// </summary>
-    private void ShowFullStatus(
-        UnitView unit,
-        UnitBattleStats stats)
+    private void ShowFullStatus(UnitView unit, UnitBattleStats stats)
     {
-        string teamName =
-            unit.State.Team == UnitTeam.Ally
-                ? "–¡•û"
-                : "“G";
+        bool ally = unit.State.Team == UnitTeam.Ally;
+        string team = ally ? "<color=#285A97>å‘³æ–¹</color>"
+                           : "<color=#9A3535>æ•µ</color>";
+        string time = stats.ClassMode == BattleClassMode.Light ? "æœ" : "å¤œ";
 
-        string classModeName =
-            stats.ClassMode == BattleClassMode.Light
-                ? "’©"
-                : "–é";
+        string identity =
+            $"<b>{stats.CharacterName}</b>\n" +
+            $"<size=75%>{stats.CurrentClassName}</size>";
 
-        // d—lãACSV‚Ì”z’uÀ•W‚Í1n‚Ü‚èB
-        // Unity“à•”À•W‚©‚ç•\¦—p‚É•ÏŠ·‚·‚éB
-        Vector2Int cell = unit.State.Position;
+        // æ–°UIï¼šåå‰ã¯ä¸Šã®è¡Œã€ã‚¯ãƒ©ã‚¹ã¯ã‚¢ã‚¤ã‚³ãƒ³ã¨æ¨ªä¸¦ã³ã«ã™ã‚‹ã€‚
+        bool separated = nameClassText != null && classNameText != null;
+        string prefix = nameClassText == null ? identity + "\n\n" : "";
 
-        int csvX = cell.x + 1;
-        int csvY = cell.y + 1;
-
-        StringBuilder builder =
-            new StringBuilder(300);
-
-        builder.AppendLine(
-            $"y{stats.CharacterName}z"
-        );
-
-        builder.AppendLine(
-            $"{teamName} / {stats.CharacterId}"
-        );
-
-        builder.AppendLine();
-
-        builder.AppendLine(
-            $"ƒNƒ‰ƒX: {stats.CurrentClassName}"
-        );
-
-        builder.AppendLine(
-            $"ƒNƒ‰ƒXID: {stats.CurrentClassId}"
-        );
-
-        builder.AppendLine(
-            $"‹æ•ª: {classModeName}"
-        );
-
-        builder.AppendLine();
-
-        builder.AppendLine(
-            $"HP: {stats.CurrentHP} / {stats.MaxHP}"
-        );
-
-        builder.AppendLine(
-            $"•¨—UŒ‚: {stats.Attack:0.##}"
-        );
-
-        builder.AppendLine(
-            $"–‚–@UŒ‚: {stats.Magic:0.##}"
-        );
-
-        builder.AppendLine(
-            $"•¨—–hŒä: {stats.AttackDefense:0.##}"
-        );
-
-        builder.AppendLine(
-            $"–‚–@–hŒä: {stats.MagicDefense:0.##}"
-        );
-
-        builder.AppendLine(
-            $"‘f‘‚³: {stats.Speed:0.##}"
-        );
-
-        builder.AppendLine(
-            $"–½’†: {stats.Hit:0.##}"
-        );
-
-        builder.AppendLine(
-            $"‰ñ”ğ: {stats.Evasion:0.##}"
-        );
-
-        builder.AppendLine();
-
-        builder.AppendLine(
-            $"UŒ‚Ë’ö: " +
-            $"{stats.MinAttackRange} ` " +
-            $"{stats.MaxAttackRange}"
-        );
-
-        string rangeType =
-            string.IsNullOrWhiteSpace(stats.RangeType)
-                ? "–¢İ’è"
-                : stats.RangeType;
-
-        builder.AppendLine(
-            $"RangeType: {rangeType}"
-        );
-
-        builder.AppendLine(
-            $"”z’uÀ•W: ({csvX}, {csvY})"
-        );
+        if (separated)
+        {
+            nameClassText.text = $"<b>{stats.CharacterName}</b>";
+            classNameText.text = stats.CurrentClassName;
+            SetClassIcon(stats.CurrentClass != null ? stats.CurrentClass.IconId : null);
+        }
+        else
+        {
+            // æ–°ã—ã„å‚ç…§ãŒæœªæ¥ç¶šãªã‚‰æ—§è¡¨ç¤ºã«æˆ»ã™ã€‚
+            if (nameClassText != null) nameClassText.text = identity;
+            if (classNameText != null) classNameText.text = "";
+            SetClassIcon(null);
+        }
 
         statusText.text =
-            builder.ToString();
+            prefix +
+            $"{team} / {time}\n\n" +
+            $"<b>HP {stats.CurrentHP} / {stats.MaxHP}</b>\n" +
+            $"ç‰©æ”» {stats.Attack:0.##}ã€€é­”æ”» {stats.Magic:0.##}\n" +
+            $"ç‰©é˜² {stats.AttackDefense:0.##}ã€€é­”é˜² {stats.MagicDefense:0.##}\n" +
+            $"ç´ æ—©ã• {stats.Speed:0.##}ã€€å‘½ä¸­ {stats.Hit:0.##}\n" +
+            $"å›é¿ {stats.Evasion:0.##}\n" +
+            $"å°„ç¨‹ {stats.MinAttackRange}ï½{stats.MaxAttackRange}";
     }
 
-    /// <summary>
-    /// ƒXƒe[ƒ^ƒX‚ª‚Ü‚¾‰Šú‰»‚³‚ê‚Ä‚¢‚È‚¢‚Æ‚«B
-    /// </summary>
     private void ShowLoadingStatus(UnitView unit)
     {
-        string characterName =
-            unit.MasterData != null
-                ? unit.MasterData.Name
-                : unit.name;
+        string characterName = unit.MasterData != null
+            ? unit.MasterData.Name : unit.name;
 
-        statusText.text =
-            $"y{characterName}z\n" +
-            "ƒXƒe[ƒ^ƒX‰Šú‰»‘Ò‚¿";
+        SetClassIcon(null);
+
+        if (nameClassText != null)
+        {
+            if (classNameText != null)
+            {
+                nameClassText.text = $"<b>{characterName}</b>";
+                classNameText.text = "ã‚¯ãƒ©ã‚¹æº–å‚™ä¸­";
+            }
+            else
+            {
+                nameClassText.text =
+                    $"<b>{characterName}</b>\n<size=75%>ã‚¯ãƒ©ã‚¹æº–å‚™ä¸­</size>";
+            }
+            statusText.text = "ã‚¹ãƒ†ãƒ¼ã‚¿ã‚¹åˆæœŸåŒ–å¾…ã¡";
+        }
+        else
+        {
+            if (classNameText != null) classNameText.text = "";
+            statusText.text = $"ã€{characterName}ã€‘\nã‚¹ãƒ†ãƒ¼ã‚¿ã‚¹åˆæœŸåŒ–å¾…ã¡";
+        }
     }
 
-    /// <summary>
-    /// ‘ÎÛ‚ª‚¢‚È‚¢ê‡‚Í”ñ•\¦B
-    /// </summary>
+    /// <summary>Class.csvã®CL_ICã«ç™»éŒ²ã—ãŸSpriteã‚’å–å¾—ã™ã‚‹ã€‚</summary>
+    private Sprite ResolveClassIcon(string iconId)
+    {
+        if (string.IsNullOrWhiteSpace(iconId) || classIcons == null)
+            return null;
+
+        string key = NormalizeIconId(iconId);
+        foreach (ClassIconEntry entry in classIcons)
+        {
+            if (entry == null || entry.sprite == null ||
+                string.IsNullOrWhiteSpace(entry.iconId))
+                continue;
+
+            if (string.Equals(NormalizeIconId(entry.iconId), key,
+                StringComparison.OrdinalIgnoreCase))
+                return entry.sprite;
+        }
+        return null;
+    }
+
+    private static string NormalizeIconId(string id)
+    {
+        string value = id.Trim();
+        return int.TryParse(value, out int number)
+            ? number.ToString() : value;
+    }
+
+    private void SetClassIcon(string iconId)
+    {
+        if (classIconImage == null) return;
+
+        Sprite sprite = ResolveClassIcon(iconId);
+        classIconImage.sprite = sprite;
+        if (sprite != null && !classIconImage.gameObject.activeSelf)
+            classIconImage.gameObject.SetActive(true);
+        classIconImage.preserveAspect = true;
+        classIconImage.raycastTarget = false;
+
+        // ç™»éŒ²ãŒãªã„å ´åˆã¯ç©ºã®å››è§’ã‚„èª¤ã£ãŸã‚¢ã‚¤ã‚³ãƒ³ã‚’å‡ºã•ãªã„ã€‚
+        classIconImage.enabled = sprite != null;
+    }
+
     private void HidePanel()
     {
         displayedUnit = null;
 
-        if (panelRoot != null &&
-            panelRoot.activeSelf)
-        {
+        if (panelRoot != null && panelRoot.activeSelf)
             panelRoot.SetActive(false);
-        }
     }
 }
