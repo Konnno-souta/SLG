@@ -37,11 +37,13 @@ public class UIPopupWindow : MonoBehaviour
     GameObject previousSelected;
     Coroutine running;
     bool opening;
+    Vector3 baseScale = Vector3.one;   // シーンに置いたときの Scale（この大きさに向かって開く）
 
     void Awake()
     {
         group = GetComponent<CanvasGroup>();
         if (content == null) content = (RectTransform)transform;
+        baseScale = content.localScale;
 
         // 最初は閉じた状態（Open() で有効化されたときは閉じない）
         if (!opening) gameObject.SetActive(false);
@@ -101,11 +103,11 @@ public class UIPopupWindow : MonoBehaviour
             t += Time.unscaledDeltaTime / Mathf.Max(0.01f, duration);
             float e = 1f - Mathf.Pow(1f - Mathf.Clamp01(t), 3f);
             group.alpha = Mathf.Lerp(fromA, toA, e);
-            content.localScale = Vector3.one * Mathf.Lerp(fromS, toS, e);
+            content.localScale = baseScale * Mathf.Lerp(fromS, toS, e);
             yield return null;
         }
         group.alpha = toA;
-        content.localScale = Vector3.one * toS;
+        content.localScale = baseScale * toS;
 
         if (open)
         {
