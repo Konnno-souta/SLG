@@ -1,8 +1,7 @@
-using System;
 using UnityEngine;
 
 /// <summary>
-/// 攻撃結果の確認用データ。
+/// 攻撃予測・実際の攻撃結果。
 /// </summary>
 public struct BattleAttackPreview
 {
@@ -36,15 +35,52 @@ public struct BattleAttackPreview
         private set;
     }
 
+    // 命中率
+    public int HitRate
+    {
+        get;
+        private set;
+    }
+
+    // クリティカル率
+    public int CriticalRate
+    {
+        get;
+        private set;
+    }
+
+    // 命中したか
+    public bool IsHit
+    {
+        get;
+        private set;
+    }
+
+    // クリティカルが発生したか
+    public bool IsCritical
+    {
+        get;
+        private set;
+    }
+
+    public string OutcomeText =>
+        !IsHit
+            ? "MISS"
+            : IsCritical
+                ? "CRITICAL"
+                : "HIT";
+
     public BattleAttackPreview(
         BattleDamageType damageType,
         int calculatedDamage,
         int appliedDamage,
         int remainingHP,
-        UnitView actualDefender = null)
+        UnitView actualDefender = null,
+        int hitRate = 100,
+        int criticalRate = 0,
+        bool isHit = true,
+        bool isCritical = false)
     {
-        ActualDefender = actualDefender;
-
         DamageType = damageType;
 
         CalculatedDamage = calculatedDamage;
@@ -52,23 +88,92 @@ public struct BattleAttackPreview
         AppliedDamage = appliedDamage;
 
         RemainingHP = remainingHP;
+
+        ActualDefender = actualDefender;
+
+        HitRate = hitRate;
+
+        CriticalRate = criticalRate;
+
+        IsHit = isHit;
+
+        IsCritical = isCritical;
     }
 }
 
-/// <summary>
-/// 攻撃計算・攻撃実行。
-///
-/// 物理：Attack - AttackDefense
-/// 魔法：Magic - MagicDefense
-///
-/// ・小数点以下切り捨て
-/// ・負のダメージは暫定的に0
-/// ・HP0までダメージを適用可能
-/// ・命中、クリティカルは今後実装
-/// </summary>
+// ========================================
+// 戦闘計算
+// ========================================
+
 public static class BattleAttackExecutor
 {
+    // 暫定仕様。
+    // クリティカルの倍率を変更する場合はここを変更。
+    public const float CriticalDamageMultiplier = 3f;
+
     private static int resolvingDepth;
+
+    // ========================================
+    // 最終命中率
+    // ========================================
+
+    public static int CalculateHitRate(
+        UnitBattleStats attacker,
+        UnitBattleStats defender)
+    {
+        return ToPercent(
+            attacker.Hit - defender.Evasion
+        );
+    }
+
+    // ========================================
+    // 最終クリティカル率
+    // ========================================
+
+    public static int CalculateCriticalRate(
+        UnitBattleStats attacker)
+    {
+        return ToPercent(attacker.Critical);
+    }
+
+    // ========================================
+    // 確率を0～100に制限
+    // ========================================
+
+    private static int ToPercent(float value)
+    {
+        if (float.IsNaN(value))
+        {
+            return 0;
+        }
+
+        return Mathf.FloorToInt(
+            Mathf.Clamp(value, 0f, 100f)
+        );
+    }
+
+    // ========================================
+    // 確率による抽選
+    // ========================================
+
+    private static bool Roll(int rate)
+    {
+        // 0%は絶対に発生しない。
+        if (rate <= 0)
+        {
+            return false;
+        }
+
+        // 100%は必ず発生する。
+        if (rate >= 100)
+        {
+            return true;
+        }
+
+        int randomValue = Random.Range(0, 100);
+
+        return randomValue < rate;
+    }
 
     // ========================================
     // 通常攻撃の予測
@@ -148,7 +253,7 @@ public static class BattleAttackExecutor
     {
         context = null;
 
-        preview = default(BattleAttackPreview);
+        preview = default;
 
         if (!IsValidPair(attacker, defender))
         {
@@ -168,10 +273,13 @@ public static class BattleAttackExecutor
                 ? SkillManager.Instance
                 : null;
 
-        // 攻撃前のスキル通知
+        // ====================================
+        // 攻撃前のスキル処理
+        // ====================================
+
         manager?.NotifyAttackPreparing(context);
 
-        // 庇う等による対象変更を反映
+        // かばう等による対象変更を反映。
         defender = context.Defender;
 
         if (!IsValidPair(attacker, defender) ||
@@ -197,21 +305,26 @@ public static class BattleAttackExecutor
         UnitBattleStats defenseStats =
             defender.State.CombatStats;
 
-        // 物理・魔法の暫定判定
+        // ====================================
+        // 物理・魔法の判定
+        // ====================================
+
         if (!TryGetDamageType(
             attackStats.RangeType,
             out BattleDamageType damageType))
         {
             Debug.LogWarning(
-                $"{attacker.name}: " +
-                $"未対応のRangeType={attackStats.RangeType}",
+                $"未対応のRangeType: {attackStats.RangeType}",
                 attacker
             );
 
             return false;
         }
 
-        // 正式計算式
+        // ====================================
+        // 基本ダメージ計算
+        // ====================================
+
         float rawDamage =
             BattleDamageCalculator.CalculateDamage(
                 attackStats,
@@ -222,30 +335,102 @@ public static class BattleAttackExecutor
         if (float.IsNaN(rawDamage) ||
             float.IsInfinity(rawDamage))
         {
-            Debug.LogError(
-                "ダメージ計算が不正な値になりました。",
-                attacker
-            );
-
             return false;
         }
 
-        // 小数点以下切り捨て。
-        // 負のダメージは暫定的に0。
-        int calculatedDamage = Mathf.Max(
+        int normalDamage = Mathf.Max(
             0,
             Mathf.FloorToInt(rawDamage)
         );
 
+        // ====================================
+        // 命中率・クリティカル率
+        // ====================================
+
+        int hitRate =
+            CalculateHitRate(
+                attackStats,
+                defenseStats
+            );
+
+        int criticalRate =
+            CalculateCriticalRate(
+                attackStats
+            );
+
         context.DamageType = damageType;
+
+        // ====================================
+        // 命中判定
+        // ====================================
+
+        // 攻撃予測時は乱数を使用しない。
+        // 命中率が0%の場合だけ外れる予測にする。
+        bool hit =
+            isPreview
+                ? hitRate > 0
+                : Roll(hitRate);
+
+        // ====================================
+        // クリティカル判定
+        // ====================================
+
+        // 命中した場合のみクリティカル判定。
+        // 予測時はクリティカル率100%のみ反映。
+        bool critical =
+            hit &&
+            (isPreview
+                ? criticalRate >= 100
+                : Roll(criticalRate));
+
+        // ====================================
+        // 回避された場合
+        // ====================================
+
+        if (!hit)
+        {
+            context.RequestedDamage = 0;
+
+            preview = new BattleAttackPreview(
+                damageType,
+                0,
+                0,
+                defenseStats.CurrentHP,
+                defender,
+                hitRate,
+                criticalRate,
+                false,
+                false
+            );
+
+            // MISSも正常に成立した攻撃。
+            return true;
+        }
+
+        // ====================================
+        // クリティカルダメージ
+        // ====================================
+
+        int calculatedDamage =
+            critical
+                ? (int)System.Math.Min(
+                    int.MaxValue,
+                    (double)normalDamage *
+                    CriticalDamageMultiplier
+                )
+                : normalDamage;
 
         context.RequestedDamage =
             calculatedDamage;
 
-        // ダメージ適用前の通知
+        // ====================================
+        // ダメージ適用前のスキル通知
+        // ====================================
+
+        // ダメージ軽減・即死耐えなどに対応。
+        // MISSの場合は呼ばない。
         manager?.NotifyDamagePreparing(context);
 
-        // この段階ではダメージ量のみ変更可能
         if (context.Defender != defender ||
             context.RequestedDamage < 0)
         {
@@ -263,7 +448,11 @@ public static class BattleAttackExecutor
             calculatedDamage,
             appliedDamage,
             defenseStats.CurrentHP - appliedDamage,
-            defender
+            defender,
+            hitRate,
+            criticalRate,
+            true,
+            critical
         );
 
         return true;
@@ -299,9 +488,9 @@ public static class BattleAttackExecutor
         bool useSkillHooks = true,
         bool isFollowUp = false)
     {
-        preview = default(BattleAttackPreview);
+        preview = default;
 
-        // 追加攻撃から更に追加攻撃することを禁止
+        // 無限追加攻撃を防止。
         if (resolvingDepth >= 2 ||
             (resolvingDepth > 0 && !isFollowUp))
         {
@@ -321,25 +510,30 @@ public static class BattleAttackExecutor
             return false;
         }
 
-        UnitView actual =
-            context.Defender;
+        UnitView actual = context.Defender;
 
         UnitBattleStats stats =
             actual.State.CombatStats;
 
-        // 実際のダメージ適用
-        if (!stats.TryTakeDamage(
-            preview.AppliedDamage,
-            out int applied))
+        int applied = 0;
+
+        // ====================================
+        // 実際のHP減少
+        // ====================================
+
+        // 命中した場合のみHPを減らす。
+        if (preview.IsHit &&
+            !stats.TryTakeDamage(
+                preview.AppliedDamage,
+                out applied))
         {
             return false;
         }
 
-        // 既存の予測結果との一致確認
         if (applied != preview.AppliedDamage)
         {
             Debug.LogError(
-                "攻撃予測と実際のHP減少量が一致しません。",
+                "計算結果と実際のHP減少量が一致しません。",
                 actual
             );
 
@@ -351,20 +545,29 @@ public static class BattleAttackExecutor
             preview.CalculatedDamage,
             applied,
             stats.CurrentHP,
-            actual
+            actual,
+            preview.HitRate,
+            preview.CriticalRate,
+            preview.IsHit,
+            preview.IsCritical
         );
 
-        // 攻撃終了後のスキル通知
+        // ====================================
+        // 攻撃完了後のスキル通知
+        // ====================================
+
+        // パワーチャージ等はMISSでも消費する。
         if (useSkillHooks)
         {
             resolvingDepth++;
 
             try
             {
-                SkillManager.Instance?.NotifyAttackResolved(
-                    context,
-                    preview
-                );
+                SkillManager.Instance?
+                    .NotifyAttackResolved(
+                        context,
+                        preview
+                    );
             }
             finally
             {
@@ -372,11 +575,13 @@ public static class BattleAttackExecutor
             }
         }
 
+        // MISSでも攻撃処理自体は成功。
+        // 行動権は消費される。
         return true;
     }
 
     // ========================================
-    // 物理・魔法の暫定分類
+    // 物理・魔法攻撃の分類
     // ========================================
 
     private static bool TryGetDamageType(

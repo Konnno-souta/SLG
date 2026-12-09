@@ -50,16 +50,14 @@ public sealed class EnemyAiMovementController : MonoBehaviour
     // 敵の行動
     // ========================================
 
-    public IEnumerator ExecuteAction(
-        UnitView enemy)
+    public IEnumerator ExecuteAction(UnitView enemy)
     {
         if (grid == null)
         {
             Debug.LogError(
                 "EnemyAiMovementController: " +
                 "BattleGridが設定されていません。",
-                this
-            );
+                this);
 
             yield break;
         }
@@ -70,8 +68,7 @@ public sealed class EnemyAiMovementController : MonoBehaviour
             yield break;
         }
 
-        UnitState enemyState =
-            enemy.State;
+        UnitState enemyState = enemy.State;
 
         UnitBattleStats enemyStats =
             enemyState.CombatStats;
@@ -106,9 +103,7 @@ public sealed class EnemyAiMovementController : MonoBehaviour
                 continue;
             }
 
-            occupied.Add(
-                unit.State.Position
-            );
+            occupied.Add(unit.State.Position);
 
             if (unit.State.Team == UnitTeam.Ally)
             {
@@ -120,8 +115,7 @@ public sealed class EnemyAiMovementController : MonoBehaviour
         {
             Log(
                 $"{enemy.name}: " +
-                "有効な味方ユニットがいません。"
-            );
+                "有効な味方ユニットがいません。");
 
             yield break;
         }
@@ -130,12 +124,9 @@ public sealed class EnemyAiMovementController : MonoBehaviour
         allies.Sort(
             (a, b) => string.CompareOrdinal(
                 GetUnitId(a),
-                GetUnitId(b)
-            )
-        );
+                GetUnitId(b)));
 
-        Vector2Int start =
-            enemyState.Position;
+        Vector2Int start = enemyState.Position;
 
         Func<Vector2Int, bool> isBlocked =
             position =>
@@ -149,8 +140,7 @@ public sealed class EnemyAiMovementController : MonoBehaviour
                 grid,
                 start,
                 enemyState.MoveRange,
-                isBlocked
-            );
+                isBlocked);
 
         // 移動せず攻撃する場合にも対応。
         reachable.Add(start);
@@ -158,9 +148,7 @@ public sealed class EnemyAiMovementController : MonoBehaviour
         List<Vector2Int> moveCandidates =
             new List<Vector2Int>(reachable);
 
-        moveCandidates.Sort(
-            ComparePositions
-        );
+        moveCandidates.Sort(ComparePositions);
 
         // 物理・魔法の対象優先判定。
         bool physicalType =
@@ -175,8 +163,7 @@ public sealed class EnemyAiMovementController : MonoBehaviour
                 $"{enemy.name}: " +
                 "物理攻撃力と魔法攻撃力が同じです。" +
                 "対象優先順位は仮処理です。",
-                enemy
-            );
+                enemy);
         }
 
         // ====================================
@@ -192,18 +179,15 @@ public sealed class EnemyAiMovementController : MonoBehaviour
                 moveCandidates,
                 isBlocked,
                 physicalType,
-                magicType
-            );
+                magicType);
 
         if (attackPlan != null)
         {
             yield return MoveEnemy(
                 enemy,
-                attackPlan
-            );
+                attackPlan);
 
-            UnitView target =
-                attackPlan.Target;
+            UnitView target = attackPlan.Target;
 
             // 移動後の生存確認。
             if (!BattleUnitLife.IsAlive(enemy) ||
@@ -211,8 +195,7 @@ public sealed class EnemyAiMovementController : MonoBehaviour
             {
                 Log(
                     "【敵攻撃中止】" +
-                    "攻撃側または対象が戦闘不能です。"
-                );
+                    "攻撃側または対象が戦闘不能です。");
 
                 yield break;
             }
@@ -224,8 +207,7 @@ public sealed class EnemyAiMovementController : MonoBehaviour
                 AttackRangeCalculator.Calculate(
                     grid,
                     enemy.State.Position,
-                    currentStats
-                );
+                    currentStats);
 
             Vector2Int targetPosition =
                 target.State.Position;
@@ -239,8 +221,7 @@ public sealed class EnemyAiMovementController : MonoBehaviour
                     $"【敵攻撃中止】{enemy.name}" +
                     $" → {target.name}" +
                     "\n移動後の位置から" +
-                    "攻撃射程に入っていません。"
-                );
+                    "攻撃射程に入っていません。");
 
                 yield break;
             }
@@ -253,8 +234,7 @@ public sealed class EnemyAiMovementController : MonoBehaviour
             {
                 Log(
                     $"【敵攻撃中止】{enemy.name}: " +
-                    "攻撃を実行できません。"
-                );
+                    "攻撃を実行できません。");
 
                 yield break;
             }
@@ -267,8 +247,7 @@ public sealed class EnemyAiMovementController : MonoBehaviour
             {
                 yield return combatCamera.EnterCombat(
                     enemy,
-                    target
-                );
+                    target);
             }
 
             // =================================
@@ -281,15 +260,12 @@ public sealed class EnemyAiMovementController : MonoBehaviour
             {
                 hitDelay = effectPlayer.PlayAttack(
                     enemy,
-                    target
-                );
+                    target);
             }
 
             if (hitDelay > 0f)
             {
-                yield return new WaitForSeconds(
-                    hitDelay
-                );
+                yield return new WaitForSeconds(hitDelay);
             }
 
             // 攻撃演出中に戦闘不能になった場合。
@@ -298,9 +274,7 @@ public sealed class EnemyAiMovementController : MonoBehaviour
             {
                 if (combatCamera != null)
                 {
-                    yield return combatCamera.ExitCombat(
-                        false
-                    );
+                    yield return combatCamera.ExitCombat(false);
                 }
 
                 yield break;
@@ -308,6 +282,7 @@ public sealed class EnemyAiMovementController : MonoBehaviour
 
             // =================================
             // 攻撃実行
+            // 命中・回避・クリティカル判定
             // =================================
 
             if (!BattleAttackExecutor.TryExecute(
@@ -320,14 +295,11 @@ public sealed class EnemyAiMovementController : MonoBehaviour
                     $" → {target.name}" +
                     "\nダメージ計算または" +
                     "HP減少処理に失敗しました。",
-                    this
-                );
+                    this);
 
                 if (combatCamera != null)
                 {
-                    yield return combatCamera.ExitCombat(
-                        false
-                    );
+                    yield return combatCamera.ExitCombat(false);
                 }
 
                 yield break;
@@ -339,20 +311,18 @@ public sealed class EnemyAiMovementController : MonoBehaviour
 
             // 「仲間を庇う」などによって、
             // 実際の被弾先が変わった場合に対応。
-            target =
-                result.ActualDefender ?? target;
+            target = result.ActualDefender ?? target;
 
             // =================================
-            // 被弾エフェクト
+            // 命中・回避・クリティカル演出
             // =================================
 
-            if (effectPlayer != null)
-            {
-                effectPlayer.PlayHit(
-                    enemy,
-                    target
-                );
-            }
+            BattleAttackFeedback.Play(
+                effectPlayer,
+                combatCamera,
+                enemy,
+                target,
+                result);
 
             // =================================
             // 戦闘不能表示
@@ -362,8 +332,7 @@ public sealed class EnemyAiMovementController : MonoBehaviour
                 target.State.CombatStats.IsDead;
 
             BattleUnitDefeatVisual defeatVisual =
-                target.GetComponent<
-                    BattleUnitDefeatVisual>();
+                target.GetComponent<BattleUnitDefeatVisual>();
 
             if (defeatVisual != null)
             {
@@ -374,8 +343,7 @@ public sealed class EnemyAiMovementController : MonoBehaviour
                 Debug.LogWarning(
                     $"{target.name} に" +
                     "BattleUnitDefeatVisualがありません。",
-                    target
-                );
+                    target);
             }
 
             string attackerName =
@@ -384,32 +352,40 @@ public sealed class EnemyAiMovementController : MonoBehaviour
             string targetName =
                 target.State.CombatStats.CharacterName;
 
-            // 攻撃結果のログ。
+            // =================================
+            // 攻撃結果のログ
+            // =================================
+
             Log(
-                "【敵AI攻撃成功】" +
+                "【敵AI攻撃結果】" +
+                $"\n判定：{result.OutcomeText}" +
                 $"\n攻撃側：{attackerName}" +
                 $"\n対象：{targetName}" +
                 $"\n攻撃種別：{result.DamageType}" +
                 $"\n計算ダメージ：{result.CalculatedDamage}" +
                 $"\n実際に減ったHP：{result.AppliedDamage}" +
                 $"\n対象の残HP：{result.RemainingHP}" +
-                $"\n戦闘不能：{isDefeated}"
-            );
+                $"\n戦闘不能：{isDefeated}");
 
             if (isDefeated)
             {
                 Debug.Log(
                     $"【味方戦闘不能】{targetName}",
-                    target
-                );
+                    target);
             }
 
             // =================================
-            // 味方の反撃（攻撃後も生存・射程内の場合）
+            // 味方の反撃
             // =================================
 
+            // 生存しており射程内なら反撃する。
+            // 攻撃を回避した場合にも反撃可能。
             yield return BattleCounterAttack.ExecuteRoutine(
-                grid, enemy, target, combatCamera, effectPlayer);
+                grid,
+                enemy,
+                target,
+                combatCamera,
+                effectPlayer);
 
             // =================================
             // 戦闘カメラ終了
@@ -434,27 +410,23 @@ public sealed class EnemyAiMovementController : MonoBehaviour
                 allies,
                 moveCandidates,
                 occupied,
-                isBlocked
-            );
+                isBlocked);
 
         if (approachPlan != null)
         {
             Log(
                 $"【敵の接近】{enemy.name}" +
-                $" → {approachPlan.Target.name}"
-            );
+                $" → {approachPlan.Target.name}");
 
             yield return MoveEnemy(
                 enemy,
-                approachPlan
-            );
+                approachPlan);
         }
         else
         {
             Log(
                 $"{enemy.name}: " +
-                "移動可能な経路がないため待機。"
-            );
+                "移動可能な経路がないため待機。");
         }
     }
 
@@ -476,9 +448,7 @@ public sealed class EnemyAiMovementController : MonoBehaviour
 
         Dictionary<Vector2Int, HashSet<Vector2Int>>
             attackRanges =
-                new Dictionary<
-                    Vector2Int,
-                    HashSet<Vector2Int>>();
+                new Dictionary<Vector2Int, HashSet<Vector2Int>>();
 
         // 各移動候補の攻撃範囲を計算。
         foreach (Vector2Int cell in moveCandidates)
@@ -487,8 +457,7 @@ public sealed class EnemyAiMovementController : MonoBehaviour
                 AttackRangeCalculator.Calculate(
                     grid,
                     cell,
-                    enemyStats
-                );
+                    enemyStats);
         }
 
         foreach (UnitView ally in allies)
@@ -506,14 +475,12 @@ public sealed class EnemyAiMovementController : MonoBehaviour
             // 物理型なら物理防御を参照。
             if (physicalType)
             {
-                defense =
-                    allyStats.AttackDefense;
+                defense = allyStats.AttackDefense;
             }
             // 魔法型なら魔法防御を参照。
             else if (magicType)
             {
-                defense =
-                    allyStats.MagicDefense;
+                defense = allyStats.MagicDefense;
             }
             else
             {
@@ -523,9 +490,7 @@ public sealed class EnemyAiMovementController : MonoBehaviour
             Vector2Int targetPosition =
                 ally.State.Position;
 
-            foreach (
-                Vector2Int destination
-                in moveCandidates)
+            foreach (Vector2Int destination in moveCandidates)
             {
                 // 攻撃射程に入るか確認。
                 if (!attackRanges[destination].Contains(
@@ -545,23 +510,19 @@ public sealed class EnemyAiMovementController : MonoBehaviour
                     continue;
                 }
 
-                int steps =
-                    path.Count - 1;
+                int steps = path.Count - 1;
 
                 // 防御力が低い味方を優先。
                 bool better =
                     best == null ||
-                    defense <
-                        best.DefenseValue - 0.0001f;
+                    defense < best.DefenseValue - 0.0001f;
 
                 if (!better &&
                     best != null &&
                     Mathf.Abs(
-                        defense - best.DefenseValue
-                    ) < 0.0001f)
+                        defense - best.DefenseValue) < 0.0001f)
                 {
-                    int bestSteps =
-                        best.Path.Count - 1;
+                    int bestSteps = best.Path.Count - 1;
 
                     // 防御力が同じ場合は
                     // 移動距離が短い方を優先。
@@ -574,15 +535,13 @@ public sealed class EnemyAiMovementController : MonoBehaviour
                         int compare =
                             string.CompareOrdinal(
                                 GetUnitId(ally),
-                                GetUnitId(best.Target)
-                            );
+                                GetUnitId(best.Target));
 
                         if (compare < 0 ||
                             (compare == 0 &&
                              ComparePositions(
                                  destination,
-                                 best.Destination
-                             ) < 0))
+                                 best.Destination) < 0))
                         {
                             better = true;
                         }
@@ -629,8 +588,7 @@ public sealed class EnemyAiMovementController : MonoBehaviour
         Dictionary<Vector2Int, int>
             nearestDistances = null;
 
-        int nearestDistance =
-            int.MaxValue;
+        int nearestDistance = int.MaxValue;
 
         // 最も近い味方を探索。
         foreach (UnitView ally in allies)
@@ -639,8 +597,7 @@ public sealed class EnemyAiMovementController : MonoBehaviour
                 BuildDistancesFromTarget(
                     ally.State.Position,
                     occupied,
-                    start
-                );
+                    start);
 
             if (!distances.TryGetValue(
                 start,
@@ -668,9 +625,7 @@ public sealed class EnemyAiMovementController : MonoBehaviour
         MovePlan best = null;
 
         // 対象との距離が最も短くなるマスを探索。
-        foreach (
-            Vector2Int destination
-            in moveCandidates)
+        foreach (Vector2Int destination in moveCandidates)
         {
             if (!nearestDistances.TryGetValue(
                 destination,
@@ -694,18 +649,15 @@ public sealed class EnemyAiMovementController : MonoBehaviour
                 continue;
             }
 
-            int steps =
-                path.Count - 1;
+            int steps = path.Count - 1;
 
             bool better =
                 best == null ||
-                remainingDistance <
-                    best.DistanceToTarget;
+                remainingDistance < best.DistanceToTarget;
 
             if (!better &&
                 best != null &&
-                remainingDistance ==
-                    best.DistanceToTarget)
+                remainingDistance == best.DistanceToTarget)
             {
                 int bestSteps =
                     best.Path.Count - 1;
@@ -714,8 +666,7 @@ public sealed class EnemyAiMovementController : MonoBehaviour
                     (steps == bestSteps &&
                      ComparePositions(
                          destination,
-                         best.Destination
-                     ) < 0))
+                         best.Destination) < 0))
                 {
                     better = true;
                 }
@@ -736,8 +687,7 @@ public sealed class EnemyAiMovementController : MonoBehaviour
 
                 DefenseValue = 0f,
 
-                DistanceToTarget =
-                    remainingDistance
+                DistanceToTarget = remainingDistance
             };
         }
 
@@ -771,18 +721,14 @@ public sealed class EnemyAiMovementController : MonoBehaviour
 
         while (queue.Count > 0)
         {
-            Vector2Int current =
-                queue.Dequeue();
+            Vector2Int current = queue.Dequeue();
 
             int nextDistance =
                 distances[current] + 1;
 
-            foreach (
-                Vector2Int direction
-                in Directions)
+            foreach (Vector2Int direction in Directions)
             {
-                Vector2Int next =
-                    current + direction;
+                Vector2Int next = current + direction;
 
                 if (!grid.IsWalkable(next) ||
                     distances.ContainsKey(next))
@@ -796,8 +742,7 @@ public sealed class EnemyAiMovementController : MonoBehaviour
                     continue;
                 }
 
-                distances[next] =
-                    nextDistance;
+                distances[next] = nextDistance;
 
                 queue.Enqueue(next);
             }
@@ -834,8 +779,7 @@ public sealed class EnemyAiMovementController : MonoBehaviour
             destination,
             moveRange,
             isBlocked,
-            out path
-        );
+            out path);
     }
 
     // ========================================
@@ -858,27 +802,22 @@ public sealed class EnemyAiMovementController : MonoBehaviour
             $" ({enemy.State.Position.x + 1}," +
             $"{enemy.State.Position.y + 1})" +
             $" → ({plan.Destination.x + 1}," +
-            $"{plan.Destination.y + 1})"
-        );
+            $"{plan.Destination.y + 1})");
 
         yield return enemy.MoveAlongPath(
             grid,
-            plan.Path
-        );
+            plan.Path);
 
         if (enemy != null &&
             enemy.State != null)
         {
-            enemy.State.CompleteMove(
-                plan.Destination
-            );
+            enemy.State.CompleteMove(plan.Destination);
 
             enemy.SyncPosition(grid);
         }
 
         Log(
-            $"【敵移動完了】{enemy.name}"
-        );
+            $"【敵移動完了】{enemy.name}");
     }
 
     // ========================================
@@ -889,8 +828,7 @@ public sealed class EnemyAiMovementController : MonoBehaviour
     {
 #if UNITY_2022_2_OR_NEWER
         return FindObjectsByType<UnitView>(
-            FindObjectsSortMode.None
-        );
+            FindObjectsSortMode.None);
 #else
         return FindObjectsOfType<UnitView>();
 #endif
@@ -900,8 +838,7 @@ public sealed class EnemyAiMovementController : MonoBehaviour
     // ユニット有効判定
     // ========================================
 
-    private static bool IsUsable(
-        UnitView unit)
+    private static bool IsUsable(UnitView unit)
     {
         return BattleUnitLife.IsAlive(unit);
     }
@@ -910,16 +847,14 @@ public sealed class EnemyAiMovementController : MonoBehaviour
     // ユニットID取得
     // ========================================
 
-    private static string GetUnitId(
-        UnitView unit)
+    private static string GetUnitId(UnitView unit)
     {
         if (unit == null)
         {
             return "";
         }
 
-        if (!string.IsNullOrEmpty(
-            unit.SpawnId))
+        if (!string.IsNullOrEmpty(unit.SpawnId))
         {
             return unit.SpawnId;
         }
@@ -940,8 +875,7 @@ public sealed class EnemyAiMovementController : MonoBehaviour
         Vector2Int a,
         Vector2Int b)
     {
-        int x =
-            a.x.CompareTo(b.x);
+        int x = a.x.CompareTo(b.x);
 
         return x != 0
             ? x
@@ -956,10 +890,7 @@ public sealed class EnemyAiMovementController : MonoBehaviour
     {
         if (showLogs)
         {
-            Debug.Log(
-                message,
-                this
-            );
+            Debug.Log(message, this);
         }
     }
 }
