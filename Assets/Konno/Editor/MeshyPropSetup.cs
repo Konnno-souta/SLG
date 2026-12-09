@@ -47,7 +47,7 @@ public sealed class MeshyPropSetup : EditorWindow
     public const string PropsFolder = "Assets/Konno/Model/Props";
 
     /// <summary>
-    /// Props フォルダ内の Meshy のFBX(名前が Meshy_AI_ で始まるもの)を、まとめて小物プレハブにする。
+    /// Props フォルダ内の Meshy / Tripo のFBX(名前が Meshy_AI_ / Tripo_ で始まるもの)を、まとめて小物プレハブにする。
     /// すでにプレハブがあるものは作り直す(上書き)。
     /// </summary>
     [MenuItem("Tools/SLG/Meshyモデルを一括でプレハブにする")]
@@ -63,11 +63,12 @@ public sealed class MeshyPropSetup : EditorWindow
         foreach (string g in AssetDatabase.FindAssets("t:Model", new[] { PropsFolder }))
         {
             string p = AssetDatabase.GUIDToAssetPath(g);
-            if (Path.GetFileName(p).StartsWith("Meshy_AI_")) found.Add(g);
+            string fn = Path.GetFileName(p);
+            if (fn.StartsWith("Meshy_AI_") || fn.StartsWith("Tripo_")) found.Add(g);
         }
         string[] guids = found.ToArray();
         if (guids.Length == 0)
-            Debug.LogWarning($"{PropsFolder} の中に、名前が Meshy_AI_ で始まるFBXが見つかりません。");
+            Debug.LogWarning($"{PropsFolder} の中に、名前が Meshy_AI_ / Tripo_ で始まるFBXが見つかりません。");
         int made = 0;
         try
         {
@@ -121,7 +122,7 @@ public sealed class MeshyPropSetup : EditorWindow
     private static string CleanName(string n)
     {
         // 「Meshy_AI_Rustic_Wooden_Barrel_20261128_texture」→「Rustic_Wooden_Barrel」
-        n = n.Replace("Meshy_AI_", "").Replace("_texture", "");
+        n = n.Replace("Meshy_AI_", "").Replace("Tripo_", "").Replace("_texture", "");
         int us = n.LastIndexOf('_');
         if (us > 0 && n.Length - us - 1 == 8 && long.TryParse(n.Substring(us + 1), out _)) n = n.Substring(0, us);
         return n;

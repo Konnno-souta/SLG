@@ -36,7 +36,7 @@ public sealed class StageWallFader : MonoBehaviour
     [SerializeField] private bool hideCompletely = false;
 
     [Header("対象にする子オブジェクトの名前")]
-    [SerializeField] private List<string> targetChildren = new List<string> { "Walls", "InteriorDecor", "Props", "Outer", "Pillars" };
+    [SerializeField] private List<string> targetChildren = new List<string> { "Walls", "InteriorDecor", "Props", "Outer", "Pillars", "Furniture" };
 
     private const int West = 0, East = 1, North = 2, South = 3;
     private readonly List<Renderer>[] sides = { new List<Renderer>(), new List<Renderer>(), new List<Renderer>(), new List<Renderer>() };

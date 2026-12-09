@@ -49,6 +49,9 @@ public sealed class StageTileMapApplier : MonoBehaviour
     [Tooltip("チップをまとめて描画して軽くする(Static Batching)")]
     [SerializeField] private bool combineMeshes = true;
 
+    [Tooltip("オン: 盤面のふち(CSVの外周)にはチップの見た目を出さない(通行不可のまま)。チップセット側の設定に関係なく効く")]
+    [SerializeField] private bool hideAllBoardEdgeChips = true;
+
     [Header("ユニット配置CSVとの食い違い")]
     [Tooltip("オン: 通行不可マスにユニットが置かれていたら、警告を出してそのマスだけ通行可にする(暫定)\n" +
              "オフ: そのままにする(BattleUnitSpawner がエラーで配置を中止する)")]
@@ -233,7 +236,7 @@ public sealed class StageTileMapApplier : MonoBehaviour
             TileChipSet.Chip chip = set != null ? set.Find(v) : null;
             List<GameObject> candidates = chip != null ? chip.Candidates() : null;
             GameObject go;
-            if (chip != null && chip.hideOnBoardEdge && IsBoardEdge(p))
+            if ((hideAllBoardEdgeChips || (chip != null && chip.hideOnBoardEdge)) && IsBoardEdge(p))
                 continue; // ふちは見た目なし(通行不可のまま)
             if (chip != null && chip.HasEdge && IsBoardEdge(p))
             {

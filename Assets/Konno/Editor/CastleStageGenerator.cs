@@ -35,6 +35,10 @@ public sealed class CastleStageGenerator : EditorWindow
     [SerializeField] private int wallSegmentCells = 2;
     [SerializeField] private float wallHeightMul = 1f;
     [SerializeField] private bool flipWall = false;
+    [Tooltip("壁の高さをメートルで決める(0 = 倍率で決める)。屋内の倍率より優先")]
+    [SerializeField] private float wallHeightMeters = 0f;
+    [Tooltip("高い壁は、壁のモデルを縦に積んで作る(石積みが縦に伸びない。段の境目に笠石の帯が入る)")]
+    [SerializeField] private bool wallStackRows = false;
     [SerializeField] private bool wallNorth = true;
     [SerializeField] private bool wallSouth = false;
     [SerializeField] private bool wallEast = true;
@@ -48,6 +52,22 @@ public sealed class CastleStageGenerator : EditorWindow
     [SerializeField] private float doorThicknessMul = 1f;
     [SerializeField, Range(-1f, 1f)] private float doorDepthAlign = 0f;
     [SerializeField] private float doorOffset = 0f;
+    [Tooltip("オン: 扉の縦横比を保ったまま拡大する(装飾の多い門向け)。幅は高さから自動で決まり、左右の壁はその幅だけ空く")]
+    [SerializeField] private bool doorKeepAspect = true;
+    [Tooltip("縦横比を保つとき、扉の高さ = 壁の高さ × この割合")]
+    [SerializeField, Range(0.3f, 1f)] private float doorHeightRatio = 0.85f;
+    [Tooltip("扉の上の空いた所を、壁と同じ石でふさぐ")]
+    [SerializeField] private bool doorLintel = true;
+    [Tooltip("扉の表と裏を入れ替える(飾りの付いた面が部屋側を向いていないとき)")]
+    [SerializeField] private bool doorFaceFlip = false;
+    [Tooltip("扉の後ろに壁と同じ石の板を置き、扉のまわり(アーチの角・左右)のすき間をふさぐ")]
+    [SerializeField] private bool doorBackPanel = true;
+    [Tooltip("扉の左右に柱を立て、扉と壁のつなぎ目を隠す")]
+    [SerializeField] private bool doorFlankPillars = true;
+    [Tooltip("扉の左右の柱の太さ(マス)")]
+    [SerializeField] private float doorFlankWidthCells = 0.9f;
+    [Tooltip("扉の左右の柱を扉の端からどれだけ外側に寄せるか(マス。0=柱の中心が扉の端)")]
+    [SerializeField] private float doorFlankOutCells = 0.2f;
 
 
     [SerializeField] private GameObject pillarPrefab;
@@ -128,6 +148,75 @@ public sealed class CastleStageGenerator : EditorWindow
     [Tooltip("カメラが壁より外に出たら、その辺の壁と壁際の飾りを半透明にする(StageWallFader)")]
     [SerializeField] private bool fadeWallsFromOutside = true;
 
+    // 城の家具(屋内のとき。盤面の外の床=壁際に置くので、ユニットの移動には関係しない)
+    [Tooltip("盤面の外の床(壁際)に、本棚・武器立て・宝箱・燭台・木箱・樽を置く")]
+    [SerializeField] private bool furniture = true;
+    [SerializeField] private GameObject bookshelfPrefab;
+    [SerializeField] private GameObject weaponRackPrefab;
+    [SerializeField] private GameObject chestPrefab;
+    [SerializeField] private GameObject candelabraPrefab;
+    [SerializeField] private GameObject cratePrefab;
+    [SerializeField] private GameObject barrelPrefab;
+    [Tooltip("家具の高さ(m)")]
+    [SerializeField] private float bookshelfHeight = 2.4f;
+    [SerializeField] private float weaponRackHeight = 1.9f;
+    [SerializeField] private float chestHeight = 0.7f;
+    [SerializeField] private float candelabraHeight = 1.9f;
+    [SerializeField] private float crateHeight = 0.85f;
+    [SerializeField] private float barrelHeight = 1.0f;
+    [Tooltip("奥の壁(扉側)の何割までを書庫(本棚)、残りを武器庫(武器立て)にするか")]
+    [SerializeField, Range(0f, 1f)] private float libraryRatio = 0.5f;
+    [Tooltip("付け柱の間1区画に置く本棚の数")]
+    [SerializeField, Range(0, 4)] private int shelvesPerBay = 2;
+    [Tooltip("付け柱の間1区画に置く武器立ての数")]
+    [SerializeField, Range(0, 3)] private int racksPerBay = 2;
+    [Tooltip("扉の両側に燭台を立てる")]
+    [SerializeField] private bool doorCandelabra = true;
+    [Tooltip("絨毯の入口(手前)の両側に燭台を立てる")]
+    [SerializeField] private bool entranceCandelabra = true;
+    [Tooltip("扉の両側の燭台に小さな灯り(Point Light)を付ける")]
+    [SerializeField] private bool candelabraLight = true;
+    [Tooltip("奥の隅に宝箱を置く")]
+    [SerializeField] private bool cornerChests = true;
+    [Tooltip("手前の隅に木箱と樽を積む")]
+    [SerializeField] private bool cornerStorage = true;
+    public enum BarrelLayout { 手前の隅, 武器立ての横, 隅と武器立ての横, 置かない }
+    [Tooltip("樽をどこに置くか")]
+    [SerializeField] private BarrelLayout barrelLayout = BarrelLayout.手前の隅;
+    [Tooltip("手前の隅1か所あたりの樽の数")]
+    [SerializeField, Range(0, 6)] private int barrelsPerCorner = 2;
+    [Tooltip("隅の樽の並べ方: オン=壁沿いに1列、オフ=木箱の横に寄せて固める")]
+    [SerializeField] private bool barrelRow = false;
+    [Tooltip("隅の樽の位置をずらす(マス。X=壁から内側へ、Y=奥へ)")]
+    [SerializeField] private Vector2 barrelCornerOffset = Vector2.zero;
+    [Tooltip("樽どうしのすき間(m)")]
+    [SerializeField] private float barrelGap = 0.05f;
+    [Tooltip("武器立ての横に置く樽の数(武器立ての列の両端に置く)")]
+    [SerializeField, Range(0, 2)] private int barrelsBesideRacks = 1;
+    [Tooltip("自由に置く樽(マス座標・小数可。(0,0)=盤面の左手前のマス。盤面の外はマイナスや幅以上の値)")]
+    [SerializeField] private List<Vector2> extraBarrels = new List<Vector2>();
+
+    [Tooltip("扉の燭台: 扉の端からの距離(マス)")]
+    [SerializeField] private float doorCandleFromDoor = 0.75f;
+    [Tooltip("扉の燭台: 奥の壁からの距離(マス)")]
+    [SerializeField] private float doorCandleFromWall = 0.6f;
+    [Tooltip("入口の燭台: 絨毯の端からの距離(マス)")]
+    [SerializeField] private float entranceCandleFromCarpet = 0.5f;
+    [Tooltip("入口の燭台: 奥行きの位置(マス座標。-0.5=盤面のすぐ手前、マイナスほど手前)")]
+    [SerializeField] private float entranceCandleZ = -0.5f;
+    [Tooltip("付け柱・松明などと重なるとき、燭台の位置を自動で少しずらす(オフ=指定の位置にそのまま置く)")]
+    [SerializeField] private bool candleAutoShift = true;
+    [Tooltip("入口の燭台にも灯りを付ける")]
+    [SerializeField] private bool entranceCandleLight = false;
+    [SerializeField] private float candleLightRange = 5f;
+    [SerializeField] private float candleLightIntensity = 1.6f;
+    [SerializeField] private Color candleLightColor = new Color(1f, 0.72f, 0.4f);
+    [Tooltip("自由に置く燭台(マス座標・小数可。向きは部屋の中央を向く)")]
+    [SerializeField] private List<Vector2> extraCandelabras = new List<Vector2>();
+
+    [Tooltip("家具の表と裏を入れ替える(正面が壁を向いてしまうとき)")]
+    [SerializeField] private bool furnitureFaceFlip = false;
+
     // 外周の建築(屋外のとき。壁の向こうが平らな面に見えないように)
     [Tooltip("壁の上に胸壁、壁の向こうに城の棟(屋根付き)と塔を建てる")]
     [SerializeField] private bool castleSkyline = true;
@@ -186,11 +275,56 @@ public sealed class CastleStageGenerator : EditorWindow
         Prop(so, "wallSegmentCells", "壁1枚の長さ(マス)");
         Prop(so, "wallHeightMul", "壁の高さ(倍率)");
         Prop(so, "flipWall", "壁の表裏を反転");
+        Prop(so, "wallHeightMeters", "壁の高さ(m。0=倍率で決める)");
+        Prop(so, "wallStackRows", "高い壁はモデルを縦に積む");
+        if (GUILayout.Button("Siro_Kabe を壁にする"))
+        {
+            GameObject kabe = FindPrefabByName("Siro_Kabe");
+            if (kabe == null)
+                Debug.LogWarning("Castle Stage Generator: Siro_Kabe のプレハブが見つかりません。先に Tools > SLG > Meshyモデルを一括でプレハブにする を実行してください。");
+            else
+            {
+                Undo.RecordObject(this, "Siro_Kabe を壁にする");
+                wallPrefab = kabe;
+                wallSegmentCells = 2;
+                wallStackRows = true;
+                if (wallHeightMeters <= 0f) wallHeightMeters = 6f;
+                so.Update();
+                Debug.Log("Castle Stage Generator: 壁を Siro_Kabe にしました(壁1枚=2マス、高さ6m、縦に積む)。「生成」で反映されます。マップチップも作り直すと、盤面内の壁も同じ石になります。");
+            }
+        }
         Prop(so, "wallNorth", "北(奥)");
         Prop(so, "wallEast", "東(右)");
         Prop(so, "wallWest", "西(左)");
         Prop(so, "wallSouth", "南(手前)");
         Prop(so, "doorPrefab", "扉(北の壁の中央。任意)");
+        if (GUILayout.Button("Celestial Gate を扉にする"))
+        {
+            GameObject gate = FindPrefabByName("Celestial_Gate");
+            if (gate == null)
+                Debug.LogWarning("Castle Stage Generator: Celestial_Gate のプレハブが見つかりません。先に FBX を Props に入れて「Meshyモデルを一括でプレハブにする」を実行してください。");
+            else
+            {
+                Undo.RecordObject(this, "Celestial Gate を扉にする");
+                doorPrefab = gate;
+                doorKeepAspect = true;
+                so.Update();
+            }
+        }
+        Prop(so, "doorKeepAspect", "扉の縦横比を保つ(装飾の多い門向け)");
+        if (doorKeepAspect)
+        {
+            Prop(so, "doorHeightRatio", "扉の高さ(壁の高さに対する割合)");
+            Prop(so, "doorLintel", "扉の上を石でふさぐ");
+            Prop(so, "doorFaceFlip", "扉の表裏を入れ替える");
+            Prop(so, "doorBackPanel", "扉のまわりのすき間を石の板でふさぐ");
+            Prop(so, "doorFlankPillars", "扉の左右に柱を立てる");
+            if (doorFlankPillars)
+            {
+                Prop(so, "doorFlankWidthCells", "  柱の太さ(マス)");
+                Prop(so, "doorFlankOutCells", "  柱を外側に寄せる量(マス)");
+            }
+        }
         if (GUILayout.Button("城門を作る(Castle Door Builder を開く)")) CastleDoorBuilder.OpenWindow();
         Prop(so, "doorOpeningCells", "扉の横幅(マス)。左右の壁はこの幅だけ空ける");
         Prop(so, "doorSideGap", "扉と左右の壁のすき間(m)");
@@ -284,6 +418,84 @@ public sealed class CastleStageGenerator : EditorWindow
             Prop(so, "interiorFogStart", "もやが始まる距離(m)");
             Prop(so, "interiorFogEnd", "完全にもやになる距離(m)");
             Prop(so, "fadeWallsFromOutside", "カメラが壁の外に出たら壁を透かす");
+
+            Header("城の家具(盤面の外の床=壁際に置く)");
+            Prop(so, "furniture", "家具を置く");
+            if (furniture)
+            {
+                if (GUILayout.Button("城の家具(Tripo)を自動で設定"))
+                {
+                    Undo.RecordObject(this, "城の家具を設定");
+                    bookshelfPrefab = FindPrefabByName("Castle_Bookshelf") ?? bookshelfPrefab;
+                    weaponRackPrefab = FindPrefabByName("Castle_WeaponRack") ?? weaponRackPrefab;
+                    chestPrefab = FindPrefabByName("Castle_TreasureChest") ?? chestPrefab;
+                    candelabraPrefab = FindPrefabByName("Castle_Candelabra") ?? candelabraPrefab;
+                    cratePrefab = FindPrefabByName("Castle_Crate") ?? cratePrefab;
+                    barrelPrefab = FindPrefabByName("Castle_Barrel") ?? barrelPrefab;
+                    so.Update();
+                    if (bookshelfPrefab == null || weaponRackPrefab == null || chestPrefab == null ||
+                        candelabraPrefab == null || cratePrefab == null || barrelPrefab == null)
+                        Debug.LogWarning("Castle Stage Generator: 見つからない家具があります。先に Tools > SLG > Meshyモデルを一括でプレハブにする を実行してください。");
+                }
+                Prop(so, "bookshelfPrefab", "本棚");
+                Prop(so, "weaponRackPrefab", "武器立て");
+                Prop(so, "chestPrefab", "宝箱");
+                Prop(so, "candelabraPrefab", "燭台");
+                Prop(so, "cratePrefab", "木箱");
+                Prop(so, "barrelPrefab", "樽");
+                Prop(so, "libraryRatio", "奥側を書庫にする割合(残りは武器庫)");
+                Prop(so, "shelvesPerBay", "本棚の数(付け柱の間ごと)");
+                Prop(so, "racksPerBay", "武器立ての数(付け柱の間ごと)");
+                Prop(so, "cornerChests", "奥の隅に宝箱");
+                Prop(so, "cornerStorage", "手前の隅に木箱(と樽)");
+
+                EditorGUILayout.Space(4);
+                EditorGUILayout.LabelField("樽", EditorStyles.boldLabel);
+                Prop(so, "barrelLayout", "樽の置き場所");
+                if (barrelLayout == BarrelLayout.手前の隅 || barrelLayout == BarrelLayout.隅と武器立ての横)
+                {
+                    Prop(so, "barrelsPerCorner", "  隅1か所の樽の数");
+                    Prop(so, "barrelRow", "  壁沿いに1列に並べる");
+                    Prop(so, "barrelCornerOffset", "  位置をずらす(マス X=内側 Y=奥)");
+                }
+                if (barrelLayout == BarrelLayout.武器立ての横 || barrelLayout == BarrelLayout.隅と武器立ての横)
+                    Prop(so, "barrelsBesideRacks", "  武器立ての横の樽の数");
+                Prop(so, "barrelGap", "  樽どうしのすき間(m)");
+                Prop(so, "extraBarrels", "自由に置く樽(マス座標)");
+
+                EditorGUILayout.Space(4);
+                EditorGUILayout.LabelField("燭台", EditorStyles.boldLabel);
+                Prop(so, "doorCandelabra", "扉の両側に燭台");
+                if (doorCandelabra)
+                {
+                    Prop(so, "doorCandleFromDoor", "  扉の端からの距離(マス)");
+                    Prop(so, "doorCandleFromWall", "  奥の壁からの距離(マス)");
+                }
+                Prop(so, "entranceCandelabra", "絨毯の入口に燭台");
+                if (entranceCandelabra)
+                {
+                    Prop(so, "entranceCandleFromCarpet", "  絨毯の端からの距離(マス)");
+                    Prop(so, "entranceCandleZ", "  奥行きの位置(マス座標)");
+                }
+                Prop(so, "candleAutoShift", "重なるときは自動でずらす");
+                Prop(so, "extraCandelabras", "自由に置く燭台(マス座標)");
+                Prop(so, "candelabraLight", "扉の燭台に灯り");
+                Prop(so, "entranceCandleLight", "入口・自由に置いた燭台にも灯り");
+                if (candelabraLight || entranceCandleLight)
+                {
+                    Prop(so, "candleLightRange", "  灯りの届く距離(m)");
+                    Prop(so, "candleLightIntensity", "  灯りの強さ");
+                    Prop(so, "candleLightColor", "  灯りの色");
+                }
+                EditorGUILayout.Space(4);
+                Prop(so, "bookshelfHeight", "本棚の高さ(m)");
+                Prop(so, "weaponRackHeight", "武器立ての高さ(m)");
+                Prop(so, "chestHeight", "宝箱の高さ(m)");
+                Prop(so, "candelabraHeight", "燭台の高さ(m)");
+                Prop(so, "crateHeight", "木箱の高さ(m)");
+                Prop(so, "barrelHeight", "樽の高さ(m)");
+                Prop(so, "furnitureFaceFlip", "家具の表裏を入れ替える");
+            }
         }
         else
         {
@@ -341,6 +553,13 @@ public sealed class CastleStageGenerator : EditorWindow
         // 屋内のときは壁を高くする(生成中だけ倍率を掛け、終わったら戻す)
         float savedMul = wallHeightMul;
         if (interiorMode) wallHeightMul *= Mathf.Max(1f, interiorWallBoost);
+        if (wallHeightMeters > 0f && wallPrefab != null)
+        {
+            // 高さをメートルで指定: 壁1枚の長さから決まる基準の倍率で割って、倍率に直す
+            Piece wm = Measure(wallPrefab, true);
+            float baseS = Mathf.Max(1, wallSegmentCells) * Mathf.Max(0.1f, cellSize) / Mathf.Max(0.001f, wm.bounds.size.x);
+            wallHeightMul = wallHeightMeters / Mathf.Max(0.001f, wm.bounds.size.y * baseS);
+        }
         try
         {
             GenerateInner();
@@ -363,6 +582,8 @@ public sealed class CastleStageGenerator : EditorWindow
         carpetWidthCells = Mathf.Clamp(carpetWidthCells, 1, gridWidth);
         materialCache.Clear();
         torchIndex = 0;
+        torchSpots.Clear();
+        doorHalfSpan = 0f;
         lightEveryTorches = Mathf.Max(1, lightEveryTorches);
 
         GameObject old = GameObject.Find(rootName);
@@ -393,6 +614,7 @@ public sealed class CastleStageGenerator : EditorWindow
         float wallThickness = BuildWalls(wallParent, propParent, rng);
         BuildPillars(pillarParent, wallThickness, log);
         if (interiorMode) BuildInteriorDecor(Child(root, "InteriorDecor"), wallThickness);
+        if (interiorMode && furniture) BuildFurniture(Child(root, "Furniture"), rng);
         if (fadeWallsFromOutside && wallPrefab != null)
         {
             // 部屋の範囲 = 部屋の床の端(盤面+盤面の外の床)
@@ -480,6 +702,9 @@ public sealed class CastleStageGenerator : EditorWindow
 
     // 壁を建て、壁の厚み(m)を返す(柱の配置に使う)。
     private float wallTopY;
+    // 家具を置くときに避ける場所(松明・扉)
+    private readonly List<Vector3> torchSpots = new List<Vector3>();
+    private float doorHalfSpan;
 
     private float BuildWalls(Transform wallParent, Transform propParent, System.Random rng)
     {
@@ -514,13 +739,19 @@ public sealed class CastleStageGenerator : EditorWindow
             float seg = len / count;
             float segScale = seg / length;
             // 高さは辺ごとに変わらないよう、基準の長さ(wantSeg)の倍率で決める
-            Vector3 scale = new Vector3(segScale, s * wallHeightMul, s);
+            // 縦に積むとき: 段数 = 高さ ÷ (等倍のときの1枚の高さ) を四捨五入
+            int rows = wallStackRows ? Mathf.Max(1, Mathf.RoundToInt(wallHeightMul)) : 1;
+            Vector3 scale = new Vector3(segScale, s * wallHeightMul / rows, s);
+            float rowH = wall.bounds.size.y * scale.y;
 
             for (int i = 0; i < count; i++)
             {
                 Vector3 pos = start + dir * (from + (i + 0.5f) * seg) + outward * (thick * 0.5f);
-                pos.y = floorTop;
-                Place(wall, wallParent, pos, yaw + flip, scale, false, tint ? "Wall" : null, wallTint);
+                for (int r = 0; r < rows; r++)
+                {
+                    pos.y = floorTop + r * rowH;
+                    Place(wall, wallParent, pos, yaw + flip, scale, false, tint ? "Wall" : null, wallTint);
+                }
 
                 if (props.Count > 0 && propCounter++ % propEverySegments == propEverySegments / 2)
                 {
@@ -529,6 +760,7 @@ public sealed class CastleStageGenerator : EditorWindow
                     Vector3 pPos = start + dir * (from + (i + 0.5f) * seg) - outward * 0.15f * cellSize;
                     pPos.y = floorTop + propHeight;
                     GameObject torch = Place(pp, propParent, pPos, yaw, Vector3.one * propScale, false, null, Color.white);
+                    torchSpots.Add(pPos);
                     if (torchFire) AddFlame(torch, pp);
                 }
             }
@@ -545,12 +777,93 @@ public sealed class CastleStageGenerator : EditorWindow
                 return;
             }
 
+            bool keepAspect = doorKeepAspect && door.prefab.GetComponentInChildren<CastleDoubleDoor>(true) == null;
+            if (keepAspect)
+            {
+                // ---- 縦横比を保つ: 高さ=壁の高さ×割合、幅は縦横比から。左右の壁はその幅だけ空ける
+                float wallH = wall.bounds.size.y * s * wallHeightMul;
+                float u = wallH * doorHeightRatio / Mathf.Max(0.001f, door.bounds.size.y);
+                float w = door.bounds.size.x * u;
+                float maxW = len * 0.6f;
+                if (w > maxW) { u *= maxW / w; w = maxW; }
+                float gapA = Mathf.Max(0f, doorSideGap);
+                float from = (len - w) * 0.5f, to = from + w;
+                doorHalfSpan = w * 0.5f + gapA + (doorFlankPillars && pillarPrefab != null
+                    ? (doorFlankOutCells + doorFlankWidthCells * 0.5f) * cellSize : 0f);
+                WallRun(start, dir, 0f, from - gapA, yaw, outward);
+                WallRun(start, dir, to + gapA, len, yaw, outward);
+
+                // 部屋側の面を壁の内側の面にそろえる(厚い分は壁の外側へ)
+                float gateThick = door.bounds.size.z * u;
+                Vector3 gPos = start + dir * (len * 0.5f) + outward * (gateThick * 0.5f + doorOffset);
+                gPos.y = floorTop;
+                Place(door, wallParent, gPos, yaw + (doorFaceFlip ? 180f : 0f), Vector3.one * u, false,
+                    tint ? "Wall" : null, wallTint);
+
+                // 扉の上の空いた所をふさぐ(まぐさ)
+                float gateH = door.bounds.size.y * u;
+                Material wm = null;
+                Renderer wr = wallPrefab.GetComponentInChildren<Renderer>();
+                if (wr != null && wr.sharedMaterial != null)
+                    wm = tint ? GetTinted(wr.sharedMaterial, "Wall", wallTint) : wr.sharedMaterial;
+                if (wm == null) wm = SkylineStone();
+                Vector3 mid = start + dir * (len * 0.5f);
+
+                // 扉の後ろの石の板: アーチの角や扉の左右から外が見えないようにする(奥まった壁に見える)
+                if (doorBackPanel)
+                {
+                    float panelT = 0.15f * cellSize;
+                    float backDepth = Mathf.Max(thick, gateThick + doorOffset);
+                    Vector3 bc = mid + outward * (backDepth + panelT * 0.5f + 0.01f);
+                    bc.y = floorTop + wallH * 0.5f;
+                    float span = w + gapA * 2f + 0.4f * cellSize;
+                    Block(wallParent, "DoorBackPanel", bc, Orient(dir, new Vector3(span, wallH, panelT)), wm);
+                    // 扉の左右の壁の切り口(壁の厚み分)もふさぐ
+                    float sideDepth = backDepth + 0.01f;
+                    for (int k = -1; k <= 1; k += 2)
+                    {
+                        float edge = k < 0 ? from - gapA : to + gapA;
+                        Vector3 sc = start + dir * edge + outward * (sideDepth * 0.5f);
+                        sc.y = floorTop + wallH * 0.5f;
+                        Block(wallParent, "DoorJamb", sc, Orient(dir, new Vector3(0.12f * cellSize, wallH, sideDepth)), wm);
+                    }
+                }
+
+                // 扉の左右の柱: 扉と壁のつなぎ目を隠し、門構えにする
+                if (doorFlankPillars && pillarPrefab != null)
+                {
+                    Piece fp = Measure(pillarPrefab, false);
+                    float foot = Mathf.Max(0.001f, Mathf.Max(fp.bounds.size.x, fp.bounds.size.z));
+                    float fw = Mathf.Max(0.1f, doorFlankWidthCells) * cellSize;
+                    float fsx = fw / foot;
+                    float fsy = wallH / Mathf.Max(0.001f, fp.bounds.size.y);
+                    float outCells = doorFlankOutCells * cellSize;
+                    for (int k = -1; k <= 1; k += 2)
+                    {
+                        float a = k < 0 ? from - gapA - outCells : to + gapA + outCells;
+                        Vector3 fpPos = start + dir * a - outward * (fw * 0.35f);
+                        fpPos.y = floorTop;
+                        Place(fp, wallParent, fpPos, yaw, new Vector3(fsx, fsy, fsx), false, tint ? "Wall" : null, wallTint);
+                    }
+                }
+
+                if (doorLintel && gateH < wallH - 0.05f)
+                {
+                    Vector3 lc = start + dir * (len * 0.5f) + outward * (thick * 0.5f);
+                    lc.y = floorTop + (gateH + wallH) * 0.5f;
+                    float span = w + gapA * 2f + 0.02f;
+                    Block(wallParent, "DoorLintel", lc, Orient(dir, new Vector3(span, wallH - gateH, thick)), wm);
+                }
+                return;
+            }
+
             // 扉を辺の中央(=絨毯の正面)に置き、残りを左右の壁で埋める
             // 扉の外枠の幅 = 扉の横幅。左右の壁は「扉の端+すき間」で止めるので、扉にかぶらない
             float opening = Mathf.Clamp(doorOpeningCells * cellSize, 0.1f, len);
             float gap = Mathf.Max(0f, doorSideGap);
             float doorFrom = (len - opening) * 0.5f;
             float doorTo = doorFrom + opening;
+            doorHalfSpan = opening * 0.5f + gap;
             WallRun(start, dir, 0f, doorFrom - gap, yaw, outward);
             WallRun(start, dir, doorTo + gap, len, yaw, outward);
 
@@ -870,16 +1183,16 @@ public sealed class CastleStageGenerator : EditorWindow
                 Transform capGroup = new GameObject("Top").transform;
                 capGroup.SetParent(block.transform, false);
                 for (int x = 0; x < size.x; x++)
-                    for (int z = 0; z < size.y; z++)
-                    {
-                        Piece piece = tops[rng.Next(tops.Count)];
-                        float sx = cellSize / Mathf.Max(0.001f, piece.bounds.size.x);
-                        float sz = cellSize / Mathf.Max(0.001f, piece.bounds.size.z);
-                        Vector3 pos = new Vector3(x0 + (x + 0.5f) * cellSize, floorTop + height, z0 + (z + 0.5f) * cellSize);
-                        Color col = outerTint; col.a = 1f;
-                        Place(piece, capGroup, pos, rng.Next(4) * 90f, new Vector3(sx, Mathf.Min(sx, sz), sz), true,
-                            tint ? "Outer0" : null, col);
-                    }
+                for (int z = 0; z < size.y; z++)
+                {
+                    Piece piece = tops[rng.Next(tops.Count)];
+                    float sx = cellSize / Mathf.Max(0.001f, piece.bounds.size.x);
+                    float sz = cellSize / Mathf.Max(0.001f, piece.bounds.size.z);
+                    Vector3 pos = new Vector3(x0 + (x + 0.5f) * cellSize, floorTop + height, z0 + (z + 0.5f) * cellSize);
+                    Color col = outerTint; col.a = 1f;
+                    Place(piece, capGroup, pos, rng.Next(4) * 90f, new Vector3(sx, Mathf.Min(sx, sz), sz), true,
+                        tint ? "Outer0" : null, col);
+                }
             }
 
             if (obstacleCollider)
@@ -996,6 +1309,316 @@ public sealed class CastleStageGenerator : EditorWindow
     // ------------------------------------------------------------ 屋内の装飾
 
     // 壁沿いに、天井まで届く付け柱と垂れ幕を交互に並べる(壁のある辺だけ)
+    // ------------------------------------------------------------ 城の家具
+
+    // 盤面の外の床(壁際)だけに置く。盤面のマスには置かないので、移動・配置CSVとは関係しない。
+    //   奥の壁(扉側)  : 扉の両側に燭台、奥の隅に宝箱
+    //   左右の壁 奥側 : 書庫(本棚を付け柱の間に並べる)
+    //   左右の壁 手前 : 武器庫(武器立て)
+    //   手前の隅      : 木箱を積み、樽を添える(物資置き場)
+    //   絨毯の入口    : 燭台
+    // 松明・付け柱・扉・隅の柱とは重ならないようにずらす。置けない所は飛ばす。
+    private void BuildFurniture(Transform parent, System.Random rng)
+    {
+        if (outerFloorCells < 1)
+        {
+            Debug.LogWarning("Castle Stage Generator: 盤面の外の床が 0 マスなので、家具は置きません(「盤面の外の床」を 1 以上に)。");
+            return;
+        }
+        float x0 = -outerFloorCells * cellSize, x1 = (gridWidth + outerFloorCells) * cellSize;
+        float z0 = -outerFloorCells * cellSize, z1 = (gridHeight + outerFloorCells) * cellSize;
+        float cx = gridWidth * 0.5f * cellSize;
+        float band = outerFloorCells * cellSize;       // 盤面の外の床の幅
+        float flipYaw = furnitureFaceFlip ? 180f : 0f;
+        Piece shelf = bookshelfPrefab != null ? Measure(bookshelfPrefab, false) : null;
+        Piece rack = weaponRackPrefab != null ? Measure(weaponRackPrefab, false) : null;
+        Piece chest = chestPrefab != null ? Measure(chestPrefab, false) : null;
+        Piece candle = candelabraPrefab != null ? Measure(candelabraPrefab, false) : null;
+        Piece crate = cratePrefab != null ? Measure(cratePrefab, false) : null;
+        Piece barrel = barrelPrefab != null ? Measure(barrelPrefab, false) : null;
+
+        // ---- 避ける場所(XZ の円)
+        var blockers = new List<Vector4>(); // x, z, 半径
+        void Block2(float x, float z, float r) => blockers.Add(new Vector4(x, z, r, 0f));
+        foreach (Vector3 t in torchSpots) Block2(t.x, t.z, 0.45f * cellSize);
+        float cornerR = Mathf.Max(0.9f, pillarSizeCells * 0.8f) * cellSize;
+        Block2(x0, z0, cornerR); Block2(x1, z0, cornerR); Block2(x0, z1, cornerR); Block2(x1, z1, cornerR);
+        if (wallPilasters)
+        {
+            int pe = Mathf.Max(2, pilasterSpacingCells);
+            float pr = 0.45f * cellSize;
+            for (float a = pe * cellSize; a < (z1 - z0) - 0.5f * cellSize; a += pe * cellSize)
+            {
+                if (wallWest) Block2(x0, z0 + a, pr);
+                if (wallEast) Block2(x1, z0 + a, pr);
+            }
+            for (float a = pe * cellSize; a < (x1 - x0) - 0.5f * cellSize; a += pe * cellSize)
+            {
+                if (wallNorth) Block2(x0 + a, z1, pr);
+                if (wallSouth) Block2(x0 + a, z0, pr);
+            }
+        }
+        if (wallNorth && doorHalfSpan > 0f) Block2(cx, z1, doorHalfSpan + 0.2f * cellSize);
+
+        bool Free(float x, float z, float r)
+        {
+            foreach (Vector4 b in blockers)
+            {
+                float dx = x - b.x, dz = z - b.y;
+                if (dx * dx + dz * dz < (r + b.z) * (r + b.z)) return false;
+            }
+            // 盤面のマスにはみ出さない(少しだけ許す)
+            bool onBoard = x > 0.05f && x < gridWidth * cellSize - 0.05f && z > 0.05f && z < gridHeight * cellSize - 0.05f;
+            return !onBoard;
+        }
+
+        // 置く。高さ h(m) に合わせて等倍で拡大。yaw は「正面(+Z)を向けたい向き」
+        GameObject Put(Piece p, float x, float z, float yaw, float h, float yOffset = 0f)
+        {
+            float u = h / Mathf.Max(0.001f, p.bounds.size.y);
+            GameObject go = Place(p, parent, new Vector3(x, floorTop + yOffset, z), yaw + flipYaw, Vector3.one * u, false, null, Color.white);
+            float r = Mathf.Max(p.bounds.size.x, p.bounds.size.z) * u * 0.5f;
+            Block2(x, z, r * 0.9f);
+            return go;
+        }
+        float Scale(Piece p, float h) => h / Mathf.Max(0.001f, p.bounds.size.y);
+        float HalfW(Piece p, float h) => p.bounds.size.x * Scale(p, h) * 0.5f;
+        float HalfD(Piece p, float h) => p.bounds.size.z * Scale(p, h) * 0.5f;
+
+        // 壁に背を向けて並べる。a = 壁沿いの位置(希望)。置けなければ前後に少しずつずらす
+        int placed = 0;
+        bool AlongWall(Piece p, float h, bool west, float a, float aMin, float aMax)
+        {
+            if (p == null) return false;
+            float hw = HalfW(p, h), hd = HalfD(p, h);
+            if (hd * 2f > band - 0.1f) hd = Mathf.Max(0.05f, band * 0.5f - 0.05f);
+            float inset = hd + 0.08f * cellSize;
+            float x = west ? x0 + inset : x1 - inset;
+            float yaw = west ? 90f : -90f;
+            float r = Mathf.Max(hw, hd);
+            for (int k = 0; k < 9; k++)
+            {
+                float off = (k % 2 == 1 ? 1 : -1) * ((k + 1) / 2) * 0.35f * cellSize;
+                float z = a + off;
+                if (z - hw < aMin || z + hw > aMax) continue;
+                if (!Free(x, z, r * 0.95f)) continue;
+                Put(p, x, z, yaw, h);
+                placed++;
+                return true;
+            }
+            return false;
+        }
+
+        // ---- 左右の壁: 付け柱で区切った区画ごとに、奥=本棚 手前=武器立て
+        float sideLen = z1 - z0;
+        int pe2 = Mathf.Max(2, pilasterSpacingCells);
+        var marks = new List<float> { z0 + cornerR };
+        if (wallPilasters)
+            for (float a = pe2 * cellSize; a < sideLen - 0.5f * cellSize; a += pe2 * cellSize) marks.Add(z0 + a);
+        marks.Add(z1 - cornerR);
+        float libraryFrom = z1 - sideLen * libraryRatio; // これより奥が書庫
+        for (int side = 0; side < 2; side++)
+        {
+            bool west = side == 0;
+            if (west ? !wallWest : !wallEast) continue;
+            for (int i = 0; i + 1 < marks.Count; i++)
+            {
+                float a0 = marks[i] + 0.3f * cellSize, a1 = marks[i + 1] - 0.3f * cellSize;
+                if (a1 - a0 < 1f * cellSize) continue;
+                float mid = (a0 + a1) * 0.5f;
+                bool library = mid >= libraryFrom;
+                // 最も手前(カメラ側)の区画は物資置き場にするので空ける
+                if (cornerStorage && i == 0 && !library) continue;
+                Piece p = library ? shelf : rack;
+                if (p == null) continue;
+                float h = library ? bookshelfHeight : weaponRackHeight;
+                int n = library ? shelvesPerBay : racksPerBay;
+                if (n <= 0) continue;
+                float w = HalfW(p, h) * 2f + 0.06f * cellSize;
+                // 区画の中央に n 個ならべる(本棚は隙間なく、武器立ては少し空ける)
+                float step = library ? w : w + 0.8f * cellSize;
+                float first = mid - step * (n - 1) * 0.5f;
+                for (int k = 0; k < n; k++)
+                    AlongWall(p, h, west, first + step * k, a0, a1);
+                // 武器立ての列の両端に樽
+                if (!library && barrel != null && barrelsBesideRacks > 0 &&
+                    (barrelLayout == BarrelLayout.武器立ての横 || barrelLayout == BarrelLayout.隅と武器立ての横))
+                {
+                    float bw = HalfW(barrel, barrelHeight) * 2f;
+                    float rowHalf = step * (n - 1) * 0.5f + HalfW(p, h);
+                    for (int e = 0; e < barrelsBesideRacks; e++)
+                    {
+                        float sign = e == 0 ? 1f : -1f; // 1個目は奥側、2個目は手前側
+                        float a = mid + sign * (rowHalf + Mathf.Max(0f, barrelGap) + bw * 0.5f + 0.1f * cellSize);
+                        AlongWall(barrel, barrelHeight, west, a, a0, a1);
+                    }
+                }
+            }
+        }
+
+        // 燭台の灯り
+        void CandleLight(GameObject c)
+        {
+            if (c == null || candle == null) return;
+            GameObject lg = new GameObject("CandleLight");
+            lg.transform.SetParent(c.transform, false);
+            lg.transform.localPosition = new Vector3(0f, candle.bounds.size.y * 0.95f, 0f);
+            Light l = lg.AddComponent<Light>();
+            l.type = LightType.Point;
+            l.color = candleLightColor;
+            l.range = Mathf.Max(0.5f, candleLightRange) * cellSize;
+            l.intensity = Mathf.Max(0f, candleLightIntensity);
+            l.shadows = LightShadows.None;
+        }
+        // 燭台を置く。重なるときは(自動でずらす設定なら)近くの空いた所を探す
+        GameObject PutCandle(float x, float z, float yaw, float dxSign, float dzSign)
+        {
+            float r = 0.3f * cellSize;
+            if (candleAutoShift && !Free(x, z, r))
+            {
+                bool ok = false;
+                foreach (float dz in new[] { 0f, 0.3f, 0.6f })
+                {
+                    foreach (float dx in new[] { -0.25f, 0.35f, 0.75f, -0.5f })
+                    {
+                        float tx = x + dxSign * dx * cellSize, tz = z + dzSign * dz * cellSize;
+                        if (Free(tx, tz, r)) { x = tx; z = tz; ok = true; break; }
+                    }
+                    if (ok) break;
+                }
+                if (!ok) return null;
+            }
+            placed++;
+            return Put(candle, x, z, yaw, candelabraHeight);
+        }
+
+        // ---- 奥の壁: 扉の両側に燭台、隅に宝箱
+        if (doorCandelabra && candle != null && wallNorth && doorHalfSpan > 0f)
+        {
+            for (int k = -1; k <= 1; k += 2)
+            {
+                float x = cx + k * (doorHalfSpan + doorCandleFromDoor * cellSize);
+                float z = z1 - Mathf.Clamp(doorCandleFromWall * cellSize, 0.2f * cellSize, band - 0.2f * cellSize);
+                // ずらすときは 扉から離れる向き・部屋の内側へ
+                GameObject c = PutCandle(x, z, 180f, k, -1f);
+                if (candelabraLight) CandleLight(c);
+            }
+        }
+        if (cornerChests && chest != null)
+        {
+            float hw = HalfW(chest, chestHeight), hd = HalfD(chest, chestHeight);
+            for (int k = -1; k <= 1; k += 2)
+            {
+                // 隅の柱の少し内側、奥の壁に背を向ける
+                float z = z1 - Mathf.Min(band * 0.5f, hd + 0.15f * cellSize) - 0.05f;
+                for (int t = 0; t < 6; t++)
+                {
+                    float x = k < 0 ? x0 + cornerR + hw + 0.1f + t * 0.4f * cellSize
+                                    : x1 - cornerR - hw - 0.1f - t * 0.4f * cellSize;
+                    if (!Free(x, z, Mathf.Max(hw, hd) * 0.9f)) continue;
+                    Put(chest, x, z, 180f, chestHeight);
+                    placed++;
+                    break;
+                }
+            }
+        }
+
+        // ---- 手前の隅: 木箱を積み、樽を添える
+        if (cornerStorage && (crate != null || barrel != null))
+        {
+            for (int k = -1; k <= 1; k += 2)
+            {
+                bool west = k < 0;
+                float sx = west ? 1f : -1f;          // 壁から内側へ
+                float baseX = west ? x0 : x1;
+                float baseZ = z0 + cornerR + 0.2f * cellSize;
+                if (crate != null)
+                {
+                    float cw = HalfW(crate, crateHeight) * 2f;
+                    float x = baseX + sx * (cw * 0.5f + 0.1f * cellSize);
+                    float zA = baseZ + cw * 0.5f, zB = zA + cw + 0.04f;
+                    if (Free(x, zA, cw * 0.45f))
+                    {
+                        Put(crate, x, zA, (float)rng.NextDouble() * 10f - 5f, crateHeight);
+                        placed++;
+                        if (Free(x, zB, cw * 0.45f)) { Put(crate, x, zB, (float)rng.NextDouble() * 10f - 5f, crateHeight); placed++; }
+                        // 2段目(1個だけ、少し回して)
+                        float u = Scale(crate, crateHeight * 0.85f);
+                        Place(crate, parent, new Vector3(x, floorTop + crateHeight, (zA + zB) * 0.5f),
+                            20f + (float)rng.NextDouble() * 15f + flipYaw, Vector3.one * u, false, null, Color.white);
+                        placed++;
+                    }
+                }
+                if (barrel != null && barrelsPerCorner > 0 &&
+                    (barrelLayout == BarrelLayout.手前の隅 || barrelLayout == BarrelLayout.隅と武器立ての横))
+                {
+                    float bw = HalfW(barrel, barrelHeight) * 2f;
+                    float g = Mathf.Max(0f, barrelGap);
+                    float cwid = crate != null ? HalfW(crate, crateHeight) * 2f : 0f;
+                    float ox = barrelCornerOffset.x * cellSize, oz = barrelCornerOffset.y * cellSize;
+                    for (int t = 0; t < barrelsPerCorner; t++)
+                    {
+                        float x, z;
+                        if (barrelRow)
+                        {
+                            // 横の壁沿いに1列(木箱の奥から続ける)
+                            x = baseX + sx * (bw * 0.5f + 0.1f * cellSize + ox);
+                            float startZ = baseZ + (crate != null ? cwid * 2f + 0.1f : 0f);
+                            z = startZ + bw * 0.5f + t * (bw + g) + oz;
+                        }
+                        else
+                        {
+                            // 木箱の横に2列で固める
+                            int col = t / 2, row = t % 2;
+                            x = baseX + sx * (cwid + 0.15f * cellSize + bw * (0.5f + col) + g * col + ox);
+                            z = baseZ + bw * 0.5f + row * (bw + g) + col * 0.15f * cellSize + oz;
+                        }
+                        if (!Free(x, z, bw * 0.45f)) continue;
+                        Put(barrel, x, z, (float)rng.NextDouble() * 360f, barrelHeight);
+                        placed++;
+                    }
+                }
+            }
+        }
+
+        // ---- 絨毯の入口(手前)の両側に燭台
+        if (entranceCandelabra && candle != null)
+        {
+            float half = carpetWidthCells * cellSize * 0.5f;
+            for (int k = -1; k <= 1; k += 2)
+            {
+                float x = cx + k * (half + entranceCandleFromCarpet * cellSize);
+                float z = entranceCandleZ * cellSize;
+                GameObject c = PutCandle(x, z, 0f, k, -1f);
+                if (entranceCandleLight) CandleLight(c);
+            }
+        }
+
+        // ---- 自由に置く燭台・樽(マス座標。(0,0)=盤面の左手前のマスの中心)
+        Vector3 CellPos(Vector2 v) => new Vector3((v.x + 0.5f) * cellSize, 0f, (v.y + 0.5f) * cellSize);
+        float FaceCenter(Vector3 pos)
+        {
+            Vector3 d = new Vector3(cx - pos.x, 0f, (z0 + z1) * 0.5f - pos.z);
+            return Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg;
+        }
+        if (candle != null)
+            foreach (Vector2 v in extraCandelabras)
+            {
+                Vector3 pos = CellPos(v);
+                GameObject c = Put(candle, pos.x, pos.z, FaceCenter(pos), candelabraHeight);
+                placed++;
+                if (entranceCandleLight) CandleLight(c);
+            }
+        if (barrel != null)
+            foreach (Vector2 v in extraBarrels)
+            {
+                Vector3 pos = CellPos(v);
+                Put(barrel, pos.x, pos.z, (float)rng.NextDouble() * 360f, barrelHeight);
+                placed++;
+            }
+        Debug.Log($"Castle Stage Generator: 家具を {placed} 個置きました。");
+    }
+
     private void BuildInteriorDecor(Transform parent, float wallThickness)
     {
         float x0 = -outerFloorCells * cellSize, x1 = (gridWidth + outerFloorCells) * cellSize;
