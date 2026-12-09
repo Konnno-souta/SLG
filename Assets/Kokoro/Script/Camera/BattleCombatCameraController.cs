@@ -6,14 +6,14 @@ using UnityEngine.UI;
 public sealed class BattleCombatCameraController
     : MonoBehaviour
 {
-    [Header("ƒJƒƒ‰")]
+    [Header("ã‚«ãƒ¡ãƒ©")]
     [SerializeField]
     private Camera targetCamera;
 
     [SerializeField]
     private Behaviour[] temporarilyDisabledScripts;
 
-    [Header("í“¬‰‰o—pƒXƒe[ƒW")]
+    [Header("æˆ¦é—˜æ¼”å‡ºç”¨ã‚¹ãƒ†ãƒ¼ã‚¸")]
     [SerializeField]
     private bool useDuelStage = true;
 
@@ -23,7 +23,7 @@ public sealed class BattleCombatCameraController
     [SerializeField]
     private Transform duelCameraPoint;
 
-    [Header("í“¬‚ÌƒJƒƒ‰ˆÊ’u")]
+    [Header("æˆ¦é—˜æ™‚ã®ã‚«ãƒ¡ãƒ©ä½ç½®")]
     [SerializeField, Min(0.1f)]
     private float backDistance = 3.5f;
 
@@ -36,7 +36,7 @@ public sealed class BattleCombatCameraController
     [SerializeField]
     private float focusHeight = 1.0f;
 
-    [Header("í“¬‚Ì‰æŠp")]
+    [Header("æˆ¦é—˜æ™‚ã®ç”»è§’")]
     [SerializeField]
     private bool usePerspectiveForCombat = true;
 
@@ -46,18 +46,18 @@ public sealed class BattleCombatCameraController
     [SerializeField, Min(0.5f)]
     private float combatOrthographicSize = 2.8f;
 
-    [Header("Ø‚è‘Ö‚¦ŠÔ")]
+    [Header("åˆ‡ã‚Šæ›¿ãˆæ™‚é–“")]
     [SerializeField, Min(0f)]
     private float enterDuration = 0.6f;
 
     [SerializeField, Min(0f)]
     private float exitDuration = 0.5f;
 
-    [Header("UŒ‚‘O‚Ì‘Ò‹@ŠÔ")]
+    [Header("æ”»æ’ƒå‰ã®å¾…æ©Ÿæ™‚é–“")]
     [SerializeField, Min(0f)]
     private float holdBeforeAttack = 1f;
 
-    [Header("‹ßÚUŒ‚‰‰o")]
+    [Header("è¿‘æ¥æ”»æ’ƒæ¼”å‡º")]
     [SerializeField]
     private bool enableMeleeApproach = true;
 
@@ -67,7 +67,7 @@ public sealed class BattleCombatCameraController
     [SerializeField, Min(0.1f)]
     private float meleeStopDistance = 1.35f;
 
-    [Header("UŒ‚Œã‚ÌŒã‘Ş‰‰o")]
+    [Header("æ”»æ’ƒå¾Œã®å¾Œé€€æ¼”å‡º")]
     [SerializeField, Min(0f)]
     private float hitPauseBeforeRetreat = 0.12f;
 
@@ -77,16 +77,16 @@ public sealed class BattleCombatCameraController
     [SerializeField, Min(0.1f)]
     private float retreatSpeed = 9f;
 
-    [Header("”í’eŒã‚ÌƒJƒƒ‰•Û")]
+    [Header("è¢«å¼¾å¾Œã®ã‚«ãƒ¡ãƒ©ä¿æŒ")]
     [SerializeField, Min(0f)]
     private float holdAfterHit = 0.8f;
 
-    [Header("í“¬ê—pUI")]
+    [Header("æˆ¦é—˜å°‚ç”¨UI")]
     [SerializeField]
     private BattleDuelHUD duelHud;
 
     // ====================================
-    // Œ³‚ÌƒJƒƒ‰ó‘Ô
+    // å…ƒã®ã‚«ãƒ¡ãƒ©çŠ¶æ…‹
     // ====================================
 
     private Vector3 savedPosition;
@@ -102,7 +102,7 @@ public sealed class BattleCombatCameraController
     private bool[] previousScriptStates;
 
     // ====================================
-    // ‰‰o—p
+    // æ¼”å‡ºç”¨
     // ====================================
 
     private GameObject fadeRoot;
@@ -110,7 +110,7 @@ public sealed class BattleCombatCameraController
 
     private GameObject duelEffectRoot;
 
-    // ‹ßÚUŒ‚‚ÌˆÚ“®ó‘Ô
+    // è¿‘æ¥æ”»æ’ƒã®ç§»å‹•çŠ¶æ…‹
     private Transform movingActor;
     private Vector3 approachStartPosition;
     private Vector3 approachDirection;
@@ -140,14 +140,14 @@ public sealed class BattleCombatCameraController
         if (targetCamera == null)
         {
             Debug.LogError(
-                "í“¬ƒJƒƒ‰FCamera‚ªİ’è‚³‚ê‚Ä‚¢‚Ü‚¹‚ñB",
+                "æˆ¦é—˜ã‚«ãƒ¡ãƒ©ï¼šCameraãŒè¨­å®šã•ã‚Œã¦ã„ã¾ã›ã‚“ã€‚",
                 this
             );
         }
     }
 
     // ====================================
-    // í“¬ƒJƒƒ‰‚ÖˆÚs
+    // æˆ¦é—˜ã‚«ãƒ¡ãƒ©ã¸ç§»è¡Œ
     // ====================================
 
     public IEnumerator EnterCombat(
@@ -171,14 +171,14 @@ public sealed class BattleCombatCameraController
         movingActor = null;
 
         // ====================================
-        // í“¬‰‰o—pƒXƒe[ƒW
+        // æˆ¦é—˜æ¼”å‡ºç”¨ã‚¹ãƒ†ãƒ¼ã‚¸
         // ====================================
 
         if (TryPrepareDuelStage(attacker, target))
         {
             usingDuelStage = true;
 
-            // ˆÃ“]
+            // æš—è»¢
             yield return FadeTo(
                 1f,
                 enterDuration * 0.5f
@@ -201,7 +201,7 @@ public sealed class BattleCombatCameraController
             targetCamera.fieldOfView =
                 combatFieldOfView;
 
-            // í“¬ê—pUI‚ğŠJn
+            // æˆ¦é—˜å°‚ç”¨UIã‚’é–‹å§‹
             if (duelHud == null && duelActors != null)
             {
                 duelHud =
@@ -219,13 +219,13 @@ public sealed class BattleCombatCameraController
                 );
             }
 
-            // –¾“]
+            // æ˜è»¢
             yield return FadeTo(
                 0f,
                 enterDuration * 0.5f
             );
 
-            // ‡@ ƒLƒƒƒ‰ƒNƒ^[‚ğ1•bŠÔŒ©‚¹‚é
+            // â‘  ã‚­ãƒ£ãƒ©ã‚¯ã‚¿ãƒ¼ã‚’1ç§’é–“è¦‹ã›ã‚‹
             if (holdBeforeAttack > 0f)
             {
                 yield return new WaitForSecondsRealtime(
@@ -233,7 +233,7 @@ public sealed class BattleCombatCameraController
                 );
             }
 
-            // ‡A ‹ßÚUŒ‚‚Ìê‡‚¾‚¯Ú‹ß
+            // â‘¡ è¿‘æ¥æ”»æ’ƒã®å ´åˆã ã‘æ¥è¿‘
             if (IsUsingDuelStage &&
                 enableMeleeApproach &&
                 IsMeleeAttacker(attacker))
@@ -244,12 +244,12 @@ public sealed class BattleCombatCameraController
                 );
             }
 
-            // ‡B Šù‘¶‚ÌUŒ‚ƒGƒtƒFƒNƒgˆ—‚Ö
+            // â‘¢ æ—¢å­˜ã®æ”»æ’ƒã‚¨ãƒ•ã‚§ã‚¯ãƒˆå‡¦ç†ã¸
             yield break;
         }
 
         // ====================================
-        // ]—ˆ‚Ìí“¬ƒJƒƒ‰ˆ—
+        // å¾“æ¥ã®æˆ¦é—˜ã‚«ãƒ¡ãƒ©å‡¦ç†
         // ====================================
 
         Vector3 attackerPosition =
@@ -308,8 +308,56 @@ public sealed class BattleCombatCameraController
         );
     }
 
+    /// <summary>
+    /// å…ˆæ”»ã®è¢«å¼¾å¾Œã€åŒã˜æˆ¦é—˜æ¼”å‡ºå†…ã§åæ’ƒå´ã¸åˆ‡ã‚Šæ›¿ãˆã‚‹ã€‚
+    /// æœ¬ç‰©ã®ãƒ¦ãƒ‹ãƒƒãƒˆã®åº§æ¨™ãƒ»ã‚«ãƒ¡ãƒ©ä¿å­˜çŠ¶æ…‹ã¯å¤‰æ›´ã—ãªã„ã€‚
+    /// </summary>
+    public IEnumerator PrepareCounterAttack(
+        UnitView counterAttacker, UnitView target)
+    {
+        if (!hasSavedState ||
+            !BattleUnitLife.IsAlive(counterAttacker) ||
+            !BattleUnitLife.IsAlive(target))
+            yield break;
+
+        yield return new WaitForSecondsRealtime(
+            Mathf.Max(0.2f, hitPauseBeforeRetreat));
+
+        // æœ€åˆã®æ”»æ’ƒå´ã‚’å…ƒã®ç«‹ã¡ä½ç½®ã¸æˆ»ã™ã€‚
+        if (IsUsingDuelStage && movingActor != null)
+            yield return MoveActor(movingActor, approachStartPosition, retreatSpeed);
+
+        movingActor = null;
+
+        if (!IsInCombat ||
+            !BattleUnitLife.IsAlive(counterAttacker) ||
+            !BattleUnitLife.IsAlive(target))
+            yield break;
+
+        if (!IsUsingDuelStage || duelActors == null)
+            yield break;
+
+        Transform counterActor = duelActors.GetActorTransform(counterAttacker);
+        Transform targetActor = duelActors.GetActorTransform(target);
+
+        // ã‹ã°ã†ç­‰ã§åæ’ƒã™ã‚‹ãƒ¦ãƒ‹ãƒƒãƒˆã®æ¼”å‡ºãƒ¢ãƒ‡ãƒ«ãŒãªã„å ´åˆã®ã¿å†æº–å‚™ã€‚
+        if (counterActor == null || targetActor == null ||
+            counterActor == counterAttacker.transform ||
+            targetActor == target.transform)
+        {
+            yield return ExitCombat(false);
+            if (BattleUnitLife.IsAlive(counterAttacker) && BattleUnitLife.IsAlive(target))
+                yield return EnterCombat(counterAttacker, target);
+            yield break;
+        }
+
+        // å¼“ãƒ»é­”æ³•ã¯ãã®ä½ç½®ã‹ã‚‰ã€è¿‘æ¥ã¯ç´ æ—©ãæ¥è¿‘ã™ã‚‹ã€‚
+        if (enableMeleeApproach && IsMeleeAttacker(counterAttacker))
+            yield return ApproachTarget(counterAttacker, target);
+    }
+
     // ====================================
-    // ‹ßÚƒNƒ‰ƒX”»’è
+    // è¿‘æ¥ã‚¯ãƒ©ã‚¹åˆ¤å®š
     // ====================================
 
     private bool IsMeleeAttacker(UnitView attacker)
@@ -339,7 +387,7 @@ public sealed class BattleCombatCameraController
             case "PALADIN":
                 return true;
 
-            // ‹|E–‚–@‚ÍÚ‹ß‚µ‚È‚¢
+            // å¼“ãƒ»é­”æ³•ã¯æ¥è¿‘ã—ãªã„
             case "ARTEMIS":
             case "LIGHT SORCERER":
             case "DARK WIZARD":
@@ -351,7 +399,7 @@ public sealed class BattleCombatCameraController
     }
 
     // ====================================
-    // ‹ßÚUŒ‚F“G‚Ö‘f‘‚­Ú‹ß
+    // è¿‘æ¥æ”»æ’ƒï¼šæ•µã¸ç´ æ—©ãæ¥è¿‘
     // ====================================
 
     private IEnumerator ApproachTarget(
@@ -369,7 +417,7 @@ public sealed class BattleCombatCameraController
         Transform targetActor =
             duelActors.GetActorTransform(target);
 
-        // –{•¨‚Ìƒ†ƒjƒbƒg‚Íâ‘Î‚É“®‚©‚³‚È‚¢B
+        // æœ¬ç‰©ã®ãƒ¦ãƒ‹ãƒƒãƒˆã¯çµ¶å¯¾ã«å‹•ã‹ã•ãªã„ã€‚
         if (attackerActor == null ||
             targetActor == null ||
             attackerActor == attacker.transform ||
@@ -393,7 +441,7 @@ public sealed class BattleCombatCameraController
 
         direction.Normalize();
 
-        // Œã‘Ş—p‚ÉˆÚ“®‘O‚Ìó‘Ô‚ğ‹L˜^
+        // å¾Œé€€ç”¨ã«ç§»å‹•å‰ã®çŠ¶æ…‹ã‚’è¨˜éŒ²
         movingActor = attackerActor;
 
         approachStartPosition =
@@ -408,14 +456,14 @@ public sealed class BattleCombatCameraController
         destination.y =
             attackerActor.position.y;
 
-        // ‘Šè‚Ì•ûŒü‚ÉŒü‚­
+        // ç›¸æ‰‹ã®æ–¹å‘ã«å‘ã
         attackerActor.rotation =
             Quaternion.LookRotation(
                 direction,
                 Vector3.up
             );
 
-        // ƒXƒs[ƒhd‹‚ÌÚ‹ß
+        // ã‚¹ãƒ”ãƒ¼ãƒ‰é‡è¦–ã®æ¥è¿‘
         yield return MoveActor(
             attackerActor,
             destination,
@@ -424,7 +472,7 @@ public sealed class BattleCombatCameraController
     }
 
     // ====================================
-    // UŒ‚ŒãF­‚µŒã‘Ş
+    // æ”»æ’ƒå¾Œï¼šå°‘ã—å¾Œé€€
     // ====================================
 
     private IEnumerator RetreatAfterHit()
@@ -435,14 +483,14 @@ public sealed class BattleCombatCameraController
             yield break;
         }
 
-        // UŒ‚‚ÅÚ‹ß‚µ‚½‹——£‚ğŠm”F
+        // æ”»æ’ƒã§æ¥è¿‘ã—ãŸè·é›¢ã‚’ç¢ºèª
         float movedDistance = Vector3.Dot(
             movingActor.position -
             approachStartPosition,
             approachDirection
         );
 
-        // Å‰‚ÌˆÊ’u‚æ‚èŒã‚ë‚É‚Í‰º‚ª‚ç‚È‚¢
+        // æœ€åˆã®ä½ç½®ã‚ˆã‚Šå¾Œã‚ã«ã¯ä¸‹ãŒã‚‰ãªã„
         float distance = Mathf.Min(
             retreatDistance,
             Mathf.Max(0f, movedDistance)
@@ -457,7 +505,7 @@ public sealed class BattleCombatCameraController
             movingActor.position -
             approachDirection * distance;
 
-        // Œü‚«‚Í‚»‚Ì‚Ü‚ÜŒã‘Ş‚·‚é
+        // å‘ãã¯ãã®ã¾ã¾å¾Œé€€ã™ã‚‹
         yield return MoveActor(
             movingActor,
             destination,
@@ -466,7 +514,7 @@ public sealed class BattleCombatCameraController
     }
 
     // ====================================
-    // ‰‰o—pƒ‚ƒfƒ‹‚ÌˆÚ“®
+    // æ¼”å‡ºç”¨ãƒ¢ãƒ‡ãƒ«ã®ç§»å‹•
     // ====================================
 
     private IEnumerator MoveActor(
@@ -499,7 +547,7 @@ public sealed class BattleCombatCameraController
     }
 
     // ====================================
-    // í“¬ƒXƒe[ƒW€”õ
+    // æˆ¦é—˜ã‚¹ãƒ†ãƒ¼ã‚¸æº–å‚™
     // ====================================
 
     private bool TryPrepareDuelStage(
@@ -532,7 +580,7 @@ public sealed class BattleCombatCameraController
         if (duelCameraPoint == null)
         {
             Debug.LogWarning(
-                "CameraPoint‚ªİ’è‚³‚ê‚Ä‚¢‚Ü‚¹‚ñB",
+                "CameraPointãŒè¨­å®šã•ã‚Œã¦ã„ã¾ã›ã‚“ã€‚",
                 this
             );
 
@@ -567,7 +615,7 @@ public sealed class BattleCombatCameraController
     }
 
     // ====================================
-    // ƒGƒtƒFƒNƒgÄ¶ˆÊ’u‚Ìæ“¾
+    // ã‚¨ãƒ•ã‚§ã‚¯ãƒˆå†ç”Ÿä½ç½®ã®å–å¾—
     // ====================================
 
     public Transform GetEffectTransform(
@@ -602,7 +650,7 @@ public sealed class BattleCombatCameraController
     }
 
     // ====================================
-    // “Š‰e•û®
+    // æŠ•å½±æ–¹å¼
     // ====================================
 
     private void ApplyCombatProjection()
@@ -625,7 +673,7 @@ public sealed class BattleCombatCameraController
     }
 
     // ====================================
-    // ’ÊíƒJƒƒ‰‚Ö•œ‹A
+    // é€šå¸¸ã‚«ãƒ¡ãƒ©ã¸å¾©å¸°
     // ====================================
 
     public IEnumerator ExitCombat(
@@ -644,7 +692,7 @@ public sealed class BattleCombatCameraController
 
         if (waitAfterHit)
         {
-            // ‡C ”í’e’¼ŒãA­‚µŠÔ‚ğ’u‚¢‚ÄŒã‘Ş
+            // â‘£ è¢«å¼¾ç›´å¾Œã€å°‘ã—é–“ã‚’ç½®ã„ã¦å¾Œé€€
             if (IsUsingDuelStage &&
                 movingActor != null)
             {
@@ -658,7 +706,7 @@ public sealed class BattleCombatCameraController
                 yield return RetreatAfterHit();
             }
 
-            // ‡D í“¬Œ‹‰Ê‚ğŒ©‚¹‚é
+            // â‘¤ æˆ¦é—˜çµæœã‚’è¦‹ã›ã‚‹
             if (holdAfterHit > 0f)
             {
                 yield return new WaitForSecondsRealtime(
@@ -672,7 +720,7 @@ public sealed class BattleCombatCameraController
             yield break;
         }
 
-        // ‡E Œ³‚Ìƒ}ƒbƒv‚Ö–ß‚é
+        // â‘¥ å…ƒã®ãƒãƒƒãƒ—ã¸æˆ»ã‚‹
         if (usingDuelStage)
         {
             yield return FadeTo(
@@ -696,7 +744,7 @@ public sealed class BattleCombatCameraController
         }
         else
         {
-            // ]—ˆ‚Ì•œ‹A‰‰o
+            // å¾“æ¥ã®å¾©å¸°æ¼”å‡º
             yield return AnimateCamera(
                 savedPosition,
                 savedRotation,
@@ -715,7 +763,7 @@ public sealed class BattleCombatCameraController
     }
 
     // ====================================
-    // í“¬ƒXƒe[ƒWíœ
+    // æˆ¦é—˜ã‚¹ãƒ†ãƒ¼ã‚¸å‰Šé™¤
     // ====================================
 
     private void ClearDuelStage()
@@ -743,7 +791,7 @@ public sealed class BattleCombatCameraController
     }
 
     // ====================================
-    // ˆÃ“]—pCanvas‚Ì¶¬
+    // æš—è»¢ç”¨Canvasã®ç”Ÿæˆ
     // ====================================
 
     private void CreateFadeCanvas()
@@ -806,7 +854,7 @@ public sealed class BattleCombatCameraController
     }
 
     // ====================================
-    // ˆÃ“]E–¾“]
+    // æš—è»¢ãƒ»æ˜è»¢
     // ====================================
 
     private IEnumerator FadeTo(
@@ -871,7 +919,7 @@ public sealed class BattleCombatCameraController
     }
 
     // ====================================
-    // ]—ˆ‚ÌŠŠ‚ç‚©‚ÈƒJƒƒ‰ˆÚ“®
+    // å¾“æ¥ã®æ»‘ã‚‰ã‹ãªã‚«ãƒ¡ãƒ©ç§»å‹•
     // ====================================
 
     private IEnumerator AnimateCamera(
@@ -961,7 +1009,7 @@ public sealed class BattleCombatCameraController
     }
 
     // ====================================
-    // Œ³‚ÌƒJƒƒ‰ó‘Ô‚ğ•Û‘¶
+    // å…ƒã®ã‚«ãƒ¡ãƒ©çŠ¶æ…‹ã‚’ä¿å­˜
     // ====================================
 
     private void SaveCameraState()
@@ -1005,7 +1053,7 @@ public sealed class BattleCombatCameraController
     }
 
     // ====================================
-    // ’ÊíƒJƒƒ‰‘€ì‚ğˆê’â~
+    // é€šå¸¸ã‚«ãƒ¡ãƒ©æ“ä½œã‚’ä¸€æ™‚åœæ­¢
     // ====================================
 
     private void SuspendCameraScripts()
@@ -1087,7 +1135,7 @@ public sealed class BattleCombatCameraController
     }
 
     // ====================================
-    // ’†’f‚Ì•œ‹A
+    // ä¸­æ–­æ™‚ã®å¾©å¸°
     // ====================================
 
     private void RestoreImmediately()

@@ -8,6 +8,9 @@ using UnityEngine.UI;
 /// </summary>
 public sealed class AttackTargetPreviewPanel : MonoBehaviour
 {
+    [Header("反撃の射程判定（空なら自動検索）")]
+    [SerializeField] private BattleGrid grid;
+
     [Header("UI参照")]
     [SerializeField] private GameObject panelRoot;
     [SerializeField] private TMP_Text informationText;
@@ -23,6 +26,8 @@ public sealed class AttackTargetPreviewPanel : MonoBehaviour
     [Header("攻撃側HPバー")]
     [SerializeField] private GameObject attackerBarRoot;
     [SerializeField] private Image attackerHpFill;
+    // 前回のHPバーを再利用。反撃で減る部分は実行時に自動生成する。
+    private Image attackerDamageFill;
 
     [Header("防御側HPバー（既存の予測バーを再利用）")]
     [SerializeField] private GameObject forecastBarRoot;
@@ -51,6 +56,9 @@ public sealed class AttackTargetPreviewPanel : MonoBehaviour
         {
             Debug.LogWarning("攻撃予測HPバーの参照が不足しています。戦闘UIセットアップを実行してください。", this);
         }
+
+        if (grid == null)
+            grid = FindFirstObjectByType<BattleGrid>();
 
         Hide();
     }
@@ -115,16 +123,20 @@ public sealed class AttackTargetPreviewPanel : MonoBehaviour
             return;
         }
 
-        if (!BattleAttackExecutor.TryPreview(
-            attacker, target, out BattleAttackPreview preview))
+        if (grid == null)
+            grid = FindFirstObjectByType<BattleGrid>();
+
+        if (!BattleCounterAttack.TryPreviewExchange(
+            grid, attacker, target, out BattleExchangePreview exchange))
         {
             ShowMessage("【攻撃予測なし】\n攻撃情報を取得できません。");
-            ShowCharacterCards(attacker, target, null, false);
+            ShowCharacterCards(attacker, target, null, null, false, false);
             return;
         }
 
-        UnitView actualTarget = preview.ActualDefender != null
-            ? preview.ActualDefender : target;
+        BattleAttackPreview first = exchange.FirstAttack;
+        UnitView actualTarget = first.ActualDefender != null
+            ? first.ActualDefender : target;
 
         if (!BattleUnitLife.IsAlive(actualTarget))
         {
@@ -132,30 +144,77 @@ public sealed class AttackTargetPreviewPanel : MonoBehaviour
             return;
         }
 
-        // 中央は攻撃方向と予測ダメージだけを表示する。
-        informationText.text =
-            "<size=60><b>→</b></size>\n" +
-            $"<size=36><b><color=#9A3535>{preview.AppliedDamage}</color></b></size>\n" +
-            "<size=22>ダメージ</size>";
+        int? attackerRemainingHP = null;
 
-        // かばう等が発動した場合は、実際に被弾するユニットを表示。
-        ShowCharacterCards(
-            attacker, actualTarget, preview.RemainingHP,
-            actualTarget != target);
+        // 中央に先攻・反撃の方向とダメージを2段で表示。
+        string firstLine =
+            $"<size=30>先攻</size>  <size=40><b>→</b></size>  " +
+            $"<size=36><b><color=#9A3535>{first.AppliedDamage}</color></b></size>";
+
+        string counterLine;
+        if (exchange.HasCounter)
+        {
+            BattleAttackPreview counter = exchange.CounterAttack;
+            UnitView counterHitTarget = counter.ActualDefender ?? attacker;
+
+            counterLine =
+                $"<size=36><b><color=#9A3535>{counter.AppliedDamage}</color></b></size>  " +
+                "<size=40><b>←</b></size>  <size=30>反撃</size>";
+
+            if (counterHitTarget == attacker)
+                attackerRemainingHP = counter.RemainingHP;
+            else if (counterHitTarget != null &&
+                     counterHitTarget.State != null &&
+                     counterHitTarget.State.CombatStats != null)
+            {
+                // 別の味方がかばう場合、左側のHPを誤って減らさない。
+                counterLine +=
+                    $"\n<size=20>かばう：{counterHitTarget.State.CombatStats.CharacterName}" +
+                    $" HP {counter.RemainingHP}</size>";
+            }
+        }
+        else
+        {
+            string reason;
+            switch (exchange.CounterStatus)
+            {
+                case BattleCounterStatus.Defeated:
+                    reason = "撃破予測";
+                    break;
+                case BattleCounterStatus.OutOfRange:
+                    reason = "射程外";
+                    break;
+                default:
+                    reason = "反撃不可";
+                    break;
+            }
+            counterLine = $"<size=25>反撃なし（{reason}）</size>";
+        }
+
+        informationText.text =
+            firstLine + "\n" + counterLine +
+            "\n<size=18>通常攻撃・反撃の予測</size>";
+
+        ShowCharacterCards(attacker, actualTarget, attackerRemainingHP,
+            first.RemainingHP, actualTarget != target, exchange.HasCounter);
     }
 
     private void ShowCharacterCards(
-        UnitView attacker, UnitView defender, int? remainingHP, bool redirected)
+        UnitView attacker, UnitView defender,
+        int? attackerRemainingHP, int? defenderRemainingHP,
+        bool redirected, bool hasCounter)
     {
         if (characterCards != null)
             characterCards.SetActive(true);
 
-        SetCard(attacker, attackerPortrait, attackerInfo, "攻撃側", null);
+        SetCard(attacker, attackerPortrait, attackerInfo, "先攻", attackerRemainingHP);
+        string defenderRole = hasCounter ? "後攻" : "防御側";
+        if (redirected) defenderRole += "（対象変更）";
         SetCard(defender, defenderPortrait, defenderInfo,
-            redirected ? "防御側（対象変更）" : "防御側", remainingHP);
+            defenderRole, defenderRemainingHP);
 
-        UpdateAttackerBar(attacker);
-        UpdateDefenderBar(defender, remainingHP);
+        UpdateAttackerBar(attacker, attackerRemainingHP);
+        UpdateDefenderBar(defender, defenderRemainingHP);
     }
 
     private void SetCard(
@@ -201,7 +260,7 @@ public sealed class AttackTargetPreviewPanel : MonoBehaviour
             info.text += "\n<size=20><color=#9A3535>戦闘不能予測</color></size>";
     }
 
-    private void UpdateAttackerBar(UnitView attacker)
+    private void UpdateAttackerBar(UnitView attacker, int? remainingHP)
     {
         if (attackerBarRoot == null || attackerHpFill == null)
             return;
@@ -222,9 +281,60 @@ public sealed class AttackTargetPreviewPanel : MonoBehaviour
 
         ShowBar(attackerBarRoot);
 
-        // 青色・光沢・区切り線は元のHPFrameから引き継ぐ。
-        SetFill(attackerHpFill,
-            (float)stats.CurrentHP / stats.MaxHP);
+        int hpAfter = remainingHP ?? stats.CurrentHP;
+        hpAfter = Mathf.Clamp(hpAfter, 0, stats.CurrentHP);
+
+        // 元の青HPバーの下に金色の予測ダメージを重ねる。
+        if (hpAfter < stats.CurrentHP)
+        {
+            Image layer = GetAttackerDamageFill();
+            if (layer != null)
+            {
+                layer.color = damageColor;
+                SetFill(layer, (float)stats.CurrentHP / stats.MaxHP);
+            }
+        }
+        else if (attackerDamageFill != null)
+        {
+            attackerDamageFill.gameObject.SetActive(false);
+        }
+
+        SetFill(attackerHpFill, (float)hpAfter / stats.MaxHP);
+    }
+
+    private Image GetAttackerDamageFill()
+    {
+        if (attackerDamageFill != null)
+            return attackerDamageFill;
+
+        if (attackerHpFill == null || attackerHpFill.transform.parent == null)
+            return null;
+
+        Transform parent = attackerHpFill.transform.parent;
+        Transform existing = parent.Find("CounterDamageFill");
+        if (existing != null)
+        {
+            attackerDamageFill = existing.GetComponent<Image>();
+        }
+
+        if (attackerDamageFill == null)
+        {
+            // 既存のImageと光沢の子を複製。Scene・Prefabは変更しない。
+            GameObject copy = Instantiate(attackerHpFill.gameObject, parent, false);
+            copy.name = "CounterDamageFill";
+            attackerDamageFill = copy.GetComponent<Image>();
+            copy.transform.SetSiblingIndex(attackerHpFill.transform.GetSiblingIndex());
+
+            foreach (Image image in copy.GetComponentsInChildren<Image>(true))
+                image.raycastTarget = false;
+        }
+
+        if (attackerDamageFill.transform.GetSiblingIndex() >
+            attackerHpFill.transform.GetSiblingIndex())
+            attackerDamageFill.transform.SetSiblingIndex(
+                attackerHpFill.transform.GetSiblingIndex());
+
+        return attackerDamageFill;
     }
 
     private void UpdateDefenderBar(UnitView defender, int? remainingHP)

@@ -195,9 +195,10 @@ public sealed class TurnManager : MonoBehaviour
             return;
         }
 
-        // 戦闘カメラ演出中は進行を停止。
-        if (combatCamera != null &&
-            combatCamera.IsInCombat)
+        // 攻撃・反撃・戦闘カメラ演出中は進行を停止。
+        if (BattleCounterAttack.IsResolving ||
+            (selectionController != null && selectionController.IsAttacking) ||
+            (combatCamera != null && combatCamera.IsInCombat))
         {
             return;
         }
