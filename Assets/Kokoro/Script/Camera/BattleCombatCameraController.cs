@@ -3,8 +3,7 @@ using System.Collections;
 using UnityEngine;
 using UnityEngine.UI;
 
-public sealed class BattleCombatCameraController
-    : MonoBehaviour
+public sealed class BattleCombatCameraController : MonoBehaviour
 {
     [Header("カメラ")]
     [SerializeField]
@@ -80,6 +79,19 @@ public sealed class BattleCombatCameraController
     [Header("被弾後のカメラ保持")]
     [SerializeField, Min(0f)]
     private float holdAfterHit = 0.8f;
+
+    [Header("攻撃・反撃エフェクトの終了待ち")]
+    [Tooltip("被弾してから次の動作へ移るまでの最短時間（実時間秒）")]
+    [SerializeField, Min(0f)]
+    private float minimumStrikeHold = 0.45f;
+
+    [Tooltip("先攻の後退が完了してから反撃を開始するまでの間（実時間秒）")]
+    [SerializeField, Min(0f)]
+    private float counterReadyPause = 0.15f;
+
+    [Tooltip("無限ループなどに備えたエフェクト終了待ちの上限（実時間秒）")]
+    [SerializeField, Min(0.1f)]
+    private float maximumEffectWait = 6f;
 
     [Header("戦闘専用UI")]
     [SerializeField]
@@ -163,11 +175,9 @@ public sealed class BattleCombatCameraController
         }
 
         SaveCameraState();
-
         SuspendCameraScripts();
 
         hasSavedState = true;
-
         movingActor = null;
 
         // ====================================
@@ -225,7 +235,7 @@ public sealed class BattleCombatCameraController
                 enterDuration * 0.5f
             );
 
-            // ① キャラクターを1秒間見せる
+            // キャラクターを見せる
             if (holdBeforeAttack > 0f)
             {
                 yield return new WaitForSecondsRealtime(
@@ -233,7 +243,7 @@ public sealed class BattleCombatCameraController
                 );
             }
 
-            // ② 近接攻撃の場合だけ接近
+            // 近接攻撃の場合だけ接近
             if (IsUsingDuelStage &&
                 enableMeleeApproach &&
                 IsMeleeAttacker(attacker))
@@ -244,7 +254,6 @@ public sealed class BattleCombatCameraController
                 );
             }
 
-            // ③ 既存の攻撃エフェクト処理へ
             yield break;
         }
 
@@ -308,52 +317,207 @@ public sealed class BattleCombatCameraController
         );
     }
 
-    /// <summary>
-    /// 先攻の被弾後、同じ戦闘演出内で反撃側へ切り替える。
-    /// 本物のユニットの座標・カメラ保存状態は変更しない。
-    /// </summary>
+    // ====================================
+    // 反撃開始前の準備
+    // ====================================
+
     public IEnumerator PrepareCounterAttack(
-        UnitView counterAttacker, UnitView target)
+        UnitView counterAttacker,
+        UnitView target)
     {
         if (!hasSavedState ||
             !BattleUnitLife.IsAlive(counterAttacker) ||
             !BattleUnitLife.IsAlive(target))
+        {
             yield break;
+        }
 
-        yield return new WaitForSecondsRealtime(
-            Mathf.Max(0.2f, hitPauseBeforeRetreat));
+        // 先攻の攻撃・被弾エフェクトが
+        // 終了するまで待つ。
+        yield return WaitForStrikeEffects();
 
-        // 最初の攻撃側を元の立ち位置へ戻す。
+        if (!IsInCombat)
+        {
+            yield break;
+        }
+
+        // 最初の攻撃側を元の位置へ戻す。
         if (IsUsingDuelStage && movingActor != null)
-            yield return MoveActor(movingActor, approachStartPosition, retreatSpeed);
+        {
+            yield return MoveActor(
+                movingActor,
+                approachStartPosition,
+                retreatSpeed
+            );
+        }
 
         movingActor = null;
+
+        // 後退が完了してから一拍置く。
+        if (counterReadyPause > 0f)
+        {
+            yield return new WaitForSecondsRealtime(
+                counterReadyPause
+            );
+        }
 
         if (!IsInCombat ||
             !BattleUnitLife.IsAlive(counterAttacker) ||
             !BattleUnitLife.IsAlive(target))
+        {
             yield break;
+        }
 
         if (!IsUsingDuelStage || duelActors == null)
+        {
             yield break;
+        }
 
-        Transform counterActor = duelActors.GetActorTransform(counterAttacker);
-        Transform targetActor = duelActors.GetActorTransform(target);
+        Transform counterActor =
+            duelActors.GetActorTransform(counterAttacker);
 
-        // かばう等で反撃するユニットの演出モデルがない場合のみ再準備。
-        if (counterActor == null || targetActor == null ||
+        Transform targetActor =
+            duelActors.GetActorTransform(target);
+
+        // かばうなどで演出モデルが存在しない場合
+        if (counterActor == null ||
+            targetActor == null ||
             counterActor == counterAttacker.transform ||
             targetActor == target.transform)
         {
             yield return ExitCombat(false);
-            if (BattleUnitLife.IsAlive(counterAttacker) && BattleUnitLife.IsAlive(target))
-                yield return EnterCombat(counterAttacker, target);
+
+            if (BattleUnitLife.IsAlive(counterAttacker) &&
+                BattleUnitLife.IsAlive(target))
+            {
+                yield return EnterCombat(
+                    counterAttacker,
+                    target
+                );
+            }
+
             yield break;
         }
 
-        // 弓・魔法はその位置から、近接は素早く接近する。
-        if (enableMeleeApproach && IsMeleeAttacker(counterAttacker))
-            yield return ApproachTarget(counterAttacker, target);
+        // 近接キャラクターは相手へ接近。
+        // 弓・魔法は現在位置から反撃する。
+        if (enableMeleeApproach &&
+            IsMeleeAttacker(counterAttacker))
+        {
+            yield return ApproachTarget(
+                counterAttacker,
+                target
+            );
+        }
+    }
+
+    // ====================================
+    // 攻撃エフェクトの終了待ち
+    // ====================================
+
+    private IEnumerator WaitForStrikeEffects()
+    {
+        float minimum = Mathf.Max(
+            0f,
+            Mathf.Max(
+                minimumStrikeHold,
+                hitPauseBeforeRetreat
+            )
+        );
+
+        float timeout = Mathf.Max(
+            minimum,
+            maximumEffectWait
+        );
+
+        float start = Time.unscaledTime;
+
+        while (IsInCombat)
+        {
+            float elapsed =
+                Time.unscaledTime - start;
+
+            bool playing =
+                HasPlayingDuelEffects();
+
+            // 最低待機時間を過ぎ、
+            // エフェクトも終了している場合。
+            if (elapsed >= minimum && !playing)
+            {
+                yield break;
+            }
+
+            // 無限待機を防ぐ。
+            if (elapsed >= timeout)
+            {
+                if (playing)
+                {
+                    Debug.LogWarning(
+                        "戦闘FXの終了待ちが上限に達しました。" +
+                        "Prefabのlifetimeやループ設定を確認してください。",
+                        this
+                    );
+                }
+
+                yield break;
+            }
+
+            yield return null;
+        }
+    }
+
+    // ====================================
+    // エフェクトが再生中か確認
+    // ====================================
+
+    private bool HasPlayingDuelEffects()
+    {
+        if (!IsUsingDuelStage ||
+            duelEffectRoot == null)
+        {
+            return false;
+        }
+
+        // FEEffectの再生状態を確認。
+        FEEffect[] effects =
+            duelEffectRoot.GetComponentsInChildren<FEEffect>(
+                false
+            );
+
+        foreach (FEEffect effect in effects)
+        {
+            if (effect != null &&
+                effect.isActiveAndEnabled &&
+                effect.IsPlaying)
+            {
+                return true;
+            }
+        }
+
+        // FEEffectを使用していない
+        // ParticleSystemにも対応。
+        ParticleSystem[] particles =
+            duelEffectRoot.GetComponentsInChildren<ParticleSystem>(
+                false
+            );
+
+        foreach (ParticleSystem particle in particles)
+        {
+            if (particle == null ||
+                particle.GetComponentInParent<FEEffect>() != null)
+            {
+                continue;
+            }
+
+            // ループする装飾は待機対象から除外。
+            if (!particle.main.loop &&
+                particle.IsAlive(false))
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     // ====================================
@@ -387,7 +551,6 @@ public sealed class BattleCombatCameraController
             case "PALADIN":
                 return true;
 
-            // 弓・魔法は接近しない
             case "ARTEMIS":
             case "LIGHT SORCERER":
             case "DARK WIZARD":
@@ -417,7 +580,7 @@ public sealed class BattleCombatCameraController
         Transform targetActor =
             duelActors.GetActorTransform(target);
 
-        // 本物のユニットは絶対に動かさない。
+        // 本物のユニットは動かさない。
         if (attackerActor == null ||
             targetActor == null ||
             attackerActor == attacker.transform ||
@@ -441,7 +604,7 @@ public sealed class BattleCombatCameraController
 
         direction.Normalize();
 
-        // 後退用に移動前の状態を記録
+        // 後退用の情報を保存。
         movingActor = attackerActor;
 
         approachStartPosition =
@@ -456,14 +619,13 @@ public sealed class BattleCombatCameraController
         destination.y =
             attackerActor.position.y;
 
-        // 相手の方向に向く
         attackerActor.rotation =
             Quaternion.LookRotation(
                 direction,
                 Vector3.up
             );
 
-        // スピード重視の接近
+        // スピード感を維持して接近。
         yield return MoveActor(
             attackerActor,
             destination,
@@ -483,14 +645,13 @@ public sealed class BattleCombatCameraController
             yield break;
         }
 
-        // 攻撃で接近した距離を確認
         float movedDistance = Vector3.Dot(
             movingActor.position -
             approachStartPosition,
             approachDirection
         );
 
-        // 最初の位置より後ろには下がらない
+        // 元の位置より後ろには下がらない。
         float distance = Mathf.Min(
             retreatDistance,
             Mathf.Max(0f, movedDistance)
@@ -505,7 +666,6 @@ public sealed class BattleCombatCameraController
             movingActor.position -
             approachDirection * distance;
 
-        // 向きはそのまま後退する
         yield return MoveActor(
             movingActor,
             destination,
@@ -619,8 +779,8 @@ public sealed class BattleCombatCameraController
     // ====================================
 
     public Transform GetEffectTransform(
-    UnitView unit,
-    bool isHitTarget = false)
+        UnitView unit,
+        bool isHitTarget = false)
     {
         if (unit == null)
         {
@@ -692,21 +852,23 @@ public sealed class BattleCombatCameraController
 
         if (waitAfterHit)
         {
-            // ④ 被弾直後、少し間を置いて後退
+            // 最後の攻撃エフェクトが終了するまで待つ。
+            // 反撃した場合は反撃エフェクトも待機する。
+            yield return WaitForStrikeEffects();
+
+            if (!hasSavedState)
+            {
+                yield break;
+            }
+
+            // 攻撃演出終了後に後退。
             if (IsUsingDuelStage &&
                 movingActor != null)
             {
-                if (hitPauseBeforeRetreat > 0f)
-                {
-                    yield return new WaitForSecondsRealtime(
-                        hitPauseBeforeRetreat
-                    );
-                }
-
                 yield return RetreatAfterHit();
             }
 
-            // ⑤ 戦闘結果を見せる
+            // HP減少などの戦闘結果を見せる。
             if (holdAfterHit > 0f)
             {
                 yield return new WaitForSecondsRealtime(
@@ -720,7 +882,10 @@ public sealed class BattleCombatCameraController
             yield break;
         }
 
-        // ⑥ 元のマップへ戻る
+        // ====================================
+        // 元のマップへ戻る
+        // ====================================
+
         if (usingDuelStage)
         {
             yield return FadeTo(
@@ -744,7 +909,6 @@ public sealed class BattleCombatCameraController
         }
         else
         {
-            // 従来の復帰演出
             yield return AnimateCamera(
                 savedPosition,
                 savedRotation,
@@ -778,7 +942,9 @@ public sealed class BattleCombatCameraController
         if (duelEffectRoot != null)
         {
             duelEffectRoot.SetActive(false);
+
             Destroy(duelEffectRoot);
+
             duelEffectRoot = null;
         }
 
@@ -919,7 +1085,7 @@ public sealed class BattleCombatCameraController
     }
 
     // ====================================
-    // 従来の滑らかなカメラ移動
+    // 滑らかなカメラ移動
     // ====================================
 
     private IEnumerator AnimateCamera(

@@ -1969,6 +1969,9 @@ MonoBehaviour:
   retreatDistance: 1
   retreatSpeed: 9
   holdAfterHit: 0.8
+  minimumStrikeHold: 0.45
+  counterReadyPause: 0.15
+  maximumEffectWait: 6
   duelHud: {fileID: 924381941}
 --- !u!114 &431209991
 MonoBehaviour:
@@ -10231,9 +10234,10 @@ MonoBehaviour:
   m_GameObject: {fileID: 2146361613}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: d8d3b3883ea6f9a46b6248b93f15a543, type: 3}
+  m_Script: {fileID: 11500000, guid: 1ea30fa2bb290264f87d893f2b5d7ae9, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::AttackTargetPreviewPanel
+  grid: {fileID: 555877683}
   panelRoot: {fileID: 1967232318}
   informationText: {fileID: 1287031923}
   portraitSource: {fileID: 175694122}
@@ -10244,9 +10248,9 @@ MonoBehaviour:
   defenderInfo: {fileID: 857137224}
   attackerBarRoot: {fileID: 1318198228}
   attackerHpFill: {fileID: 953935924}
-  forecastBarRoot: {fileID: 1279492762}
-  currentHpFill: {fileID: 354123633}
-  remainingHpFill: {fileID: 2129485797}
+  forecastBarRoot: {fileID: 270792981}
+  currentHpFill: {fileID: 2129485797}
+  remainingHpFill: {fileID: 354123633}
   damageColor: {r: 0.90588236, g: 0.7607843, b: 0.47843137, a: 1}
 --- !u!1001 &2962641133048805400
 PrefabInstance:

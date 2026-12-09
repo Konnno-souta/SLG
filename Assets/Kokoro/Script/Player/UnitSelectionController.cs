@@ -6,41 +6,28 @@ using UnityEngine.InputSystem;
 public sealed class UnitSelectionController : MonoBehaviour
 {
     [Header("グリッド関連")]
-    [SerializeField]
-    private BattleGrid grid;
-
-    [SerializeField]
-    private GridDebugView gridDebugView;
-
-    [SerializeField]
-    private GridClickInput gridInput;
+    [SerializeField] private BattleGrid grid;
+    [SerializeField] private GridDebugView gridDebugView;
+    [SerializeField] private GridClickInput gridInput;
 
     [Header("コマンドUI")]
-    [SerializeField]
-    private BattleCommandPanel commandPanel;
-
-    [SerializeField]
-    private AttackTargetPreviewPanel attackPreviewPanel;
+    [SerializeField] private BattleCommandPanel commandPanel;
+    [SerializeField] private AttackTargetPreviewPanel attackPreviewPanel;
 
     [Header("攻撃範囲表示")]
-    [SerializeField]
-    private AttackRangeOverlay attackRangeOverlay;
+    [SerializeField] private AttackRangeOverlay attackRangeOverlay;
 
     [Header("第25段階：クラス別攻撃エフェクト")]
-    [SerializeField]
-    private BattleCombatEffectPlayer effectPlayer;
+    [SerializeField] private BattleCombatEffectPlayer effectPlayer;
 
     [Header("手動配置用ユニット")]
-    [SerializeField]
-    private List<UnitView> units = new List<UnitView>();
+    [SerializeField] private List<UnitView> units = new List<UnitView>();
 
     [Header("戦闘カメラ")]
-    [SerializeField]
-    private BattleCombatCameraController combatCamera;
+    [SerializeField] private BattleCombatCameraController combatCamera;
 
     [Header("開発用")]
-    [SerializeField]
-    private bool enableDebugResetKey = false;
+    [SerializeField] private bool enableDebugResetKey = false;
 
     // ========================================
     // 選択状態
@@ -54,14 +41,12 @@ public sealed class UnitSelectionController : MonoBehaviour
         SelectingAttackTarget
     }
 
-    private SelectionStep currentStep =
-        SelectionStep.None;
+    private SelectionStep currentStep = SelectionStep.None;
 
     private readonly List<UnitView> activeUnits =
         new List<UnitView>();
 
     private UnitView selectedUnit;
-
     private UnitView selectedAttackTarget;
 
     private HashSet<Vector2Int> reachableCells =
@@ -76,14 +61,15 @@ public sealed class UnitSelectionController : MonoBehaviour
         new List<Vector2Int>();
 
     private bool isMoving;
-
     private bool isAttacking;
 
     public bool IsAttacking => isAttacking;
-
     public bool IsMoving => isMoving;
-
     public UnitView SelectedUnit => selectedUnit;
+
+    // ========================================
+    // 危険ライン表示用
+    // ========================================
 
     /// <summary>
     /// 危険ライン表示用の移動先判定。
@@ -149,15 +135,12 @@ public sealed class UnitSelectionController : MonoBehaviour
         if (!SkillBattleAPI.IsAlive(selectedUnit))
         {
             DeselectUnit();
-
             return true;
         }
 
         if (succeeded && completeAction)
         {
-            SkillBattleAPI.TryCompleteAction(
-                selectedUnit
-            );
+            SkillBattleAPI.TryCompleteAction(selectedUnit);
 
             DeselectUnit();
         }
@@ -173,8 +156,7 @@ public sealed class UnitSelectionController : MonoBehaviour
                     selectedUnit.State.Position;
             }
 
-            currentStep =
-                SelectionStep.CommandMenu;
+            currentStep = SelectionStep.CommandMenu;
 
             commandPanel.Show();
         }
@@ -206,11 +188,9 @@ public sealed class UnitSelectionController : MonoBehaviour
             Debug.LogError(
                 "UnitSelectionControllerの参照が" +
                 "不足しています。",
-                this
-            );
+                this);
 
             enabled = false;
-
             return;
         }
 
@@ -220,50 +200,34 @@ public sealed class UnitSelectionController : MonoBehaviour
                 "攻撃エフェクトの参照がありません。" +
                 "ダメージ処理は実行できますが、" +
                 "エフェクトは表示されません。",
-                this
-            );
+                this);
         }
 
         InitializeManualUnits();
 
-        gridInput.CellSelected +=
-            OnCellSelected;
+        gridInput.CellSelected += OnCellSelected;
 
         // 攻撃カーソル変更時の予測表示
-        gridInput.CursorChanged +=
-            OnAttackCursorChanged;
+        gridInput.CursorChanged += OnAttackCursorChanged;
 
-        commandPanel.AttackRequested +=
-            OnAttackRequested;
-
-        commandPanel.WaitRequested +=
-            OnWaitRequested;
-
-        commandPanel.CancelRequested +=
-            CancelCurrentStep;
+        commandPanel.AttackRequested += OnAttackRequested;
+        commandPanel.WaitRequested += OnWaitRequested;
+        commandPanel.CancelRequested += CancelCurrentStep;
     }
 
     private void OnDestroy()
     {
         if (gridInput != null)
         {
-            gridInput.CellSelected -=
-                OnCellSelected;
-
-            gridInput.CursorChanged -=
-                OnAttackCursorChanged;
+            gridInput.CellSelected -= OnCellSelected;
+            gridInput.CursorChanged -= OnAttackCursorChanged;
         }
 
         if (commandPanel != null)
         {
-            commandPanel.AttackRequested -=
-                OnAttackRequested;
-
-            commandPanel.WaitRequested -=
-                OnWaitRequested;
-
-            commandPanel.CancelRequested -=
-                CancelCurrentStep;
+            commandPanel.AttackRequested -= OnAttackRequested;
+            commandPanel.WaitRequested -= OnWaitRequested;
+            commandPanel.CancelRequested -= CancelCurrentStep;
         }
     }
 
@@ -278,8 +242,7 @@ public sealed class UnitSelectionController : MonoBehaviour
             gridInput.ClearAttackTargetCells();
         }
 
-        if (currentStep !=
-                SelectionStep.SelectingAttackTarget ||
+        if (currentStep != SelectionStep.SelectingAttackTarget ||
             isAttacking)
         {
             return;
@@ -411,8 +374,7 @@ public sealed class UnitSelectionController : MonoBehaviour
     // ユニット登録
     // ========================================
 
-    public bool RegisterSpawnedUnit(
-        UnitView unit)
+    public bool RegisterSpawnedUnit(UnitView unit)
     {
         if (grid == null ||
             unit == null ||
@@ -421,15 +383,13 @@ public sealed class UnitSelectionController : MonoBehaviour
             return false;
         }
 
-        Vector2Int position =
-            unit.InitialPosition;
+        Vector2Int position = unit.InitialPosition;
 
         if (FindUnitAt(position) != null)
         {
             Debug.LogError(
                 $"{unit.name}: 初期配置が重複しています。",
-                unit
-            );
+                unit);
 
             return false;
         }
@@ -448,8 +408,7 @@ public sealed class UnitSelectionController : MonoBehaviour
     // 指定座標のユニット取得
     // ========================================
 
-    private UnitView FindUnitAt(
-        Vector2Int position)
+    private UnitView FindUnitAt(Vector2Int position)
     {
         foreach (UnitView unit in activeUnits)
         {
@@ -478,8 +437,7 @@ public sealed class UnitSelectionController : MonoBehaviour
         return null;
     }
 
-    private bool IsOccupied(
-        Vector2Int position)
+    private bool IsOccupied(Vector2Int position)
     {
         return FindUnitAt(position) != null;
     }
@@ -488,8 +446,7 @@ public sealed class UnitSelectionController : MonoBehaviour
     // マス選択
     // ========================================
 
-    private void OnCellSelected(
-        Vector2Int position)
+    private void OnCellSelected(Vector2Int position)
     {
         if (IsSkillSelectionActive)
         {
@@ -501,47 +458,35 @@ public sealed class UnitSelectionController : MonoBehaviour
             return;
         }
 
-        if (Time.frameCount <=
-            suppressCellSelectionUntilFrame)
+        if (Time.frameCount <= suppressCellSelectionUntilFrame)
         {
             return;
         }
 
-        if (currentStep ==
-            SelectionStep.SelectingAttackTarget)
+        if (currentStep == SelectionStep.SelectingAttackTarget)
         {
-            SelectAttackTargetCandidate(
-                position
-            );
-
+            SelectAttackTargetCandidate(position);
             return;
         }
 
-        if (currentStep ==
-            SelectionStep.CommandMenu)
+        if (currentStep == SelectionStep.CommandMenu)
         {
             return;
         }
 
-        UnitView clickedUnit =
-            FindUnitAt(position);
+        UnitView clickedUnit = FindUnitAt(position);
 
         if (clickedUnit != null)
         {
-            HandleUnitSelection(
-                clickedUnit
-            );
-
+            HandleUnitSelection(clickedUnit);
             return;
         }
 
-        if (currentStep ==
-                SelectionStep.SelectingDestination &&
+        if (currentStep == SelectionStep.SelectingDestination &&
             selectedUnit != null &&
             reachableCells.Contains(position))
         {
             TryMoveSelectedUnit(position);
-
             return;
         }
 
@@ -552,8 +497,7 @@ public sealed class UnitSelectionController : MonoBehaviour
     // ユニット選択判定
     // ========================================
 
-    private void HandleUnitSelection(
-        UnitView clicked)
+    private void HandleUnitSelection(UnitView clicked)
     {
         UnitState state = clicked.State;
 
@@ -567,14 +511,12 @@ public sealed class UnitSelectionController : MonoBehaviour
             state.HasMoved)
         {
             DeselectUnit();
-
             return;
         }
 
         if (selectedUnit == clicked)
         {
             OpenCommandMenu();
-
             return;
         }
 
@@ -588,27 +530,21 @@ public sealed class UnitSelectionController : MonoBehaviour
     private void SelectUnit(UnitView unit)
     {
         selectedUnit = unit;
-
         selectedAttackTarget = null;
 
-        originalPosition =
-            unit.State.Position;
+        originalPosition = unit.State.Position;
 
         movePath.Clear();
-
         attackableCells.Clear();
-
         attackRangeOverlay.Clear();
 
-        currentStep =
-            SelectionStep.SelectingDestination;
+        currentStep = SelectionStep.SelectingDestination;
 
         ShowSelectedUnitMovementRange();
 
         Debug.Log(
             $"{unit.name}を選択 / " +
-            $"移動力：{unit.State.MoveRange}"
-        );
+            $"移動力：{unit.State.MoveRange}");
     }
 
     // ========================================
@@ -622,28 +558,22 @@ public sealed class UnitSelectionController : MonoBehaviour
             return;
         }
 
-        UnitState state =
-            selectedUnit.State;
+        UnitState state = selectedUnit.State;
 
-        reachableCells =
-            GridRangeCalculator.Calculate(
-                grid,
-                state.Position,
-                state.MoveRange,
-                IsOccupied
-            );
+        reachableCells = GridRangeCalculator.Calculate(
+            grid,
+            state.Position,
+            state.MoveRange,
+            IsOccupied);
 
-        gridDebugView.ShowMovementRange(
-            reachableCells
-        );
+        gridDebugView.ShowMovementRange(reachableCells);
     }
 
     // ========================================
     // 移動実行判定
     // ========================================
 
-    private void TryMoveSelectedUnit(
-        Vector2Int destination)
+    private void TryMoveSelectedUnit(Vector2Int destination)
     {
         if (selectedUnit == null ||
             isMoving ||
@@ -652,11 +582,9 @@ public sealed class UnitSelectionController : MonoBehaviour
             return;
         }
 
-        UnitState state =
-            selectedUnit.State;
+        UnitState state = selectedUnit.State;
 
-        if (state.HasActed ||
-            state.HasMoved)
+        if (state.HasActed || state.HasMoved)
         {
             return;
         }
@@ -668,38 +596,30 @@ public sealed class UnitSelectionController : MonoBehaviour
             return;
         }
 
-        bool found =
-            GridPathfinder.TryFindPath(
-                grid,
-                state.Position,
-                destination,
-                state.MoveRange,
-                IsOccupied,
-                out List<Vector2Int> path
-            );
+        bool found = GridPathfinder.TryFindPath(
+            grid,
+            state.Position,
+            destination,
+            state.MoveRange,
+            IsOccupied,
+            out List<Vector2Int> path);
 
         if (!found)
         {
             Debug.LogWarning(
-                $"移動経路が見つかりません：{destination}"
-            );
+                $"移動経路が見つかりません：{destination}");
 
             return;
         }
 
-        originalPosition =
-            state.Position;
-
-        movePath =
-            new List<Vector2Int>(path);
+        originalPosition = state.Position;
+        movePath = new List<Vector2Int>(path);
 
         StartCoroutine(
             MoveUnitRoutine(
                 selectedUnit,
                 destination,
-                path
-            )
-        );
+                path));
     }
 
     // ========================================
@@ -718,15 +638,9 @@ public sealed class UnitSelectionController : MonoBehaviour
         gridDebugView.ClearMovementRange();
 
         yield return StartCoroutine(
-            unit.MoveAlongPath(
-                grid,
-                path
-            )
-        );
+            unit.MoveAlongPath(grid, path));
 
-        unit.State.CompleteMove(
-            destination
-        );
+        unit.State.CompleteMove(destination);
 
         isMoving = false;
 
@@ -748,8 +662,7 @@ public sealed class UnitSelectionController : MonoBehaviour
             return;
         }
 
-        currentStep =
-            SelectionStep.CommandMenu;
+        currentStep = SelectionStep.CommandMenu;
 
         gridDebugView.ClearMovementRange();
 
@@ -764,8 +677,7 @@ public sealed class UnitSelectionController : MonoBehaviour
         commandPanel.Show();
 
         Debug.Log(
-            $"{selectedUnit.name}: コマンド選択"
-        );
+            $"{selectedUnit.name}: コマンド選択");
     }
 
     // ========================================
@@ -796,12 +708,11 @@ public sealed class UnitSelectionController : MonoBehaviour
 
         commandPanel.Hide();
 
-        currentStep =
-            SelectionStep.SelectingAttackTarget;
+        currentStep = SelectionStep.SelectingAttackTarget;
 
         gridDebugView.ClearMovementRange();
 
-        // コマンドの決定入力で
+        // コマンド決定入力で
         // そのまま攻撃されることを防ぐ。
         suppressCellSelectionUntilFrame =
             Time.frameCount + 1;
@@ -813,11 +724,9 @@ public sealed class UnitSelectionController : MonoBehaviour
     // 攻撃可能な敵の判定
     // ========================================
 
-    private bool IsAttackableEnemy(
-        Vector2Int position)
+    private bool IsAttackableEnemy(Vector2Int position)
     {
-        UnitView target =
-            FindUnitAt(position);
+        UnitView target = FindUnitAt(position);
 
         return BattleUnitLife.IsAlive(target) &&
                target.State.Team == UnitTeam.Enemy;
@@ -832,7 +741,6 @@ public sealed class UnitSelectionController : MonoBehaviour
         if (!BattleUnitLife.IsAlive(selectedUnit))
         {
             DeselectUnit();
-
             return;
         }
 
@@ -842,40 +750,32 @@ public sealed class UnitSelectionController : MonoBehaviour
             selectedUnit.State.CombatStats;
 
         // 既存の正式な射程計算を利用。
-        attackableCells =
-            AttackRangeCalculator.Calculate(
-                grid,
-                selectedUnit.State.Position,
-                stats
-            );
+        attackableCells = AttackRangeCalculator.Calculate(
+            grid,
+            selectedUnit.State.Position,
+            stats);
 
-        bool hasRange =
-            attackableCells.Count > 0;
+        bool hasRange = attackableCells.Count > 0;
 
         // 空きマス・味方・戦闘不能の敵を除外。
         attackableCells.RemoveWhere(
-            position => !IsAttackableEnemy(position)
-        );
+            position => !IsAttackableEnemy(position));
 
         attackPreviewPanel.Show();
 
         // 攻撃できる敵だけを強調表示。
-        attackRangeOverlay.ShowAttackTargets(
-            attackableCells
-        );
+        attackRangeOverlay.ShowAttackTargets(attackableCells);
 
         // 攻撃可能な敵だけにカーソルを制限。
         gridInput.SetAttackTargetCells(
             attackableCells,
-            selectedUnit.State.Position
-        );
+            selectedUnit.State.Position);
 
         if (!hasRange)
         {
             attackPreviewPanel.ShowNoRange(
                 stats.CurrentClassName,
-                stats.RangeType
-            );
+                stats.RangeType);
 
             return;
         }
@@ -883,7 +783,6 @@ public sealed class UnitSelectionController : MonoBehaviour
         if (attackableCells.Count == 0)
         {
             attackPreviewPanel.ShowNoTargets();
-
             return;
         }
 
@@ -891,9 +790,7 @@ public sealed class UnitSelectionController : MonoBehaviour
         if (selectedAttackTarget == null &&
             gridInput.HasCursor)
         {
-            OnAttackCursorChanged(
-                gridInput.CursorPosition
-            );
+            OnAttackCursorChanged(gridInput.CursorPosition);
         }
     }
 
@@ -901,13 +798,11 @@ public sealed class UnitSelectionController : MonoBehaviour
     // 攻撃カーソル移動
     // ========================================
 
-    private void OnAttackCursorChanged(
-        Vector2Int position)
+    private void OnAttackCursorChanged(Vector2Int position)
     {
         if (!enabled ||
             IsSkillSelectionActive ||
-            currentStep !=
-                SelectionStep.SelectingAttackTarget ||
+            currentStep != SelectionStep.SelectingAttackTarget ||
             isAttacking ||
             !BattleUnitLife.IsAlive(selectedUnit))
         {
@@ -920,22 +815,19 @@ public sealed class UnitSelectionController : MonoBehaviour
             return;
         }
 
-        selectedAttackTarget =
-            FindUnitAt(position);
+        selectedAttackTarget = FindUnitAt(position);
 
         // カーソルを合わせた時点で攻撃予測を表示。
         attackPreviewPanel.ShowCandidate(
             selectedUnit,
-            selectedAttackTarget
-        );
+            selectedAttackTarget);
     }
 
     // ========================================
     // 攻撃対象選択
     // ========================================
 
-    private void SelectAttackTargetCandidate(
-        Vector2Int position)
+    private void SelectAttackTargetCandidate(Vector2Int position)
     {
         if (!enabled ||
             !BattleUnitLife.IsAlive(selectedUnit) ||
@@ -951,8 +843,7 @@ public sealed class UnitSelectionController : MonoBehaviour
             return;
         }
 
-        UnitView target =
-            FindUnitAt(position);
+        UnitView target = FindUnitAt(position);
 
         selectedAttackTarget = target;
 
@@ -964,8 +855,7 @@ public sealed class UnitSelectionController : MonoBehaviour
     // 攻撃実行判定
     // ========================================
 
-    private void ExecuteSelectedAttack(
-        UnitView target)
+    private void ExecuteSelectedAttack(UnitView target)
     {
         if (isMoving ||
             isAttacking ||
@@ -993,8 +883,7 @@ public sealed class UnitSelectionController : MonoBehaviour
         {
             Debug.LogWarning(
                 "攻撃の事前検証に失敗しました。",
-                this
-            );
+                this);
 
             selectedAttackTarget = null;
 
@@ -1008,9 +897,7 @@ public sealed class UnitSelectionController : MonoBehaviour
         StartCoroutine(
             ExecuteAttackEffectRoutine(
                 selectedUnit,
-                target
-            )
-        );
+                target));
     }
 
     // ========================================
@@ -1029,32 +916,37 @@ public sealed class UnitSelectionController : MonoBehaviour
 
         attackPreviewPanel.Hide();
 
+        // ====================================
         // 1. 戦闘カメラ開始
+        // ====================================
+
         if (combatCamera != null)
         {
             yield return combatCamera.EnterCombat(
                 attacker,
-                target
-            );
+                target);
         }
 
+        // ====================================
         // 2. 攻撃エフェクト
+        // ====================================
+
         float hitDelay = 0.18f;
 
         if (effectPlayer != null)
         {
             hitDelay = effectPlayer.PlayAttack(
                 attacker,
-                target
-            );
+                target);
         }
 
+        // ====================================
         // 3. 被弾まで待機
+        // ====================================
+
         if (hitDelay > 0f)
         {
-            yield return new WaitForSeconds(
-                hitDelay
-            );
+            yield return new WaitForSeconds(hitDelay);
         }
 
         // 攻撃側または対象が戦闘不能の場合
@@ -1063,9 +955,7 @@ public sealed class UnitSelectionController : MonoBehaviour
         {
             if (combatCamera != null)
             {
-                yield return combatCamera.ExitCombat(
-                    false
-                );
+                yield return combatCamera.ExitCombat(false);
             }
 
             DeselectUnit();
@@ -1077,7 +967,10 @@ public sealed class UnitSelectionController : MonoBehaviour
             yield break;
         }
 
-        // 4. ダメージ処理
+        // ====================================
+        // 4. ダメージ・命中・必殺処理
+        // ====================================
+
         if (!BattleAttackExecutor.TryExecute(
             attacker,
             target,
@@ -1085,14 +978,11 @@ public sealed class UnitSelectionController : MonoBehaviour
         {
             Debug.LogWarning(
                 "攻撃を実行できませんでした。",
-                this
-            );
+                this);
 
             if (combatCamera != null)
             {
-                yield return combatCamera.ExitCombat(
-                    false
-                );
+                yield return combatCamera.ExitCombat(false);
             }
 
             // 攻撃失敗時は対象選択状態へ戻す。
@@ -1103,19 +993,23 @@ public sealed class UnitSelectionController : MonoBehaviour
 
         // スキルによって被弾対象が
         // 変更された場合にも対応する。
-        target =
-            result.ActualDefender ?? target;
+        target = result.ActualDefender ?? target;
 
-        // 5. 被弾エフェクト
-        if (effectPlayer != null)
-        {
-            effectPlayer.PlayHit(
-                attacker,
-                target
-            );
-        }
+        // ====================================
+        // 5. 命中・回避・必殺演出
+        // ====================================
 
+        BattleAttackFeedback.Play(
+            effectPlayer,
+            combatCamera,
+            attacker,
+            target,
+            result);
+
+        // ====================================
         // 6. 戦闘不能判定
+        // ====================================
+
         bool isDefeated =
             target.State.CombatStats.IsDead;
 
@@ -1126,8 +1020,7 @@ public sealed class UnitSelectionController : MonoBehaviour
             target.State.CombatStats.CharacterName;
 
         BattleUnitDefeatVisual defeatVisual =
-            target.GetComponent<
-                BattleUnitDefeatVisual>();
+            target.GetComponent<BattleUnitDefeatVisual>();
 
         if (defeatVisual != null)
         {
@@ -1138,21 +1031,23 @@ public sealed class UnitSelectionController : MonoBehaviour
             Debug.LogWarning(
                 $"{target.name} に" +
                 "BattleUnitDefeatVisualがありません。",
-                target
-            );
+                target);
         }
 
         if (isDefeated)
         {
             Debug.Log(
                 $"【敵を撃破】{targetName}",
-                target
-            );
+                target);
         }
 
+        // ====================================
         // 7. 攻撃結果ログ
+        // ====================================
+
         Debug.Log(
-            "【味方の攻撃成功】" +
+            "【味方の攻撃結果】" +
+            $"\n判定：{result.OutcomeText}" +
             $"\n攻撃側：{attackerName}" +
             $"\n対象：{targetName}" +
             $"\n攻撃種別：{result.DamageType}" +
@@ -1160,23 +1055,30 @@ public sealed class UnitSelectionController : MonoBehaviour
             $"\n実際に減ったHP：{result.AppliedDamage}" +
             $"\n残HP：{result.RemainingHP}" +
             $"\n戦闘不能：{isDefeated}",
-            this
-        );
+            this);
 
-        // 8. 生存している防御側からの反撃を待つ。
+        // ====================================
+        // 8. 生存している防御側からの反撃
+        // ====================================
+
         yield return BattleCounterAttack.ExecuteRoutine(
-            grid, attacker, target, combatCamera, effectPlayer);
+            grid,
+            attacker,
+            target,
+            combatCamera,
+            effectPlayer);
 
-        // 戦闘カメラ終了
+        // 反撃演出が終わってからマップに戻る。
         if (combatCamera != null)
         {
             yield return combatCamera.ExitCombat();
         }
 
+        // ====================================
         // 9. 行動終了
-        SkillBattleAPI.TryCompleteAction(
-            attacker
-        );
+        // ====================================
+
+        SkillBattleAPI.TryCompleteAction(attacker);
 
         DeselectUnit();
 
@@ -1198,8 +1100,7 @@ public sealed class UnitSelectionController : MonoBehaviour
         if (BattleUnitLife.IsAlive(selectedUnit) &&
             !selectedUnit.State.HasActed)
         {
-            currentStep =
-                SelectionStep.SelectingAttackTarget;
+            currentStep = SelectionStep.SelectingAttackTarget;
 
             RefreshAttackTargets();
         }
@@ -1225,8 +1126,7 @@ public sealed class UnitSelectionController : MonoBehaviour
 
         attackPreviewPanel.Hide();
 
-        currentStep =
-            SelectionStep.CommandMenu;
+        currentStep = SelectionStep.CommandMenu;
 
         // 攻撃対象の制限を解除する。
         // カーソルを攻撃側のユニットに戻す。
@@ -1234,8 +1134,7 @@ public sealed class UnitSelectionController : MonoBehaviour
             selectedUnit.State != null)
         {
             gridInput.ClearAttackTargetCells(
-                selectedUnit.State.Position
-            );
+                selectedUnit.State.Position);
         }
         else
         {
@@ -1245,8 +1144,7 @@ public sealed class UnitSelectionController : MonoBehaviour
         commandPanel.Show();
 
         Debug.Log(
-            "攻撃対象選択をキャンセルしました。"
-        );
+            "攻撃対象選択をキャンセルしました。");
     }
 
     // ========================================
@@ -1260,8 +1158,7 @@ public sealed class UnitSelectionController : MonoBehaviour
             return;
         }
 
-        if (currentStep !=
-                SelectionStep.CommandMenu ||
+        if (currentStep != SelectionStep.CommandMenu ||
             selectedUnit == null ||
             isMoving ||
             isAttacking)
@@ -1269,13 +1166,10 @@ public sealed class UnitSelectionController : MonoBehaviour
             return;
         }
 
-        SkillBattleAPI.TryCompleteAction(
-            selectedUnit
-        );
+        SkillBattleAPI.TryCompleteAction(selectedUnit);
 
         Debug.Log(
-            $"{selectedUnit.name}: 待機・行動終了"
-        );
+            $"{selectedUnit.name}: 待機・行動終了");
 
         DeselectUnit();
     }
@@ -1296,16 +1190,13 @@ public sealed class UnitSelectionController : MonoBehaviour
             return;
         }
 
-        if (currentStep ==
-            SelectionStep.SelectingAttackTarget)
+        if (currentStep == SelectionStep.SelectingAttackTarget)
         {
             CancelAttackTargetSelection();
-
             return;
         }
 
-        if (currentStep ==
-            SelectionStep.CommandMenu)
+        if (currentStep == SelectionStep.CommandMenu)
         {
             commandPanel.Hide();
 
@@ -1313,14 +1204,11 @@ public sealed class UnitSelectionController : MonoBehaviour
                 selectedUnit.State.HasMoved &&
                 movePath.Count > 1)
             {
-                StartCoroutine(
-                    UndoMoveRoutine()
-                );
+                StartCoroutine(UndoMoveRoutine());
             }
             else
             {
-                currentStep =
-                    SelectionStep.SelectingDestination;
+                currentStep = SelectionStep.SelectingDestination;
 
                 ShowSelectedUnitMovementRange();
             }
@@ -1328,8 +1216,7 @@ public sealed class UnitSelectionController : MonoBehaviour
             return;
         }
 
-        if (currentStep ==
-            SelectionStep.SelectingDestination)
+        if (currentStep == SelectionStep.SelectingDestination)
         {
             DeselectUnit();
         }
@@ -1360,20 +1247,15 @@ public sealed class UnitSelectionController : MonoBehaviour
         yield return StartCoroutine(
             unit.MoveAlongPath(
                 grid,
-                reversePath
-            )
-        );
+                reversePath));
 
-        unit.State.UndoMove(
-            originalPosition
-        );
+        unit.State.UndoMove(originalPosition);
 
         unit.SyncPosition(grid);
 
         movePath.Clear();
 
-        currentStep =
-            SelectionStep.SelectingDestination;
+        currentStep = SelectionStep.SelectingDestination;
 
         ShowSelectedUnitMovementRange();
 
@@ -1382,8 +1264,7 @@ public sealed class UnitSelectionController : MonoBehaviour
         gridInput.SetGridInputEnabled(true);
 
         Debug.Log(
-            $"{unit.name}: 移動をキャンセルしました。"
-        );
+            $"{unit.name}: 移動をキャンセルしました。");
     }
 
     // ========================================
@@ -1402,17 +1283,13 @@ public sealed class UnitSelectionController : MonoBehaviour
         commandPanel.Hide();
 
         selectedUnit = null;
-
         selectedAttackTarget = null;
 
         reachableCells.Clear();
-
         attackableCells.Clear();
-
         movePath.Clear();
 
-        currentStep =
-            SelectionStep.None;
+        currentStep = SelectionStep.None;
 
         gridDebugView.ClearMovementRange();
     }
@@ -1447,7 +1324,6 @@ public sealed class UnitSelectionController : MonoBehaviour
         }
 
         Debug.Log(
-            "味方の行動状態をリセットしました。"
-        );
+            "味方の行動状態をリセットしました。");
     }
 }
