@@ -5,19 +5,19 @@ using UnityEngine;
 
 public sealed class EnemyAiMovementController : MonoBehaviour
 {
-    [Header("ƒOƒŠƒbƒh")]
+    [Header("ã‚°ãƒªãƒƒãƒ‰")]
     [SerializeField]
     private BattleGrid grid;
 
-    [Header("‘æ25’iŠKFUŒ‚E”í’eƒGƒtƒFƒNƒg")]
+    [Header("ç¬¬25æ®µéšï¼šæ”»æ’ƒãƒ»è¢«å¼¾ã‚¨ãƒ•ã‚§ã‚¯ãƒˆ")]
     [SerializeField]
     private BattleCombatEffectPlayer effectPlayer;
 
-    [Header("‘æ26’iŠKFí“¬ƒJƒƒ‰")]
+    [Header("ç¬¬26æ®µéšï¼šæˆ¦é—˜ã‚«ãƒ¡ãƒ©")]
     [SerializeField]
     private BattleCombatCameraController combatCamera;
 
-    [Header("ƒfƒoƒbƒO")]
+    [Header("ãƒ‡ãƒãƒƒã‚°")]
     [SerializeField]
     private bool showLogs = true;
 
@@ -30,7 +30,7 @@ public sealed class EnemyAiMovementController : MonoBehaviour
     };
 
     // ========================================
-    // ˆÚ“®Œv‰æ
+    // ç§»å‹•è¨ˆç”»
     // ========================================
 
     private sealed class MovePlan
@@ -47,7 +47,7 @@ public sealed class EnemyAiMovementController : MonoBehaviour
     }
 
     // ========================================
-    // “G‚Ìs“®
+    // æ•µã®è¡Œå‹•
     // ========================================
 
     public IEnumerator ExecuteAction(
@@ -57,7 +57,7 @@ public sealed class EnemyAiMovementController : MonoBehaviour
         {
             Debug.LogError(
                 "EnemyAiMovementController: " +
-                "BattleGrid‚ªİ’è‚³‚ê‚Ä‚¢‚Ü‚¹‚ñB",
+                "BattleGridãŒè¨­å®šã•ã‚Œã¦ã„ã¾ã›ã‚“ã€‚",
                 this
             );
 
@@ -92,7 +92,7 @@ public sealed class EnemyAiMovementController : MonoBehaviour
         HashSet<Vector2Int> occupied =
             new HashSet<Vector2Int>();
 
-        // ‘Sƒ†ƒjƒbƒg‚ÌˆÊ’u‚ÆUŒ‚‘ÎÛ‚ğæ“¾B
+        // å…¨ãƒ¦ãƒ‹ãƒƒãƒˆã®ä½ç½®ã¨æ”»æ’ƒå¯¾è±¡ã‚’å–å¾—ã€‚
         foreach (UnitView unit in allUnits)
         {
             if (!IsUsable(unit))
@@ -120,13 +120,13 @@ public sealed class EnemyAiMovementController : MonoBehaviour
         {
             Log(
                 $"{enemy.name}: " +
-                "—LŒø‚È–¡•ûƒ†ƒjƒbƒg‚ª‚¢‚Ü‚¹‚ñB"
+                "æœ‰åŠ¹ãªå‘³æ–¹ãƒ¦ãƒ‹ãƒƒãƒˆãŒã„ã¾ã›ã‚“ã€‚"
             );
 
             yield break;
         }
 
-        // s“®Œ‹‰Ê‚ğˆÀ’è‚³‚¹‚é‚½‚ßID‡‚É•À‚×‚éB
+        // è¡Œå‹•çµæœã‚’å®‰å®šã•ã›ã‚‹ãŸã‚IDé †ã«ä¸¦ã¹ã‚‹ã€‚
         allies.Sort(
             (a, b) => string.CompareOrdinal(
                 GetUnitId(a),
@@ -142,8 +142,8 @@ public sealed class EnemyAiMovementController : MonoBehaviour
                 occupied.Contains(position) &&
                 position != start;
 
-        // ˆÚ“®‰Â”\”ÍˆÍ‚ğæ“¾B
-        // MoveRange‚É‚ÍƒXƒLƒ‹•â³‚ª”½‰f‚³‚ê‚éB
+        // ç§»å‹•å¯èƒ½ç¯„å›²ã‚’å–å¾—ã€‚
+        // MoveRangeã«ã¯ã‚¹ã‚­ãƒ«è£œæ­£ãŒåæ˜ ã•ã‚Œã‚‹ã€‚
         HashSet<Vector2Int> reachable =
             GridRangeCalculator.Calculate(
                 grid,
@@ -152,7 +152,7 @@ public sealed class EnemyAiMovementController : MonoBehaviour
                 isBlocked
             );
 
-        // ˆÚ“®‚¹‚¸UŒ‚‚·‚éê‡‚É‚à‘Î‰B
+        // ç§»å‹•ã›ãšæ”»æ’ƒã™ã‚‹å ´åˆã«ã‚‚å¯¾å¿œã€‚
         reachable.Add(start);
 
         List<Vector2Int> moveCandidates =
@@ -162,7 +162,7 @@ public sealed class EnemyAiMovementController : MonoBehaviour
             ComparePositions
         );
 
-        // •¨—E–‚–@‚Ì‘ÎÛ—Dæ”»’èB
+        // ç‰©ç†ãƒ»é­”æ³•ã®å¯¾è±¡å„ªå…ˆåˆ¤å®šã€‚
         bool physicalType =
             enemyStats.Attack > enemyStats.Magic;
 
@@ -173,14 +173,14 @@ public sealed class EnemyAiMovementController : MonoBehaviour
         {
             Debug.LogWarning(
                 $"{enemy.name}: " +
-                "•¨—UŒ‚—Í‚Æ–‚–@UŒ‚—Í‚ª“¯‚¶‚Å‚·B" +
-                "‘ÎÛ—Dæ‡ˆÊ‚Í‰¼ˆ—‚Å‚·B",
+                "ç‰©ç†æ”»æ’ƒåŠ›ã¨é­”æ³•æ”»æ’ƒåŠ›ãŒåŒã˜ã§ã™ã€‚" +
+                "å¯¾è±¡å„ªå…ˆé †ä½ã¯ä»®å‡¦ç†ã§ã™ã€‚",
                 enemy
             );
         }
 
         // ====================================
-        // UŒ‚‰Â”\‚ÈˆÚ“®æ‚ğ’Tõ
+        // æ”»æ’ƒå¯èƒ½ãªç§»å‹•å…ˆã‚’æ¢ç´¢
         // ====================================
 
         MovePlan attackPlan =
@@ -205,13 +205,13 @@ public sealed class EnemyAiMovementController : MonoBehaviour
             UnitView target =
                 attackPlan.Target;
 
-            // ˆÚ“®Œã‚Ì¶‘¶Šm”FB
+            // ç§»å‹•å¾Œã®ç”Ÿå­˜ç¢ºèªã€‚
             if (!BattleUnitLife.IsAlive(enemy) ||
                 !BattleUnitLife.IsAlive(target))
             {
                 Log(
-                    "y“GUŒ‚’†~z" +
-                    "UŒ‚‘¤‚Ü‚½‚Í‘ÎÛ‚ªí“¬•s”\‚Å‚·B"
+                    "ã€æ•µæ”»æ’ƒä¸­æ­¢ã€‘" +
+                    "æ”»æ’ƒå´ã¾ãŸã¯å¯¾è±¡ãŒæˆ¦é—˜ä¸èƒ½ã§ã™ã€‚"
                 );
 
                 yield break;
@@ -230,37 +230,37 @@ public sealed class EnemyAiMovementController : MonoBehaviour
             Vector2Int targetPosition =
                 target.State.Position;
 
-            // ˆÚ“®Œã‚ÌË’öŠm”FB
+            // ç§»å‹•å¾Œã®å°„ç¨‹ç¢ºèªã€‚
             if (!AttackRangeCalculator.Contains(
                 currentAttackRange,
                 targetPosition))
             {
                 Log(
-                    $"y“GUŒ‚’†~z{enemy.name}" +
-                    $" ¨ {target.name}" +
-                    "\nˆÚ“®Œã‚ÌˆÊ’u‚©‚ç" +
-                    "UŒ‚Ë’ö‚É“ü‚Á‚Ä‚¢‚Ü‚¹‚ñB"
+                    $"ã€æ•µæ”»æ’ƒä¸­æ­¢ã€‘{enemy.name}" +
+                    $" â†’ {target.name}" +
+                    "\nç§»å‹•å¾Œã®ä½ç½®ã‹ã‚‰" +
+                    "æ”»æ’ƒå°„ç¨‹ã«å…¥ã£ã¦ã„ã¾ã›ã‚“ã€‚"
                 );
 
                 yield break;
             }
 
-            // UŒ‚‚Ì–‘OŒŸØB
+            // æ”»æ’ƒã®äº‹å‰æ¤œè¨¼ã€‚
             if (!BattleAttackExecutor.TryPreview(
                 enemy,
                 target,
                 out _))
             {
                 Log(
-                    $"y“GUŒ‚’†~z{enemy.name}: " +
-                    "UŒ‚‚ğÀs‚Å‚«‚Ü‚¹‚ñB"
+                    $"ã€æ•µæ”»æ’ƒä¸­æ­¢ã€‘{enemy.name}: " +
+                    "æ”»æ’ƒã‚’å®Ÿè¡Œã§ãã¾ã›ã‚“ã€‚"
                 );
 
                 yield break;
             }
 
             // =================================
-            // í“¬ƒJƒƒ‰ŠJn
+            // æˆ¦é—˜ã‚«ãƒ¡ãƒ©é–‹å§‹
             // =================================
 
             if (combatCamera != null)
@@ -272,7 +272,7 @@ public sealed class EnemyAiMovementController : MonoBehaviour
             }
 
             // =================================
-            // UŒ‚ƒGƒtƒFƒNƒg
+            // æ”»æ’ƒã‚¨ãƒ•ã‚§ã‚¯ãƒˆ
             // =================================
 
             float hitDelay = 0f;
@@ -292,7 +292,7 @@ public sealed class EnemyAiMovementController : MonoBehaviour
                 );
             }
 
-            // UŒ‚‰‰o’†‚Éí“¬•s”\‚É‚È‚Á‚½ê‡B
+            // æ”»æ’ƒæ¼”å‡ºä¸­ã«æˆ¦é—˜ä¸èƒ½ã«ãªã£ãŸå ´åˆã€‚
             if (!BattleUnitLife.IsAlive(enemy) ||
                 !BattleUnitLife.IsAlive(target))
             {
@@ -307,7 +307,7 @@ public sealed class EnemyAiMovementController : MonoBehaviour
             }
 
             // =================================
-            // UŒ‚Às
+            // æ”»æ’ƒå®Ÿè¡Œ
             // =================================
 
             if (!BattleAttackExecutor.TryExecute(
@@ -316,10 +316,10 @@ public sealed class EnemyAiMovementController : MonoBehaviour
                 out BattleAttackPreview result))
             {
                 Debug.LogWarning(
-                    $"y“GUŒ‚¸”sz{enemy.name}" +
-                    $" ¨ {target.name}" +
-                    "\nƒ_ƒ[ƒWŒvZ‚Ü‚½‚Í" +
-                    "HPŒ¸­ˆ—‚É¸”s‚µ‚Ü‚µ‚½B",
+                    $"ã€æ•µæ”»æ’ƒå¤±æ•—ã€‘{enemy.name}" +
+                    $" â†’ {target.name}" +
+                    "\nãƒ€ãƒ¡ãƒ¼ã‚¸è¨ˆç®—ã¾ãŸã¯" +
+                    "HPæ¸›å°‘å‡¦ç†ã«å¤±æ•—ã—ã¾ã—ãŸã€‚",
                     this
                 );
 
@@ -334,16 +334,16 @@ public sealed class EnemyAiMovementController : MonoBehaviour
             }
 
             // =================================
-            // ƒXƒLƒ‹‚É‚æ‚é”í’e‘ÎÛ•ÏX
+            // ã‚¹ã‚­ãƒ«ã«ã‚ˆã‚‹è¢«å¼¾å¯¾è±¡å¤‰æ›´
             // =================================
 
-            // u’‡ŠÔ‚ğ”İ‚¤v‚È‚Ç‚É‚æ‚Á‚ÄA
-            // ÀÛ‚Ì”í’eæ‚ª•Ï‚í‚Á‚½ê‡‚É‘Î‰B
+            // ã€Œä»²é–“ã‚’åº‡ã†ã€ãªã©ã«ã‚ˆã£ã¦ã€
+            // å®Ÿéš›ã®è¢«å¼¾å…ˆãŒå¤‰ã‚ã£ãŸå ´åˆã«å¯¾å¿œã€‚
             target =
                 result.ActualDefender ?? target;
 
             // =================================
-            // ”í’eƒGƒtƒFƒNƒg
+            // è¢«å¼¾ã‚¨ãƒ•ã‚§ã‚¯ãƒˆ
             // =================================
 
             if (effectPlayer != null)
@@ -355,7 +355,7 @@ public sealed class EnemyAiMovementController : MonoBehaviour
             }
 
             // =================================
-            // í“¬•s”\•\¦
+            // æˆ¦é—˜ä¸èƒ½è¡¨ç¤º
             // =================================
 
             bool isDefeated =
@@ -372,8 +372,8 @@ public sealed class EnemyAiMovementController : MonoBehaviour
             else if (isDefeated)
             {
                 Debug.LogWarning(
-                    $"{target.name} ‚É" +
-                    "BattleUnitDefeatVisual‚ª‚ ‚è‚Ü‚¹‚ñB",
+                    $"{target.name} ã«" +
+                    "BattleUnitDefeatVisualãŒã‚ã‚Šã¾ã›ã‚“ã€‚",
                     target
                 );
             }
@@ -384,28 +384,35 @@ public sealed class EnemyAiMovementController : MonoBehaviour
             string targetName =
                 target.State.CombatStats.CharacterName;
 
-            // UŒ‚Œ‹‰Ê‚ÌƒƒOB
+            // æ”»æ’ƒçµæœã®ãƒ­ã‚°ã€‚
             Log(
-                "y“GAIUŒ‚¬Œ÷z" +
-                $"\nUŒ‚‘¤F{attackerName}" +
-                $"\n‘ÎÛF{targetName}" +
-                $"\nUŒ‚í•ÊF{result.DamageType}" +
-                $"\nŒvZƒ_ƒ[ƒWF{result.CalculatedDamage}" +
-                $"\nÀÛ‚ÉŒ¸‚Á‚½HPF{result.AppliedDamage}" +
-                $"\n‘ÎÛ‚ÌcHPF{result.RemainingHP}" +
-                $"\ní“¬•s”\F{isDefeated}"
+                "ã€æ•µAIæ”»æ’ƒæˆåŠŸã€‘" +
+                $"\næ”»æ’ƒå´ï¼š{attackerName}" +
+                $"\nå¯¾è±¡ï¼š{targetName}" +
+                $"\næ”»æ’ƒç¨®åˆ¥ï¼š{result.DamageType}" +
+                $"\nè¨ˆç®—ãƒ€ãƒ¡ãƒ¼ã‚¸ï¼š{result.CalculatedDamage}" +
+                $"\nå®Ÿéš›ã«æ¸›ã£ãŸHPï¼š{result.AppliedDamage}" +
+                $"\nå¯¾è±¡ã®æ®‹HPï¼š{result.RemainingHP}" +
+                $"\næˆ¦é—˜ä¸èƒ½ï¼š{isDefeated}"
             );
 
             if (isDefeated)
             {
                 Debug.Log(
-                    $"y–¡•ûí“¬•s”\z{targetName}",
+                    $"ã€å‘³æ–¹æˆ¦é—˜ä¸èƒ½ã€‘{targetName}",
                     target
                 );
             }
 
             // =================================
-            // í“¬ƒJƒƒ‰I—¹
+            // å‘³æ–¹ã®åæ’ƒï¼ˆæ”»æ’ƒå¾Œã‚‚ç”Ÿå­˜ãƒ»å°„ç¨‹å†…ã®å ´åˆï¼‰
+            // =================================
+
+            yield return BattleCounterAttack.ExecuteRoutine(
+                grid, enemy, target, combatCamera, effectPlayer);
+
+            // =================================
+            // æˆ¦é—˜ã‚«ãƒ¡ãƒ©çµ‚äº†
             // =================================
 
             if (combatCamera != null)
@@ -417,7 +424,7 @@ public sealed class EnemyAiMovementController : MonoBehaviour
         }
 
         // ====================================
-        // UŒ‚‚Å‚«‚È‚¢ê‡‚Í–¡•û‚ÖÚ‹ß
+        // æ”»æ’ƒã§ããªã„å ´åˆã¯å‘³æ–¹ã¸æ¥è¿‘
         // ====================================
 
         MovePlan approachPlan =
@@ -433,8 +440,8 @@ public sealed class EnemyAiMovementController : MonoBehaviour
         if (approachPlan != null)
         {
             Log(
-                $"y“G‚ÌÚ‹ßz{enemy.name}" +
-                $" ¨ {approachPlan.Target.name}"
+                $"ã€æ•µã®æ¥è¿‘ã€‘{enemy.name}" +
+                $" â†’ {approachPlan.Target.name}"
             );
 
             yield return MoveEnemy(
@@ -446,13 +453,13 @@ public sealed class EnemyAiMovementController : MonoBehaviour
         {
             Log(
                 $"{enemy.name}: " +
-                "ˆÚ“®‰Â”\‚ÈŒo˜H‚ª‚È‚¢‚½‚ß‘Ò‹@B"
+                "ç§»å‹•å¯èƒ½ãªçµŒè·¯ãŒãªã„ãŸã‚å¾…æ©Ÿã€‚"
             );
         }
     }
 
     // ========================================
-    // UŒ‚Œv‰æ‚Ì’Tõ
+    // æ”»æ’ƒè¨ˆç”»ã®æ¢ç´¢
     // ========================================
 
     private MovePlan FindAttackPlan(
@@ -473,7 +480,7 @@ public sealed class EnemyAiMovementController : MonoBehaviour
                     Vector2Int,
                     HashSet<Vector2Int>>();
 
-        // ŠeˆÚ“®Œó•â‚ÌUŒ‚”ÍˆÍ‚ğŒvZB
+        // å„ç§»å‹•å€™è£œã®æ”»æ’ƒç¯„å›²ã‚’è¨ˆç®—ã€‚
         foreach (Vector2Int cell in moveCandidates)
         {
             attackRanges[cell] =
@@ -496,13 +503,13 @@ public sealed class EnemyAiMovementController : MonoBehaviour
 
             float defense;
 
-            // •¨—Œ^‚È‚ç•¨—–hŒä‚ğQÆB
+            // ç‰©ç†å‹ãªã‚‰ç‰©ç†é˜²å¾¡ã‚’å‚ç…§ã€‚
             if (physicalType)
             {
                 defense =
                     allyStats.AttackDefense;
             }
-            // –‚–@Œ^‚È‚ç–‚–@–hŒä‚ğQÆB
+            // é­”æ³•å‹ãªã‚‰é­”æ³•é˜²å¾¡ã‚’å‚ç…§ã€‚
             else if (magicType)
             {
                 defense =
@@ -520,14 +527,14 @@ public sealed class EnemyAiMovementController : MonoBehaviour
                 Vector2Int destination
                 in moveCandidates)
             {
-                // UŒ‚Ë’ö‚É“ü‚é‚©Šm”FB
+                // æ”»æ’ƒå°„ç¨‹ã«å…¥ã‚‹ã‹ç¢ºèªã€‚
                 if (!attackRanges[destination].Contains(
                     targetPosition))
                 {
                     continue;
                 }
 
-                // ˆÚ“®Œo˜H‚ğŠm”FB
+                // ç§»å‹•çµŒè·¯ã‚’ç¢ºèªã€‚
                 if (!TryCreatePath(
                     start,
                     destination,
@@ -541,7 +548,7 @@ public sealed class EnemyAiMovementController : MonoBehaviour
                 int steps =
                     path.Count - 1;
 
-                // –hŒä—Í‚ª’á‚¢–¡•û‚ğ—DæB
+                // é˜²å¾¡åŠ›ãŒä½ã„å‘³æ–¹ã‚’å„ªå…ˆã€‚
                 bool better =
                     best == null ||
                     defense <
@@ -556,8 +563,8 @@ public sealed class EnemyAiMovementController : MonoBehaviour
                     int bestSteps =
                         best.Path.Count - 1;
 
-                    // –hŒä—Í‚ª“¯‚¶ê‡‚Í
-                    // ˆÚ“®‹——£‚ª’Z‚¢•û‚ğ—DæB
+                    // é˜²å¾¡åŠ›ãŒåŒã˜å ´åˆã¯
+                    // ç§»å‹•è·é›¢ãŒçŸ­ã„æ–¹ã‚’å„ªå…ˆã€‚
                     if (steps < bestSteps)
                     {
                         better = true;
@@ -606,7 +613,7 @@ public sealed class EnemyAiMovementController : MonoBehaviour
     }
 
     // ========================================
-    // Ú‹ßŒv‰æ‚Ì’Tõ
+    // æ¥è¿‘è¨ˆç”»ã®æ¢ç´¢
     // ========================================
 
     private MovePlan FindApproachPlan(
@@ -625,7 +632,7 @@ public sealed class EnemyAiMovementController : MonoBehaviour
         int nearestDistance =
             int.MaxValue;
 
-        // Å‚à‹ß‚¢–¡•û‚ğ’TõB
+        // æœ€ã‚‚è¿‘ã„å‘³æ–¹ã‚’æ¢ç´¢ã€‚
         foreach (UnitView ally in allies)
         {
             Dictionary<Vector2Int, int> distances =
@@ -660,7 +667,7 @@ public sealed class EnemyAiMovementController : MonoBehaviour
 
         MovePlan best = null;
 
-        // ‘ÎÛ‚Æ‚Ì‹——£‚ªÅ‚à’Z‚­‚È‚éƒ}ƒX‚ğ’TõB
+        // å¯¾è±¡ã¨ã®è·é›¢ãŒæœ€ã‚‚çŸ­ããªã‚‹ãƒã‚¹ã‚’æ¢ç´¢ã€‚
         foreach (
             Vector2Int destination
             in moveCandidates)
@@ -738,7 +745,7 @@ public sealed class EnemyAiMovementController : MonoBehaviour
     }
 
     // ========================================
-    // ‘ÎÛ‚ğ‹N“_‚Æ‚µ‚½‹——£ŒvZ
+    // å¯¾è±¡ã‚’èµ·ç‚¹ã¨ã—ãŸè·é›¢è¨ˆç®—
     // ========================================
 
     private Dictionary<Vector2Int, int>
@@ -800,7 +807,7 @@ public sealed class EnemyAiMovementController : MonoBehaviour
     }
 
     // ========================================
-    // ˆÚ“®Œo˜Hì¬
+    // ç§»å‹•çµŒè·¯ä½œæˆ
     // ========================================
 
     private bool TryCreatePath(
@@ -810,7 +817,7 @@ public sealed class EnemyAiMovementController : MonoBehaviour
         Func<Vector2Int, bool> isBlocked,
         out List<Vector2Int> path)
     {
-        // ˆÚ“®‚µ‚È‚¢ê‡‚É‚à‘Î‰B
+        // ç§»å‹•ã—ãªã„å ´åˆã«ã‚‚å¯¾å¿œã€‚
         if (start == destination)
         {
             path = new List<Vector2Int>
@@ -832,7 +839,7 @@ public sealed class EnemyAiMovementController : MonoBehaviour
     }
 
     // ========================================
-    // “G‚ÌˆÚ“®Às
+    // æ•µã®ç§»å‹•å®Ÿè¡Œ
     // ========================================
 
     private IEnumerator MoveEnemy(
@@ -847,10 +854,10 @@ public sealed class EnemyAiMovementController : MonoBehaviour
         }
 
         Log(
-            $"y“GˆÚ“®ŠJnz{enemy.name}" +
+            $"ã€æ•µç§»å‹•é–‹å§‹ã€‘{enemy.name}" +
             $" ({enemy.State.Position.x + 1}," +
             $"{enemy.State.Position.y + 1})" +
-            $" ¨ ({plan.Destination.x + 1}," +
+            $" â†’ ({plan.Destination.x + 1}," +
             $"{plan.Destination.y + 1})"
         );
 
@@ -870,12 +877,12 @@ public sealed class EnemyAiMovementController : MonoBehaviour
         }
 
         Log(
-            $"y“GˆÚ“®Š®—¹z{enemy.name}"
+            $"ã€æ•µç§»å‹•å®Œäº†ã€‘{enemy.name}"
         );
     }
 
     // ========================================
-    // ‘Sƒ†ƒjƒbƒgæ“¾
+    // å…¨ãƒ¦ãƒ‹ãƒƒãƒˆå–å¾—
     // ========================================
 
     private UnitView[] FindCurrentUnits()
@@ -890,7 +897,7 @@ public sealed class EnemyAiMovementController : MonoBehaviour
     }
 
     // ========================================
-    // ƒ†ƒjƒbƒg—LŒø”»’è
+    // ãƒ¦ãƒ‹ãƒƒãƒˆæœ‰åŠ¹åˆ¤å®š
     // ========================================
 
     private static bool IsUsable(
@@ -900,7 +907,7 @@ public sealed class EnemyAiMovementController : MonoBehaviour
     }
 
     // ========================================
-    // ƒ†ƒjƒbƒgIDæ“¾
+    // ãƒ¦ãƒ‹ãƒƒãƒˆIDå–å¾—
     // ========================================
 
     private static string GetUnitId(
@@ -926,7 +933,7 @@ public sealed class EnemyAiMovementController : MonoBehaviour
     }
 
     // ========================================
-    // À•W”äŠr
+    // åº§æ¨™æ¯”è¼ƒ
     // ========================================
 
     private static int ComparePositions(
@@ -942,7 +949,7 @@ public sealed class EnemyAiMovementController : MonoBehaviour
     }
 
     // ========================================
-    // ƒfƒoƒbƒOƒƒO
+    // ãƒ‡ãƒãƒƒã‚°ãƒ­ã‚°
     // ========================================
 
     private void Log(string message)

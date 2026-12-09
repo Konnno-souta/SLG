@@ -1163,7 +1163,11 @@ public sealed class UnitSelectionController : MonoBehaviour
             this
         );
 
-        // 8. 戦闘カメラ終了
+        // 8. 生存している防御側からの反撃を待つ。
+        yield return BattleCounterAttack.ExecuteRoutine(
+            grid, attacker, target, combatCamera, effectPlayer);
+
+        // 戦闘カメラ終了
         if (combatCamera != null)
         {
             yield return combatCamera.ExitCombat();
