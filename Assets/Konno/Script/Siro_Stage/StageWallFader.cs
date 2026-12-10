@@ -89,9 +89,11 @@ public sealed class StageWallFader : MonoBehaviour
     private void LateUpdate()
     {
         if (cam == null) cam = Camera.main;
-        if (cam == null) return;
+        // スペクターモード中は、そのカメラの位置で判定する
+        Camera use = SpectatorCamera.ActiveCamera != null ? SpectatorCamera.ActiveCamera : cam;
+        if (use == null) return;
 
-        Vector3 p = transform.InverseTransformPoint(cam.transform.position);
+        Vector3 p = transform.InverseTransformPoint(use.transform.position);
         bool[] want =
         {
             fadeWest && p.x < roomMin.x - outsideMargin,
