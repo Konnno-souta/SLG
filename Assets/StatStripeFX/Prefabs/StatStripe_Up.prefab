@@ -1,0 +1,209 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1 &7643748283837457195
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 4457068044988166224}
+  - component: {fileID: 8356811071713547595}
+  m_Layer: 0
+  m_Name: StatStripe_Up
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &4457068044988166224
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7643748283837457195}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &8356811071713547595
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7643748283837457195}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e8d48bc08ef985c48b0fb453ce4c96c6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::StatStripeFX
+  statUp: 1
+  duration: 1.6
+  playbackSpeed: 1
+  characterScale: 1
+  playOnEnable: 1
+  destroyOnFinish: 1
+  loop: 0
+  loopInterval: 0.4
+  coreColor: {r: 1, g: 1, b: 1, a: 1}
+  mainColor: {r: 1.25, g: 0.32, b: 0.12, a: 1}
+  topColor: {r: 1.35, g: 0.85, b: 0.25, a: 1}
+  outlineColor: {r: 0.5, g: 0.06, b: 0.02, a: 1}
+  glowColor: {r: 1.4, g: 0.4, b: 0.1, a: 0.6}
+  intensity: 1.8
+  outerTube:
+    enabled: 1
+    start: 0.05
+    length: 1.35
+    bottomRadius: 0.62
+    topRadius: 0.5
+    height: 2.3
+    stripes: 3.5
+    stripeWidth: 0.3
+    chevrons: 6
+    chevronDepth: 0.35
+    flowSpeed: 2.6
+    opacity: 1
+    seeThrough: 0.6
+    additive: 0.45
+    popScale: 0.85
+    fadeIn: 0.12
+    fadeOutStart: 0.72
+    spin: 0
+  innerTube:
+    enabled: 1
+    start: 0.15
+    length: 1.15
+    bottomRadius: 0.48
+    topRadius: 0.4
+    height: 2.1
+    stripes: 5
+    stripeWidth: 0.3
+    chevrons: 6
+    chevronDepth: 0.25
+    flowSpeed: 3.6
+    opacity: 0.5
+    seeThrough: 0.75
+    additive: 0.7
+    popScale: 1
+    fadeIn: 0.15
+    fadeOutStart: 0.65
+    spin: 0
+  arrows:
+    enabled: 1
+    start: 0.1
+    emitTime: 0.9
+    rate: 22
+    burst: 6
+    sizeMin: 0.36
+    sizeMax: 0.52
+    speedMin: 2.4
+    speedMax: 3.4
+    lifeMin: 0.55
+    lifeMax: 0.75
+    spawnRadius: 0.45
+    spawnHeight: 0.1
+    additive: 0
+    hold: 0.55
+  groundRing:
+    enabled: 1
+    start: 0
+    count: 2
+    interval: 0.45
+    life: 0.5
+    startSize: 0.6
+    endSize: 3.4
+    height: 0.03
+    additive: 0.3
+  motes:
+    enabled: 1
+    shape: 0
+    twinkle: 1
+    start: 0.15
+    emitTime: 0.9
+    rate: 18
+    sizeMin: 0.12
+    sizeMax: 0.22
+    speedMin: 1
+    speedMax: 2
+    lifeMin: 0.5
+    lifeMax: 0.8
+    spawnRadius: 0.6
+    spawnHeight: 0.3
+    additive: 0.4
+    core: {r: 1, g: 1, b: 1, a: 1}
+    main: {r: 1.4, g: 1.05, b: 0.4, a: 1}
+    outline: {r: 0.9, g: 0.35, b: 0.05, a: 1}
+    glow: {r: 1.5, g: 0.8, b: 0.2, a: 0.7}
+  tintTargets: []
+  tintColor: {r: 1, g: 0.35, b: 0.2, a: 1}
+  tintStrength: 1
+  tintCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 0.12
+      value: 0.6
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 0.35
+      value: 0.25
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 0.55
+      value: 0.5
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 0.8
+      value: 0.1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 1
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  columnShader: {fileID: 4800000, guid: affc62a70d829bf46948359ab246fd47, type: 3}
+  particleShader: {fileID: 4800000, guid: abaaac27f8afe024fb813518a62a6e4c, type: 3}
