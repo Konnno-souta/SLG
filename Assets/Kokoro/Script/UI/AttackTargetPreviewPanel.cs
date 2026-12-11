@@ -287,6 +287,16 @@ public sealed class AttackTargetPreviewPanel : MonoBehaviour
                 ? "\n<size=18>HPは1発分の命中時予測</size>"
                 : "\n<size=18>HPは通常命中時（必殺100%は必殺時）／必殺は命中後</size>");
 
+        // 新しい中央の攻撃・反撃表示。
+        BattleForecastRows.Show(
+            informationText,
+            exchange,
+            attackCount,
+            allowCounter,
+            attacker
+        );
+
+        // 既存のキャラクターカードとHPバー。
         ShowCharacterCards(
             attacker,
             actualTarget,
@@ -610,6 +620,9 @@ public sealed class AttackTargetPreviewPanel : MonoBehaviour
 
     private void HideForecastWidgets()
     {
+        // 新しい攻撃・反撃表示を非表示にする。
+        BattleForecastRows.Hide(informationText);
+
         if (attackerBarRoot != null)
             attackerBarRoot.SetActive(false);
 

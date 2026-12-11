@@ -52,6 +52,14 @@ public sealed class TurnManager : MonoBehaviour
     [SerializeField]
     private BattleCombatCameraController combatCamera;
 
+    [Header("昼夜切り替え演出")]
+    [SerializeField]
+    private DayNightWheelUI dayNightWheelUI;
+
+    [Header("フェーズ切り替え演出")]
+    [SerializeField]
+    private PhaseTransitionUI phaseTransitionUI;
+
     // =====================================
     // 主人公の識別
     // =====================================
@@ -510,7 +518,12 @@ public sealed class TurnManager : MonoBehaviour
             return;
         }
 
+        isChangingPhase = true;
+
+        SetPlayerControlEnabled(false);
+
         ActiveEnemyUnit = null;
+
         CurrentPhase = BattlePhase.Player;
 
         // 生存している味方の行動をリセット。
@@ -529,17 +542,13 @@ public sealed class TurnManager : MonoBehaviour
 
         UpdateUnitVisuals();
 
-        SetPlayerControlEnabled(true);
-
-        isChangingPhase = false;
-
         UpdatePhaseText();
 
         Debug.Log(
             $"TURN {TurnNumber} : PLAYER PHASE"
         );
 
-        // 既存の昼夜・危険範囲への通知。
+        // 昼夜変更と既存システムへの通知。
         PhaseChanged?.Invoke(
             CurrentPhase,
             TurnNumber
@@ -550,6 +559,12 @@ public sealed class TurnManager : MonoBehaviour
             CurrentPhase,
             TurnNumber
         );
+        // 昼夜演出の有無にかかわらず、
+        // フェーズ演出を待機する。
+        StartCoroutine(
+            WaitForDayNightWheel()
+        );
+
     }
 
     // =====================================
@@ -563,10 +578,15 @@ public sealed class TurnManager : MonoBehaviour
         {
             yield break;
         }
-
         isChangingPhase = true;
 
         CurrentPhase = BattlePhase.Enemy;
+
+        // 敵フェーズ開始時に攻撃回数をリセットする。
+        if (enemyAiMovementController != null)
+        {
+            enemyAiMovementController.ResetAttackCounts();
+        }
 
         SetPlayerControlEnabled(false);
 
@@ -603,6 +623,19 @@ public sealed class TurnManager : MonoBehaviour
             TurnNumber
         );
 
+        // ENEMY PHASE演出。
+        if (phaseTransitionUI != null)
+        {
+            yield return phaseTransitionUI.Play(
+                BattlePhase.Enemy,
+                TurnNumber
+            );
+        }
+
+        if (isBattleFinished)
+        {
+            yield break;
+        }
         // 敵を1体ずつ行動させる。
         foreach (UnitView unit in battleUnits)
         {
@@ -833,5 +866,43 @@ public sealed class TurnManager : MonoBehaviour
         );
 
         return true;
+    }
+
+    private IEnumerator WaitForDayNightWheel()
+    {
+        // 時計盤・クラスチェンジの終了待ち。
+        while (dayNightWheelUI != null &&
+               dayNightWheelUI.IsPlaying &&
+               !isBattleFinished)
+        {
+            yield return null;
+        }
+
+        if (isBattleFinished)
+        {
+            yield break;
+        }
+
+        // PLAYER PHASE演出。
+        // TURN1は今後の戦闘開始演出と
+        // 重ならないように再生しない。
+        if (phaseTransitionUI != null &&
+            TurnNumber > 1)
+        {
+            yield return phaseTransitionUI.Play(
+                BattlePhase.Player,
+                TurnNumber
+            );
+        }
+
+        if (isBattleFinished)
+        {
+            yield break;
+        }
+
+        // 全演出終了後に操作再開。
+        SetPlayerControlEnabled(true);
+
+        isChangingPhase = false;
     }
 }

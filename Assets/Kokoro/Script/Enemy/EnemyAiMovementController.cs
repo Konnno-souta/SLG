@@ -30,6 +30,86 @@ public sealed class EnemyAiMovementController : MonoBehaviour
     };
 
     // ========================================
+    // 集中攻撃制限
+    // ========================================
+
+    // 同じ味方に攻撃できる最大回数。
+    private const int MaxAttacksPerTarget = 2;
+
+    // 敵全体で攻撃回数を共有する。
+    private readonly Dictionary<UnitView, int>
+        attackCounts = new Dictionary<UnitView, int>();
+
+    /// <summary>
+    /// 敵フェーズ開始時に攻撃回数をリセットする。
+    /// TurnManagerから1回だけ呼び出す。
+    /// </summary>
+    public void ResetAttackCounts()
+    {
+        attackCounts.Clear();
+
+        Log("【敵AI】攻撃回数をリセットしました。");
+    }
+
+    /// <summary>
+    /// 指定した味方が攻撃された回数を取得。
+    /// </summary>
+    public int GetAttackCount(UnitView target)
+    {
+        if (target == null)
+        {
+            return 0;
+        }
+
+        return attackCounts.TryGetValue(
+            target,
+            out int count)
+            ? count
+            : 0;
+    }
+
+    /// <summary>
+    /// 攻撃回数の上限に達しているか。
+    /// </summary>
+    public bool HasReachedAttackLimit(UnitView target)
+    {
+        return GetAttackCount(target) >= MaxAttacksPerTarget;
+    }
+
+    /// <summary>
+    /// 攻撃が成立した対象の回数を記録する。
+    /// MISSも1回として数える。
+    /// </summary>
+    private void RegisterAttack(UnitView target)
+    {
+        if (target == null)
+        {
+            return;
+        }
+
+        int count = GetAttackCount(target) + 1;
+
+        attackCounts[target] = count;
+
+        string targetName =
+            target.State != null &&
+            target.State.CombatStats != null
+                ? target.State.CombatStats.CharacterName
+                : target.name;
+
+        Log(
+            $"【集中攻撃制限】{targetName}" +
+            $" 攻撃回数：{count}/{MaxAttacksPerTarget}");
+
+        if (count >= MaxAttacksPerTarget)
+        {
+            Log(
+                $"【攻撃対象除外】{targetName}" +
+                " はこのターンの攻撃上限に達しました。");
+        }
+    }
+
+    // ========================================
     // 移動計画
     // ========================================
 
@@ -89,7 +169,10 @@ public sealed class EnemyAiMovementController : MonoBehaviour
         HashSet<Vector2Int> occupied =
             new HashSet<Vector2Int>();
 
-        // 全ユニットの位置と攻撃対象を取得。
+        // ====================================
+        // 全ユニットの位置と攻撃対象を取得
+        // ====================================
+
         foreach (UnitView unit in allUnits)
         {
             if (!IsUsable(unit))
@@ -103,19 +186,39 @@ public sealed class EnemyAiMovementController : MonoBehaviour
                 continue;
             }
 
+            // 攻撃対象から除外されていても、
+            // マスの占有判定には含める。
             occupied.Add(unit.State.Position);
 
-            if (unit.State.Team == UnitTeam.Ally)
+            if (unit.State.Team != UnitTeam.Ally)
             {
-                allies.Add(unit);
+                continue;
             }
+
+            // =================================
+            // 追加：集中攻撃制限
+            // =================================
+
+            if (HasReachedAttackLimit(unit))
+            {
+                Log(
+                    $"【攻撃候補除外】{unit.name}" +
+                    $" 攻撃回数：{GetAttackCount(unit)}" +
+                    $"/{MaxAttacksPerTarget}");
+
+                continue;
+            }
+
+            allies.Add(unit);
         }
 
+        // 全味方が戦闘不能、または
+        // 攻撃上限に達している場合は待機。
         if (allies.Count == 0)
         {
             Log(
-                $"{enemy.name}: " +
-                "有効な味方ユニットがいません。");
+                $"【敵待機】{enemy.name}: " +
+                "攻撃可能な味方がいません。");
 
             yield break;
         }
@@ -200,6 +303,16 @@ public sealed class EnemyAiMovementController : MonoBehaviour
                 yield break;
             }
 
+            // 移動後にも攻撃回数を確認する。
+            if (HasReachedAttackLimit(target))
+            {
+                Log(
+                    $"【敵攻撃中止】{target.name}: " +
+                    "攻撃上限に達しています。");
+
+                yield break;
+            }
+
             UnitBattleStats currentStats =
                 enemy.State.CombatStats;
 
@@ -280,6 +393,17 @@ public sealed class EnemyAiMovementController : MonoBehaviour
                 yield break;
             }
 
+            // ダメージ適用直前の最終確認。
+            if (HasReachedAttackLimit(target))
+            {
+                if (combatCamera != null)
+                {
+                    yield return combatCamera.ExitCombat(false);
+                }
+
+                yield break;
+            }
+
             // =================================
             // 攻撃実行
             // 命中・回避・クリティカル判定
@@ -306,11 +430,20 @@ public sealed class EnemyAiMovementController : MonoBehaviour
             }
 
             // =================================
+            // 追加：攻撃回数を記録
+            // =================================
+
+            // MISSでもTryExecuteはtrueを返すため、
+            // 攻撃回数に含まれる。
+            //
+            // かばう等で対象が変わる場合も、
+            // AIが最初に狙った味方を記録する。
+            RegisterAttack(target);
+
+            // =================================
             // スキルによる被弾対象変更
             // =================================
 
-            // 「仲間を庇う」などによって、
-            // 実際の被弾先が変わった場合に対応。
             target = result.ActualDefender ?? target;
 
             // =================================
@@ -403,6 +536,8 @@ public sealed class EnemyAiMovementController : MonoBehaviour
         // 攻撃できない場合は味方へ接近
         // ====================================
 
+        // 2回攻撃された味方はalliesから
+        // 除外されているため、接近対象にもならない。
         MovePlan approachPlan =
             FindApproachPlan(
                 start,
@@ -462,6 +597,12 @@ public sealed class EnemyAiMovementController : MonoBehaviour
 
         foreach (UnitView ally in allies)
         {
+            // 集中攻撃制限を再確認。
+            if (HasReachedAttackLimit(ally))
+            {
+                continue;
+            }
+
             UnitBattleStats allyStats =
                 ally.State.CombatStats;
 
