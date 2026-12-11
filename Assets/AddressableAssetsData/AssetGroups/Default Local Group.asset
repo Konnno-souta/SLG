@@ -15,6 +15,46 @@ MonoBehaviour:
   m_GroupName: Default Local Group
   m_GUID: 55035809c31ea194882db1fdfbb1b0e7
   m_SerializeEntries:
+  - m_GUID: 04ca52743ed3eb54f982074124a5dcd8
+    m_Address: "Assets/Dekura/Material/Image/@CharacterBook/Charas/01_\u30AF\u30E9\u30F3.png"
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 1967a1109dd83c848a9968d599ac2169
+    m_Address: "Assets/Dekura/Material/Image/@CharacterBook/Charas/06_\u30EC\u30A4.png"
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 32b8cb8b8f50e4b4eb2f34fe0eab6a7b
+    m_Address: "Assets/Dekura/Material/Image/@CharacterBook/Charas/08_\u30B0\u30EC\u30A4\u30B9.png"
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 55b732514cfb17047ad63ac2dfabc134
+    m_Address: "Assets/Dekura/Material/Image/@CharacterBook/Charas/07_\u30AB\u30EB\u30DE.png"
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 6d9e2f09593533f42b266cc0ed93491d
+    m_Address: "Assets/Dekura/Material/Image/@CharacterBook/Charas/02_\u30DF\u30EA\u30A2\u30EB\u30C9.png"
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 94ece499bc152ad4b927c262dcd4a739
+    m_Address: "Assets/Dekura/Material/Image/@CharacterBook/Charas/04_\u30EA\u30AA\u30F3.png"
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: a86dbe5f4dc79c8439a242d604a62f6c
+    m_Address: "Assets/Dekura/Material/Image/@CharacterBook/Charas/03_\u30D3\u30C3\u30C8.png"
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: e4cf150e7cfca9245b535359f7eb41dc
+    m_Address: "Assets/Dekura/Material/Image/@CharacterBook/Charas/05_\u30A8\u30A2.png"
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: e73a1fb3d499fa64b809618ae6a037d0
     m_Address: Assets/Dekura/Material/Image/@CharacterBook/Charas/SUSURU.png
     m_ReadOnly: 0
