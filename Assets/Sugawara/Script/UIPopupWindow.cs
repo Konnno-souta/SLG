@@ -7,7 +7,7 @@ using UnityEngine.UI;
 // ボタンで開閉するウィンドウ（設定・仲間・セーブなど、どのウィンドウにも使える）
 //
 // ・開く：ボタンの OnClick に Open() を登録
-// ・閉じる：閉じるボタンの OnClick に Close() を登録 / Esc キー / コントローラーの B ボタン
+// ・閉じる：閉じるボタンの OnClick に Close() を登録 / キャンセル（コントローラーの A / Esc）
 // ・開いたら First Selected を選択し、閉じたら開く前に選んでいたボタンに選択を戻す
 //   （UISelectCursor を使っていれば、カーソルもウィンドウとメニューを自然に行き来する）
 // ・開いている間は UIPopupWindow.AnyOpen が true になる（後ろの操作を止めるのに使う）
@@ -24,7 +24,7 @@ public class UIPopupWindow : MonoBehaviour
     [Header("操作")]
     [Tooltip("開いたときに最初に選択するボタン")]
     [SerializeField] Selectable firstSelected;
-    [Tooltip("Esc キー / コントローラーの B ボタンで閉じる")]
+    [Tooltip("キャンセル（コントローラーの A / Esc）で閉じる")]
     [SerializeField] bool closeOnCancel = true;
 
     // 開いているウィンドウの数
@@ -53,11 +53,8 @@ public class UIPopupWindow : MonoBehaviour
     {
         if (!IsOpen || !closeOnCancel) return;
 
-        var k = Keyboard.current;
-        var g = Gamepad.current;
-        bool cancel = (k != null && k.escapeKey.wasPressedThisFrame)
-                   || (g != null && g.buttonEast.wasPressedThisFrame);
-        if (cancel) Close();
+        // キャンセル（コントローラーの A / Esc）で閉じる（割り当ては GameInput）
+        if (GameInput.CancelPressed) Close();
     }
 
     public void Open()

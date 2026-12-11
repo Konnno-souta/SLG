@@ -8,6 +8,9 @@ using UnityEngine;
 // ・長さはステージの位置から自動で計算する
 // ・Connect をオンにすると、マスを道の向きに伸ばして隙間なくつなげる
 // ・Bend Points（曲がり角）を置くと、そこを通るように道が曲がる（Player もその道に沿って歩く）
+// ・Pieces Root の子に置いた画像（カーブなどの部品）も、道の一部として一緒に開く
+// ・Ribbon Material を入れると、道の画像を「帯」として道の形に沿って曲げて貼る（カーブも自動）
+//   → 自動のマス（Segment Prefab）と手で並べた部品は、どちらか片方だけでも、両方でも使える
 public class StageRoad : MonoBehaviour
 {
     [Header("つなぐステージ")]
@@ -23,8 +26,24 @@ public class StageRoad : MonoBehaviour
     [SerializeField, Range(4, 32)] int curveResolution = 12;
 
     [Header("見た目")]
-    [Tooltip("開いた道の1マス（Quad、Cube、画像を貼った板など何でもOK）")]
+    [Tooltip("開いた道の1マス（Quad、Cube、画像を貼った板など何でもOK）。手で並べた部品だけで作るなら空でOK")]
     [SerializeField] GameObject segmentPrefab;
+    [Tooltip("手で並べた道の部品（カーブの画像など）の親。この子オブジェクトが、道が開いたときに From 側から順番に出てくる")]
+    [SerializeField] Transform piecesRoot;
+
+    [Header("帯（道の画像を道の形に沿って貼る）")]
+    [Tooltip("道の画像を貼ったマテリアル。入れると、道の形（カーブも）に沿って画像を曲げて貼る。空なら使わない")]
+    [SerializeField] Material ribbonMaterial;
+    [Tooltip("道の幅")]
+    [SerializeField] float ribbonWidth = 0.6f;
+    [Tooltip("画像1枚分の長さ。0 なら画像の縦横比から自動で決める")]
+    [SerializeField] float ribbonTileLength = 0f;
+    [Tooltip("カーブを細かく分ける間隔。小さいほどなめらか")]
+    [SerializeField] float ribbonStep = 0.05f;
+    [Tooltip("開くときに、道が伸びていく時間（秒）")]
+    [SerializeField] float ribbonRevealDuration = 1.2f;
+    [Tooltip("オン：ゆっくり出始めて、ゆっくり止まる　オフ：一定の速さで伸びる")]
+    [SerializeField] bool ribbonEaseInOut = true;
     [Tooltip("まだ開いていない道の1マス。空なら未開放のときは何も表示しない")]
     [SerializeField] GameObject lockedSegmentPrefab;
     [Tooltip("マスの間隔")]
@@ -52,9 +71,23 @@ public class StageRoad : MonoBehaviour
     public static int OpeningCount { get; private set; }
     public static bool AnyOpening => OpeningCount > 0;
 
-    readonly List<GameObject> openSegments = new List<GameObject>();
-    readonly List<GameObject> lockedSegments = new List<GameObject>();
-    readonly List<Vector3> baseScales = new List<Vector3>();
+    // 道の1部品（自動のマス、または手で並べた画像）
+    class Piece
+    {
+        public GameObject open;     // 開いたときに出すもの
+        public GameObject locked;   // 開く前に出しておくもの（なければ null）
+        public Vector3 baseScale;
+        public float distance;      // From からの道のりの距離（出てくる順番に使う）
+    }
+    readonly List<Piece> pieces = new List<Piece>();
+
+    // 帯
+    MeshFilter ribbonFilter;
+    MeshRenderer ribbonRenderer;
+    Mesh ribbonMesh;
+    readonly List<Vector3> ribbonPoints = new List<Vector3>();   // 中心線（道のりの順）
+    readonly List<Vector3> ribbonDirs = new List<Vector3>();
+    readonly List<float> ribbonDist = new List<float>();         // 帯の始まりからの距離
     bool opened;
     bool animating;
 
@@ -115,9 +148,9 @@ public class StageRoad : MonoBehaviour
 
     void Start()
     {
-        if (from == null || to == null || segmentPrefab == null)
+        if (from == null || to == null || (segmentPrefab == null && piecesRoot == null && ribbonMaterial == null))
         {
-            Debug.LogWarning($"[StageRoad] {name}: From / To / Segment Prefab を設定してください", this);
+            Debug.LogWarning($"[StageRoad] {name}: From / To と、Segment Prefab・Pieces Root・Ribbon Material のどれかを設定してください", this);
             return;
         }
 
@@ -132,7 +165,7 @@ public class StageRoad : MonoBehaviour
     // プレイ中にクリアされた場合（デバッグ用のクリアなど）
     void HandleCleared(int stageId)
     {
-        if (from != null && stageId == from.stageId && !opened && openSegments.Count > 0)
+        if (from != null && stageId == from.stageId && !opened && (pieces.Count > 0 || ribbonMesh != null))
             StartCoroutine(OpenAnimation());
     }
 
@@ -234,20 +267,204 @@ public class StageRoad : MonoBehaviour
     // ---- 道を作る ----
     void Build()
     {
-        var positions = new List<Vector3>();
-        var rotations = new List<Quaternion>();
-        GetSegments(positions, rotations, out float step);
+        List<Vector3> line = GetPathLine();
 
-        for (int i = 0; i < positions.Count; i++)
+        // 1. 自動で並べるマス
+        if (segmentPrefab != null)
         {
-            GameObject seg = CreateSegment(segmentPrefab, positions[i], rotations[i], step, $"Segment_{i}");
-            baseScales.Add(seg.transform.localScale);
-            seg.SetActive(false);
-            openSegments.Add(seg);
+            var positions = new List<Vector3>();
+            var rotations = new List<Quaternion>();
+            GetSegments(positions, rotations, out float step);
 
-            if (lockedSegmentPrefab != null)
-                lockedSegments.Add(CreateSegment(lockedSegmentPrefab, positions[i], rotations[i], step, $"Locked_{i}"));
+            for (int i = 0; i < positions.Count; i++)
+            {
+                GameObject seg = CreateSegment(segmentPrefab, positions[i], rotations[i], step, $"Segment_{i}");
+                GameObject locked = lockedSegmentPrefab != null
+                    ? CreateSegment(lockedSegmentPrefab, positions[i], rotations[i], step, $"Locked_{i}")
+                    : null;
+
+                pieces.Add(new Piece
+                {
+                    open = seg,
+                    locked = locked,
+                    baseScale = seg.transform.localScale,
+                    distance = DistanceAlong(line, positions[i]),
+                });
+                seg.SetActive(false);
+            }
         }
+
+        // 2. 手で並べた部品（Pieces Root の子）
+        if (piecesRoot != null)
+        {
+            foreach (Transform child in piecesRoot)
+            {
+                pieces.Add(new Piece
+                {
+                    open = child.gameObject,
+                    baseScale = child.localScale,
+                    distance = DistanceAlong(line, child.position),
+                });
+                child.gameObject.SetActive(false);   // 開くまでは隠す
+            }
+        }
+
+        // From に近いものから順番に出るように並べ替える
+        pieces.Sort((a, b) => a.distance.CompareTo(b.distance));
+
+        // 3. 帯
+        if (ribbonMaterial != null) BuildRibbon(line);
+    }
+
+    // ---- 帯（道の画像を道の形に沿って貼る） ----
+    void BuildRibbon(List<Vector3> line)
+    {
+        var cum = new List<float> { 0f };
+        for (int i = 1; i < line.Count; i++) cum.Add(cum[i - 1] + Vector3.Distance(line[i - 1], line[i]));
+        float total = cum[cum.Count - 1];
+
+        float startD = startOffset;
+        float endD = total - endOffset;
+        if (endD <= startD) return;
+
+        // 中心線を細かく区切る
+        float step = Mathf.Max(0.01f, ribbonStep);
+        for (float d = startD; ; d += step)
+        {
+            bool last = d >= endD;
+            float dd = last ? endD : d;
+            Sample(line, cum, dd, out Vector3 pos, out Vector3 dir);
+            ribbonPoints.Add(pos);
+            ribbonDirs.Add(dir);
+            ribbonDist.Add(dd - startD);
+            if (last) break;
+        }
+
+        var go = new GameObject("Ribbon");
+        go.transform.SetParent(transform, false);
+        ribbonFilter = go.AddComponent<MeshFilter>();
+        ribbonRenderer = go.AddComponent<MeshRenderer>();
+        ribbonRenderer.sharedMaterial = ribbonMaterial;
+        ribbonRenderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+
+        ribbonMesh = new Mesh { name = "RoadRibbon" };
+        ribbonMesh.MarkDynamic();
+        ribbonFilter.sharedMesh = ribbonMesh;
+
+        SetRibbonLength(0f);   // 開くまでは見せない
+    }
+
+    // 画像1枚分の長さ（0 なら画像の縦横比から決める）
+    float RibbonTileLength()
+    {
+        if (ribbonTileLength > 0f) return ribbonTileLength;
+        Texture tex = ribbonMaterial != null ? ribbonMaterial.mainTexture : null;
+        if (tex != null && tex.width > 0) return ribbonWidth * tex.height / tex.width;
+        return ribbonWidth;
+    }
+
+    // 帯を From 側から length の長さまで作る（開くときに伸ばしていくのに使う）
+    void SetRibbonLength(float length)
+    {
+        if (ribbonMesh == null) return;
+
+        ribbonMesh.Clear();
+        if (length <= 0f || ribbonPoints.Count < 2)
+        {
+            ribbonRenderer.enabled = false;
+            return;
+        }
+        ribbonRenderer.enabled = true;
+
+        var verts = new List<Vector3>();
+        var uvs = new List<Vector2>();
+        var tris = new List<int>();
+        float half = ribbonWidth * 0.5f;
+        float tile = Mathf.Max(0.001f, RibbonTileLength());
+
+        for (int i = 0; i < ribbonPoints.Count; i++)
+        {
+            float d = ribbonDist[i];
+            Vector3 p = ribbonPoints[i];
+            Vector3 dir = ribbonDirs[i];
+
+            // 伸ばしている途中：最後の点は、ちょうど length の位置にする
+            bool end = d >= length;
+            if (end && i > 0)
+            {
+                float t = Mathf.InverseLerp(ribbonDist[i - 1], d, length);
+                p = Vector3.Lerp(ribbonPoints[i - 1], p, t);
+                d = length;
+            }
+
+            Vector3 right = Vector3.Cross(Vector3.up, dir).normalized * half;
+            verts.Add(transform.InverseTransformPoint(p - right));   // 左
+            verts.Add(transform.InverseTransformPoint(p + right));   // 右
+            uvs.Add(new Vector2(0f, d / tile));
+            uvs.Add(new Vector2(1f, d / tile));
+
+            if (i > 0)
+            {
+                int a = verts.Count - 4;   // 前の左
+                tris.Add(a); tris.Add(a + 2); tris.Add(a + 3);
+                tris.Add(a); tris.Add(a + 3); tris.Add(a + 1);
+            }
+            if (end) break;
+        }
+
+        ribbonMesh.SetVertices(verts);
+        ribbonMesh.SetUVs(0, uvs);
+        ribbonMesh.SetTriangles(tris, 0);
+        ribbonMesh.RecalculateNormals();
+        ribbonMesh.RecalculateBounds();
+    }
+
+    float RibbonTotal => ribbonDist.Count > 0 ? ribbonDist[ribbonDist.Count - 1] : 0f;
+
+    IEnumerator RevealRibbon()
+    {
+        float total = RibbonTotal;
+        SetRibbonLength(0f);
+        yield return null;   // 待ち時間のあとの最初のフレームで、一気に進まないようにする
+
+        float t = 0f;
+        while (t < 1f)
+        {
+            // 1フレームで進みすぎないように、経過時間に上限をつける
+            float dt = Mathf.Min(Time.deltaTime, 1f / 30f);
+            t += dt / Mathf.Max(0.01f, ribbonRevealDuration);
+
+            float x = Mathf.Clamp01(t);
+            float e = ribbonEaseInOut
+                ? x * x * (3f - 2f * x)   // ゆっくり出始めて、ゆっくり止まる
+                : x;                      // 一定の速さ
+            SetRibbonLength(total * e);
+            yield return null;
+        }
+        SetRibbonLength(total);
+    }
+
+    // 道の中心線上で、point に一番近い場所が From から何メートル進んだところか
+    static float DistanceAlong(List<Vector3> line, Vector3 point)
+    {
+        point.y = line[0].y;
+        float best = float.MaxValue, bestDist = 0f, walked = 0f;
+
+        for (int i = 1; i < line.Count; i++)
+        {
+            Vector3 a = line[i - 1], b = line[i];
+            Vector3 ab = b - a;
+            float len = ab.magnitude;
+            float t = len > 0.0001f ? Mathf.Clamp01(Vector3.Dot(point - a, ab) / (len * len)) : 0f;
+            float d = (a + ab * t - point).sqrMagnitude;
+            if (d < best)
+            {
+                best = d;
+                bestDist = walked + len * t;
+            }
+            walked += len;
+        }
+        return bestDist;
     }
 
     // 1マスを作る
@@ -295,8 +512,12 @@ public class StageRoad : MonoBehaviour
     void ShowOpenedImmediately()
     {
         opened = true;
-        foreach (var l in lockedSegments) l.SetActive(false);
-        foreach (var s in openSegments) s.SetActive(true);
+        foreach (var p in pieces)
+        {
+            if (p.locked != null) p.locked.SetActive(false);
+            p.open.SetActive(true);
+        }
+        SetRibbonLength(RibbonTotal);
     }
 
     IEnumerator OpenAnimation()
@@ -310,14 +531,18 @@ public class StageRoad : MonoBehaviour
         while (cam != null && cam.IsPlaying) yield return null;
         yield return new WaitForSeconds(openDelay);
 
-        // From 側から1マスずつ出す
-        for (int i = 0; i < openSegments.Count; i++)
+        // 帯は From 側から伸びていく
+        Coroutine ribbon = ribbonMesh != null ? StartCoroutine(RevealRibbon()) : null;
+
+        // From 側から1つずつ出す（自動のマスも、手で並べた部品も、道に沿った順番で）
+        foreach (var p in pieces)
         {
-            if (i < lockedSegments.Count) lockedSegments[i].SetActive(false);
-            StartCoroutine(Pop(openSegments[i], baseScales[i]));
+            if (p.locked != null) p.locked.SetActive(false);
+            StartCoroutine(Pop(p.open, p.baseScale));
             yield return new WaitForSeconds(appearInterval);
         }
         yield return new WaitForSeconds(popDuration);
+        if (ribbon != null) yield return ribbon;
 
         StageProgress.SetRoadShown(RoadKey);
         animating = false;
@@ -344,6 +569,7 @@ public class StageRoad : MonoBehaviour
     {
         // 演出途中でシーンを抜けたときにカウントが残らないようにする
         if (animating) OpeningCount--;
+        if (ribbonMesh != null) Destroy(ribbonMesh);
     }
 
 #if UNITY_EDITOR
@@ -394,11 +620,30 @@ public class StageRoad : MonoBehaviour
         Gizmos.color = Color.cyan;
         for (int i = 1; i < line.Count; i++) Gizmos.DrawLine(line[i - 1], line[i]);
 
+        // 帯の幅（Ribbon Material を使うとき）
+        if (ribbonMaterial != null)
+        {
+            var cum = new List<float> { 0f };
+            for (int i = 1; i < line.Count; i++) cum.Add(cum[i - 1] + Vector3.Distance(line[i - 1], line[i]));
+            float total = cum[cum.Count - 1];
+            Gizmos.color = new Color(1f, 0.6f, 0.2f);
+            Vector3 prevL = Vector3.zero, prevR = Vector3.zero;
+            bool first = true;
+            for (float d = startOffset; d <= total - endOffset + 0.0001f; d += Mathf.Max(0.05f, ribbonStep * 2f))
+            {
+                Sample(line, cum, d, out Vector3 p, out Vector3 dir);
+                Vector3 r = Vector3.Cross(Vector3.up, dir).normalized * ribbonWidth * 0.5f;
+                if (!first) { Gizmos.DrawLine(prevL, p - r); Gizmos.DrawLine(prevR, p + r); }
+                prevL = p - r; prevR = p + r; first = false;
+            }
+        }
+
         // 曲がり角
         Gizmos.color = Color.magenta;
         foreach (var b in bendPoints) if (b != null) Gizmos.DrawWireSphere(Flat(b.position), 0.15f);
 
-        // マス
+        // マス（Segment Prefab を使うときだけ）
+        if (segmentPrefab == null) return;
         var positions = new List<Vector3>();
         var rotations = new List<Quaternion>();
         GetSegments(positions, rotations, out float step);

@@ -64,6 +64,10 @@ public class StageSelectManager : MonoBehaviour
     [Tooltip("道がどちらへ伸びているかを調べるときに、道に沿って何マス分先を見るか（ワールドの距離）。曲がり角がステージのすぐ近くにあるときは小さくする")]
     [SerializeField] float roadDirectionSample = 1f;
 
+    [Header("コントローラー操作（キーコンフィグの追加）")]
+    [Tooltip("メニューボタン（≡）/ Tab で開く設定ウィンドウ")]
+    [SerializeField] UIPopupWindow settingsWindow;
+
     [Header("確認ダイアログ（ダイアログ共通化の追加）")]
     [Tooltip("DiaLogPanel に付けた UIConfirmDialog。入れると、ステージ開始の確認にもこれを使う")]
     [SerializeField] UIConfirmDialog confirmDialog;
@@ -74,6 +78,7 @@ public class StageSelectManager : MonoBehaviour
     bool panelsShown;
     bool loading;   // 会話中〜シーンに移るまで（操作を受け付けない）
     GameObject selectedBeforeDialog;   // ダイアログを開く前に選んでいたボタン（カーソルの追加）
+    int panelsClosedFrame = -1;        // パネルを閉じたフレーム（同じ決定ボタンで開き直さないため）（キーコンフィグの追加）
 
 
     void Awake()
@@ -89,25 +94,13 @@ public class StageSelectManager : MonoBehaviour
         // DATA1の保存データを勝手に使用しない。
         if (BattleLaunchSession.Mode.ToString() == "Direct")
         {
-            // 戦闘クリア後の帰還時は進行情報を維持する。
-            if (BattleStageClearProgress.ConsumeDirectClearReturn())
-            {
-                Debug.Log(
-                    "[StageSelectManager] デバッグクリア後の帰還：" +
-                    "マップ進行情報を引き継ぎます。",
-                    this
-                );
-            }
-            else
-            {
-                StageProgress.ResetAll();
+            StageProgress.ResetAll();
 
-                Debug.Log(
-                    "[StageSelectManager] デバッグ起動：" +
-                    "マップ進行情報は初期状態です。",
-                    this
-                );
-            }
+            Debug.Log(
+                "[StageSelectManager] デバッグ起動：" +
+                "マップ進行情報は初期状態です。",
+                this
+            );
         }
         else
         {
@@ -167,8 +160,24 @@ public class StageSelectManager : MonoBehaviour
         // 会話中・シーンに移る途中は操作を受け付けない
         if (loading) return;
 
+        // マップ回転（LB / RB・Q / E）。移動中でも回せる（キーコンフィグの追加）
+        if (cameraIntro != null && !dialogPanel.activeSelf)
+        {
+            // 画面上でマップが左（反時計回り）に回るように、カメラは逆向きに回る
+            // 向きが逆に感じる場合は、-1 と 1 を入れ替える
+            if (GameInput.RotateLeftPressed) cameraIntro.RotateStepBy(1);
+            if (GameInput.RotateRightPressed) cameraIntro.RotateStepBy(-1);
+        }
+
         // ダイアログ表示中・移動中は操作を受け付けない
         if (dialogPanel.activeSelf || player.IsMoving) return;
+
+        // 設定（メニューボタン ≡・Tab）（キーコンフィグの追加）
+        if (settingsWindow != null && GameInput.MenuPressed)
+        {
+            settingsWindow.Open();
+            return;
+        }
 
         if (PressedTogglePanels())
         {
@@ -176,11 +185,20 @@ public class StageSelectManager : MonoBehaviour
             return;
         }
 
+        // パネルが開いているとき、キャンセル（A / Esc）でも「戻る」と同じ動き（戻るボタンの追加）
+        if (panelsShown && PressedBack())
+        {
+            OnClickBack();
+            return;
+        }
+
         if (PressedSelect(out StagePoint stage)) SelectStage(stage);
 
         // WASD（方向入力）で、その方向にあるステージへ移動する（WASDの追加）
         // メニューが開いている間は、WASD はメニューのカーソル操作に使うので移動しない（カーソルの追加）
-        if (!panelsShown && PressedMove(out Vector2 dir))
+        // マップを回している間は、向きが変わっている途中なので選ばない（キーコンフィグの追加）
+        bool rotating = cameraIntro != null && cameraIntro.IsRotating;
+        if (!panelsShown && !rotating && PressedMove(out Vector2 dir))
         {
             StagePoint next = FindStageInDirection(dir);
             if (next != null) SelectStage(next);
@@ -362,6 +380,7 @@ public class StageSelectManager : MonoBehaviour
         {
             menuPanel.Hide();
             stageInfo.Hide();
+            panelsClosedFrame = Time.frameCount;
         }
     }
 
@@ -375,6 +394,13 @@ public class StageSelectManager : MonoBehaviour
     }
 
     // ---- ボタンの OnClick に登録する ----
+
+    // 「戻る」ボタン：パネルを閉じてマップ操作に戻る（戻るボタンの追加）
+    public void OnClickBack()
+    {
+        if (loading) return;
+        SetPanels(false);
+    }
     public void OnClickStart()
     {
         // 共通の確認ダイアログを使う場合（はい → OnClickYes）（ダイアログ共通化の追加）
@@ -438,62 +464,18 @@ public class StageSelectManager : MonoBehaviour
 
     public void OnClickYes()
     {
-        if (loading)
-            return;
-
-        if (selectedStage == null ||
-            !selectedStage.IsUnlocked)
+        if (loading) return;   // 2回押し防止
+        if (string.IsNullOrEmpty(selectedStage.SceneName))
         {
-            return;
-        }
-
-        if (string.IsNullOrEmpty(
-            selectedStage.SceneName))
-        {
-            Debug.LogWarning(
-                $"{selectedStage.name} の Scene が" +
-                "設定されていません",
-                selectedStage
-            );
-
+            Debug.LogWarning($"{selectedStage.name} の Scene が設定されていません", selectedStage);
             dialogPanel.SetActive(false);
             return;
         }
 
-        if (!Application.CanStreamedLevelBeLoaded(
-            selectedStage.SceneName))
-        {
-            Debug.LogError(
-                "戦闘SceneがBuild Profilesに" +
-                "登録されていません。",
-                this
-            );
+        // どのステージを遊ぶか覚えておく（クリア判定とマップに戻った時の立ち位置に使う）（道の追加）
+        StageProgress.CurrentStageId = selectedStage.stageId;
 
-            return;
-        }
-
-        // 追加：選択した戦闘ステージIDを渡す。
-        if (!BattleLaunchSession.SelectBattleStage(
-            selectedStage.stageId.ToString()))
-        {
-            return;
-        }
-
-        // 既存のマップ進行処理。
-        StageProgress.CurrentStageId =
-            selectedStage.stageId;
-
-        // 既存の演出・会話・シーン遷移。
-        StartCoroutine(
-            TransitionThenConversation(selectedStage)
-        );
-    }
-
-    public void OnClickCharacter()
-    {
-        string sceneName = "CharacterBook";
-
-        SceneManager.LoadScene(sceneName);
+        StartCoroutine(TransitionThenConversation(selectedStage));   // 演出のあとに会話へ（演出の追加）
     }
 
     // カメラを Player へ寄せながら画面を暗くして、そのあと会話へ（演出の追加）
@@ -570,24 +552,8 @@ public class StageSelectManager : MonoBehaviour
     }
 
     // このステージで流す会話を探す
-    void GetStory(StagePoint stage,out string storyId,out TextAsset csv,out int slgStageId)
+    void GetStory(StagePoint stage, out string storyId, out TextAsset csv, out int slgStageId)
     {
-        // SLG会話CSVを利用する場合は
-        // マップ選択のステージ番号を使う。
-        if (slgStory != null && stage != null)
-        {
-            storyId = "";
-            csv = null;
-            slgStageId = stage.stageId;
-
-            Debug.Log(
-                $"【戦闘前会話】Stage_ID={slgStageId}"
-            );
-
-            return;
-        }
-
-        // 従来の個別会話設定も維持する。
         foreach (var s in stageStories)
         {
             if (s != null && s.stage == stage)
@@ -598,7 +564,6 @@ public class StageSelectManager : MonoBehaviour
                 return;
             }
         }
-
         storyId = defaultStoryId;
         csv = null;
         slgStageId = 0;
@@ -629,43 +594,32 @@ public class StageSelectManager : MonoBehaviour
     // ---- 入力（操作を増やすときはここだけ変える） ----
 
     // パネルを出す／しまう
+    // ボタンの割り当ては GameInput.cs にまとめてある（キーコンフィグの追加）
+
+    // パネルを開く／閉じる
+    // ・P キー：開く／閉じる
+    // ・決定（B / Enter・Space）：パネルが閉じているときに開く
+    //   （開いているときの決定は、選んでいるボタンを押す操作になる）
     bool PressedTogglePanels()
     {
-        var k = Keyboard.current;
-        if (k != null && k.pKey.wasPressedThisFrame) return true;
+        if (GameInput.TogglePanelPressed) return true;
 
-        // コントローラー対応時はここに追加する（例：Yボタン）
-        // var g = Gamepad.current;
-        // if (g != null && g.buttonNorth.wasPressedThisFrame) return true;
-
+        // 「戻る」ボタンを決定で押してパネルを閉じた、その同じフレームの決定では開き直さない
+        if (!panelsShown && Time.frameCount != panelsClosedFrame && GameInput.SubmitPressed) return true;
         return false;
     }
 
-    // 移動する方向（WASD・矢印キー）（WASDの追加）
+    // パネルを閉じる（キャンセル：A / Esc・Backspace）（戻るボタンの追加）
+    bool PressedBack()
+    {
+        return GameInput.CancelPressed;
+    }
+
+    // 移動する方向（左スティック・十字キー / WASD・矢印キー）（WASDの追加）
+    // スティックは斜めにも倒せる（斜めの方向にあるステージも選べる）
     bool PressedMove(out Vector2 dir)
     {
-        dir = Vector2.zero;
-
-        var k = Keyboard.current;
-        if (k != null)
-        {
-            if (k.wKey.wasPressedThisFrame || k.upArrowKey.wasPressedThisFrame) dir = Vector2.up;
-            else if (k.sKey.wasPressedThisFrame || k.downArrowKey.wasPressedThisFrame) dir = Vector2.down;
-            else if (k.aKey.wasPressedThisFrame || k.leftArrowKey.wasPressedThisFrame) dir = Vector2.left;
-            else if (k.dKey.wasPressedThisFrame || k.rightArrowKey.wasPressedThisFrame) dir = Vector2.right;
-        }
-
-        // コントローラー対応時はここに追加する（例：十字キー）
-        // var g = Gamepad.current;
-        // if (g != null)
-        // {
-        //     if (g.dpad.up.wasPressedThisFrame) dir = Vector2.up;
-        //     else if (g.dpad.down.wasPressedThisFrame) dir = Vector2.down;
-        //     else if (g.dpad.left.wasPressedThisFrame) dir = Vector2.left;
-        //     else if (g.dpad.right.wasPressedThisFrame) dir = Vector2.right;
-        // }
-
-        return dir != Vector2.zero;
+        return GameInput.MovePressed(out dir);
     }
 
     // ステージを選ぶ（今はマウスクリック）
