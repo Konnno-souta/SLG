@@ -46,6 +46,18 @@ public sealed class FieldStageGenerator : EditorWindow
 	[SerializeField] private GameObject lantern;
 	[SerializeField] private float houseMaxHeightCells = 6.5f;
 	[SerializeField] private float lanternYaw = 0f;
+	[Tooltip("通り・路地・門の前の街灯の高さ(m)")]
+	[SerializeField] private float lanternHeight = 2.6f;
+	[Tooltip("盤面のふちに並べる街灯の高さ(m)")]
+	[SerializeField] private float edgeLanternHeight = 2.3f;
+	[Tooltip("街灯を地面から浮かせる・沈める量(m)。台座を埋めたいときはマイナス")]
+	[SerializeField] private float lanternYOffset = 0f;
+	[Tooltip("オン: 街灯を高くするとき、ランプの大きさはそのままで柱だけを伸ばす(家との大きさのつり合いが崩れない)。オフ: 街灯全体を拡大する")]
+	[SerializeField] private bool lanternStretchPole = true;
+	[Tooltip("ランプ部分の大きさの基準(この高さのときのモデルの大きさを保つ。m)")]
+	[SerializeField] private float lanternBaseHeight = 2.6f;
+	[Tooltip("柱のどこで伸ばすか(下から何割の高さ)。ランプや腕木にかかるときは下げる")]
+	[SerializeField, Range(0.1f, 0.9f)] private float lanternPoleCut = 0.4f;
 
 	// 市街地の家並み
 	[Tooltip("オン: 盤面=通り、左右に家と小物(奥・手前は道が続く) / オフ: 盤面の四方を家で囲む")]
@@ -247,6 +259,15 @@ public sealed class FieldStageGenerator : EditorWindow
 			Prop(so, "houseMaxHeightCells", "家の高さの上限(マス。細長い家が高くなりすぎないように)");
 			Prop(so, "houseFrontYaw", "家の向きの補正(度。正面が通りを向かないとき 90/180/270)");
 			Prop(so, "lanternYaw", "街灯の向きの補正(度)");
+			Prop(so, "lanternHeight", "街灯の高さ(m)");
+			Prop(so, "edgeLanternHeight", "盤面のふちの街灯の高さ(m)");
+			Prop(so, "lanternYOffset", "街灯の上下の位置(m)");
+			Prop(so, "lanternStretchPole", "高くするときは柱だけ伸ばす");
+			if (lanternStretchPole)
+			{
+				Prop(so, "lanternBaseHeight", "  ランプの大きさの基準(m)");
+				Prop(so, "lanternPoleCut", "  柱を伸ばす位置(下から何割)");
+			}
 			Prop(so, "streetLamps", "通りに街灯(松明の柱)");
 
 			Header("外周(盤面のふちの壁)とCSVの1");
@@ -1159,12 +1180,15 @@ public sealed class FieldStageGenerator : EditorWindow
 		if (OutsideDistance(pos.x, pos.z) < 0.6f * cellSize) return;
 		if (lantern != null)
 		{
-			Spawn(lantern, parent, pos, faceYaw + lanternYaw, FitHeight(lantern, 2.6f * cellSize));
+			float h = Mathf.Max(0.3f, lanternHeight);
+			float baseH = lanternStretchPole ? Mathf.Min(h, Mathf.Max(0.3f, lanternBaseHeight)) : h;
+			GameObject g = Spawn(lantern, parent, pos + Vector3.up * lanternYOffset, faceYaw + lanternYaw, FitHeight(lantern, baseH));
+			if (lanternStretchPole) StretchPole(g, h - baseH);
 			return;
 		}
-		GameObject post = BuildTorchPost("Lamp", 2.2f * cellSize);
+		GameObject post = BuildTorchPost("Lamp", Mathf.Max(0.3f, lanternHeight * 0.85f));
 		post.transform.SetParent(parent, false);
-		post.transform.localPosition = pos;
+		post.transform.localPosition = pos + Vector3.up * lanternYOffset;
 	}
 
 	// 家並みに使う家の一覧(houseModels。空なら cottage だけ)
@@ -1557,14 +1581,17 @@ public sealed class FieldStageGenerator : EditorWindow
 		{
 			GameObject root = new GameObject("Town_Edge_Lantern");
 			GameObject l = (GameObject)PrefabUtility.InstantiatePrefab(lantern, root.transform);
-			l.transform.localScale = Vector3.Scale(lantern.transform.localScale, FitHeight(lantern, 2.3f * cellSize));
+			float eh = Mathf.Max(0.3f, edgeLanternHeight);
+			float eBase = lanternStretchPole ? Mathf.Min(eh, Mathf.Max(0.3f, lanternBaseHeight)) : eh;
+			l.transform.localScale = Vector3.Scale(lantern.transform.localScale, FitHeight(lantern, eBase));
 			l.transform.localRotation = Quaternion.Euler(0f, lanternYaw, 0f);
 			l.transform.localPosition = new Vector3(0f, y0, 0f);
+			if (lanternStretchPole) StretchPole(l, eh - eBase);
 			chip.edgePostPrefab = SaveChipPrefab(root, folder);
 		}
 		else
 		{
-			GameObject post = BuildTorchPost("Town_Edge_TorchPost", 1.9f * cellSize);
+			GameObject post = BuildTorchPost("Town_Edge_TorchPost", Mathf.Max(0.3f, edgeLanternHeight * 0.83f));
 			post.transform.position = new Vector3(0f, y0, 0f);
 			chip.edgePostPrefab = SaveChipPrefab(post, folder);
 		}
@@ -1664,7 +1691,7 @@ public sealed class FieldStageGenerator : EditorWindow
 	}
 
 	// scale はプレハブ本来の大きさに対する倍率(FitScale の結果など)
-	private void Spawn(GameObject prefab, Transform parent, Vector3 localPos, float yaw, Vector3 scale)
+	private GameObject Spawn(GameObject prefab, Transform parent, Vector3 localPos, float yaw, Vector3 scale)
 	{
 		GameObject go = (GameObject)PrefabUtility.InstantiatePrefab(prefab, parent);
 		go.transform.localPosition = localPos;
@@ -1675,6 +1702,70 @@ public sealed class FieldStageGenerator : EditorWindow
 		foreach (Transform t in go.GetComponentsInChildren<Transform>(true))
 			GameObjectUtility.SetStaticEditorFlags(t.gameObject, StaticEditorFlags.BatchingStatic);
 		Optimize(go, localPos);
+		return go;
+	}
+
+	// 街灯の柱だけを伸ばす: モデルを「柱を伸ばす位置」で上下に分け、上の部分(ランプ・腕木)を extra だけ持ち上げる。
+	// 切れ目をまたぐ面(柱の途中)だけが縦に伸びるので、ランプの形と大きさは変わらない。
+	// 伸ばしたメッシュは Generated/LanternPole に保存し、同じ高さの街灯どうしで使い回す。
+	private const string PoleMeshFolder = "Assets/Konno/Model/Generated/LanternPole";
+	private static readonly Dictionary<string, Mesh> poleMeshCache = new Dictionary<string, Mesh>();
+
+	private void StretchPole(GameObject root, float extraWorld)
+	{
+		if (root == null || Mathf.Abs(extraWorld) < 0.01f) return;
+		MeshFilter[] filters = root.GetComponentsInChildren<MeshFilter>(true);
+		if (filters.Length == 0) return;
+		Transform rt = root.transform;
+		float sy = Mathf.Max(0.0001f, Mathf.Abs(rt.lossyScale.y));
+		float extra = extraWorld / sy; // root の中での長さ
+
+		// root の中での高さの範囲 → 切る高さ
+		float minY = float.MaxValue, maxY = float.MinValue;
+		foreach (MeshFilter mf in filters)
+		{
+			if (mf.sharedMesh == null) continue;
+			Matrix4x4 m = rt.worldToLocalMatrix * mf.transform.localToWorldMatrix;
+			foreach (Vector3 v in mf.sharedMesh.vertices)
+			{
+				float y = m.MultiplyPoint3x4(v).y;
+				if (y < minY) minY = y;
+				if (y > maxY) maxY = y;
+			}
+		}
+		if (maxY <= minY) return;
+		float cut = minY + (maxY - minY) * lanternPoleCut;
+
+		EnsureFolder(PoleMeshFolder);
+		foreach (MeshFilter mf in filters)
+		{
+			Mesh src = mf.sharedMesh;
+			if (src == null) continue;
+			Matrix4x4 m = rt.worldToLocalMatrix * mf.transform.localToWorldMatrix;
+			string key = $"{src.name}_{Mathf.RoundToInt(extra * 1000f)}_{Mathf.RoundToInt(lanternPoleCut * 100f)}";
+			if (!poleMeshCache.TryGetValue(key, out Mesh mesh) || mesh == null)
+			{
+				Matrix4x4 inv = m.inverse;
+				Vector3[] verts = src.vertices;
+				for (int i = 0; i < verts.Length; i++)
+				{
+					Vector3 p = m.MultiplyPoint3x4(verts[i]);
+					if (p.y > cut) { p.y += extra; verts[i] = inv.MultiplyPoint3x4(p); }
+				}
+				Mesh copy = Instantiate(src);
+				copy.name = key;
+				copy.vertices = verts;
+				copy.RecalculateBounds();
+				string safe = string.Join("_", key.Split(Path.GetInvalidFileNameChars()));
+				mesh = SaveAsset(copy, $"{PoleMeshFolder}/{safe}.asset");
+				poleMeshCache[key] = mesh;
+			}
+			mf.sharedMesh = mesh;
+			MeshCollider mc = mf.GetComponent<MeshCollider>();
+			if (mc != null && mc.sharedMesh == src) mc.sharedMesh = mesh;
+		}
+		LODGroup lod = root.GetComponent<LODGroup>();
+		if (lod != null) lod.RecalculateBounds();
 	}
 
 	// 軽量化: 遠くの影を消す / 小さく見えたら描かない / 同じマテリアルをまとめて描く

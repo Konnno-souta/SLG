@@ -504,6 +504,7 @@ MonoBehaviour:
   emoteColor: {r: 1, g: 0.82, b: 0.2, a: 1}
   emoteImageHeight: 150
   emoteHoldTime: 0.9
+  defaultEmoteAnchor: {x: 0.72, y: 0.85}
   backgroundFadeTime: 0.5
   defaultScreenFadeTime: 0.6
   screenFadeColor: {r: 0, g: 0, b: 0, a: 1}
@@ -1964,6 +1965,7 @@ MonoBehaviour:
   emoteColor: {r: 1, g: 0.82, b: 0.2, a: 1}
   emoteImageHeight: 150
   emoteHoldTime: 0.9
+  defaultEmoteAnchor: {x: 0.72, y: 0.85}
   backgroundFadeTime: 0.5
   defaultScreenFadeTime: 0.6
   screenFadeColor: {r: 0, g: 0, b: 0, a: 1}
@@ -1983,7 +1985,7 @@ MonoBehaviour:
   logButtonIcon: {fileID: 0}
   skipButtonIcon: {fileID: 0}
   allowStorySkip: 1
-  skipHoldSeconds: 2
+  skipHoldSeconds: 1
   skipRingColor: {r: 0.45, g: 0.78, b: 1, a: 1}
   skipRingBackColor: {r: 1, g: 1, b: 1, a: 0.2}
   skipFadeTime: 0.5
@@ -2354,6 +2356,49 @@ MonoBehaviour:
     chara: 
     commands: 
     showText: 0
+  useBackgrounds: 1
+  stageBackgrounds:
+  - stageId: 1
+    intro: castle
+    after: castle
+  - stageId: 2
+    intro: forest
+    after: town
+  - stageId: 3
+    intro: castle
+    after: castle
+  - stageId: 4
+    intro: forest
+    after: forest
+  - stageId: 5
+    intro: town
+    after: town
+  - stageId: 6
+    intro: town
+    after: castle
+  - stageId: 7
+    intro: forest
+    after: forest
+  backgroundRules:
+  - match: "\uFF5E\u57CE\u5185\uFF5E"
+    background: castle
+  - match: "\uFF5E\u5B9D\u7269\u5EAB\u306B\u3066\uFF5E"
+    background: castle
+  - match: "\u30D6\u30EB\u30FC\u30CE\u5E02\u8857\u5730"
+    background: town
+  - match: "\uFF5E\u95D8\u6280\u5834\uFF5E"
+    background: arena
+  - match: "\u5E02\u8857\u5730\u3078"
+    background: town
+  - match: "\uFF5E\u25CB\u25CB\u306E\u68EE\uFF5E"
+    background: forest
+  - match: "\uFF5E\u5E1D\u56FD\u9818\u5185\uFF5E"
+    background: town
+  - match: "\uFF5E\u30A8\u30B9\u30E1\u30E9\u30EB\u30C0\u57CE\uFF5E"
+    background: castle
+  - match: "\uFF5E\u68EE\u306E\u5DDD\u8FBA\uFF5E"
+    background: forest
+  backgroundFadeTime: 0.6
   clearCharactersAtStart: 1
   placeCardAsNarration: 1
   autoShowSpeakers: 1
