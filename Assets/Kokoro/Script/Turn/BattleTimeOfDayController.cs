@@ -2,6 +2,7 @@
 using System;
 using TMPro;
 using UnityEngine;
+using System.Collections.Generic;
 using UnityEngine.InputSystem;
 
 /// <summary>
@@ -56,6 +57,12 @@ public sealed class BattleTimeOfDayController : MonoBehaviour
         get;
         private set;
     } = BattleClassMode.Light;
+
+    private readonly List<UnitView> lastChangedUnits =
+    new List<UnitView>();
+
+    public IReadOnlyList<UnitView> LastChangedUnits =>
+        lastChangedUnits;
 
     /// <summary>
     /// 朝夜が切り替わったときの通知。
@@ -206,13 +213,18 @@ public sealed class BattleTimeOfDayController : MonoBehaviour
 
         CurrentMode = mode;
 
-        // 味方と敵のクラスを更新
-        ApplyCurrentModeToExistingUnits();
+        // 前回のクラス変更対象をリセット。
+        lastChangedUnits.Clear();
 
-        // 朝夜表示を更新
+        // クラスを更新し、実際に変更されたユニットを記録。
+        ApplyCurrentModeToExistingUnits(
+            lastChangedUnits
+        );
+
+        // 既存の朝夜表示。
         UpdateTimeOfDayText();
 
-        // 他のシステムへ通知
+        // 時計盤などへ昼夜変更を通知。
         ModeChanged?.Invoke(CurrentMode);
 
         if (showLogs)
@@ -246,17 +258,21 @@ public sealed class BattleTimeOfDayController : MonoBehaviour
     ///
     /// 将来、増援が発生した場合にも呼び出せる。
     /// </summary>
+
     public void ApplyCurrentModeToExistingUnits()
     {
-        UnitView[] units;
+        // 初期配置などから呼ばれた場合は
+        // エフェクト対象を記録しない。
+        ApplyCurrentModeToExistingUnits(null);
+    }
 
-#if UNITY_2022_2_OR_NEWER
-        units = FindObjectsByType<UnitView>(
-            FindObjectsSortMode.None
-        );
-#else
-        units = FindObjectsOfType<UnitView>();
-#endif
+    private void ApplyCurrentModeToExistingUnits(
+        List<UnitView> changedUnits)
+    {
+        UnitView[] units =
+            FindObjectsByType<UnitView>(
+                FindObjectsSortMode.None
+            );
 
         int changedCount = 0;
         int skippedCount = 0;
@@ -268,6 +284,7 @@ public sealed class BattleTimeOfDayController : MonoBehaviour
                 unit.State == null)
             {
                 skippedCount++;
+
                 continue;
             }
 
@@ -277,10 +294,21 @@ public sealed class BattleTimeOfDayController : MonoBehaviour
             if (stats == null)
             {
                 skippedCount++;
+
                 continue;
             }
 
-            // 朝夜が異なればステータスを再計算
+            // ====================================
+            // クラス変更前のID
+            // ====================================
+
+            string previousClassId =
+                stats.CurrentClassId;
+
+            // ====================================
+            // 既存のクラス変更
+            // ====================================
+
             if (stats.ClassMode != CurrentMode)
             {
                 stats.SetClassMode(CurrentMode);
@@ -288,8 +316,25 @@ public sealed class BattleTimeOfDayController : MonoBehaviour
                 changedCount++;
             }
 
-            // 今回追加した移動力も同期する
-            unit.State.SetMoveRange(stats.MoveRange);
+            // ====================================
+            // クラス変更後のID
+            // ====================================
+
+            string nextClassId =
+                stats.CurrentClassId;
+
+            // 実際にクラスが変わった場合だけ記録。
+            if (changedUnits != null &&
+                previousClassId != nextClassId &&
+                BattleUnitLife.IsAlive(unit))
+            {
+                changedUnits.Add(unit);
+            }
+
+            // 既存の移動力同期処理。
+            unit.State.SetMoveRange(
+                stats.MoveRange
+            );
 
             if (showLogs)
             {
@@ -309,7 +354,7 @@ public sealed class BattleTimeOfDayController : MonoBehaviour
         {
             Debug.Log(
                 "【昼夜反映結果】" +
-                $"クラス変更{changedCount}体 / " +
+                $"クラスモード変更{changedCount}体 / " +
                 $"未初期化など{skippedCount}体",
                 this
             );
