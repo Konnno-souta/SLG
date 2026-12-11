@@ -72,6 +72,44 @@ namespace Conversation
         public SlgBackgroundRule(string match, string background) { this.match = match; this.background = background; }
     }
 
+    /// <summary>ステージごとの最初の BGM（Database の Bgms の名前）</summary>
+    [Serializable]
+    public class SlgStageBgm
+    {
+        [Tooltip("Stage_ID")]
+        public int stageId = 1;
+        [Tooltip("ステージ前の会話（IntroText）の最初の BGM。空なら背景に合わせる（Background Bgms）")]
+        public string intro = "";
+        [Tooltip("クリア後の会話（AfterText）の最初の BGM。空なら背景に合わせる（Background Bgms）")]
+        public string after = "";
+        public SlgStageBgm() { }
+        public SlgStageBgm(int id, string intro = "", string after = "") { stageId = id; this.intro = intro; this.after = after; }
+    }
+
+    /// <summary>背景ごとの BGM（背景が切り替わった時に、BGM も合わせて切り替える）</summary>
+    [Serializable]
+    public class SlgBackgroundBgm
+    {
+        [Tooltip("背景の名前（Database の Backgrounds）")]
+        public string background = "";
+        [Tooltip("その背景の時に流す BGM（Database の Bgms の名前）。stop で止める")]
+        public string bgm = "";
+        public SlgBackgroundBgm() { }
+        public SlgBackgroundBgm(string background, string bgm) { this.background = background; this.bgm = bgm; }
+    }
+
+    /// <summary>本文がこれと同じ行で BGM を切り替えるルール</summary>
+    [Serializable]
+    public class SlgBgmRule
+    {
+        [Tooltip("本文（～ と ~ と 〜 は同じものとして比べる）")]
+        public string match = "";
+        [Tooltip("切り替える BGM（Database の Bgms の名前）。stop で止める")]
+        public string bgm = "";
+        public SlgBgmRule() { }
+        public SlgBgmRule(string match, string bgm) { this.match = match; this.bgm = bgm; }
+    }
+
     /// <summary>リアクションID → 頭の上に出す記号</summary>
     [Serializable]
     public class SlgReactionEmote
@@ -114,6 +152,14 @@ namespace Conversation
         public List<SlgBackgroundRule> backgroundRules = new List<SlgBackgroundRule>();
         /// <summary>背景を切り替える時のフェード時間（秒）</summary>
         public float backgroundFade = 0.6f;
+        /// <summary>会話の最初の BGM（空なら最初の背景に合わせる）</summary>
+        public string startBgm = "";
+        public List<SlgBackgroundBgm> backgroundBgms = new List<SlgBackgroundBgm>();
+        public List<SlgBgmRule> bgmRules = new List<SlgBgmRule>();
+        /// <summary>BGM の切り替えのフェード時間（秒）</summary>
+        public float bgmFade = 1f;
+        /// <summary>Database に登録してある BGM の名前。null なら確認しない</summary>
+        public HashSet<string> knownBgms;
         public bool placeCardAsNarration = true;
 
         /// <summary>話者が画面にいない時、空いている位置（無ければ一番長く話していないキャラの位置）に出す</summary>
@@ -267,6 +313,48 @@ namespace Conversation
 
         static string Cell(List<string> cells, int i) => i >= 0 && i < cells.Count ? cells[i].Trim() : "";
 
+        /// <summary>BGM を切り替える命令を足す（今と同じ曲・空・Database に無い曲なら何もしない）</summary>
+        void AppendBgm(System.Text.StringBuilder sb, string bgm, ref string current, string label)
+        {
+            if (string.IsNullOrEmpty(bgm)) return;
+            bgm = bgm.Trim();
+            string fade = bgmFade.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            if (string.Equals(bgm, "stop", StringComparison.OrdinalIgnoreCase))
+            {
+                if (current == null || current == "stop") return;
+                sb.Append("@bgm stop fade=").Append(fade).Append('\n');
+                current = "stop";
+                return;
+            }
+            if (bgm == current) return;
+            if (knownBgms != null && !knownBgms.Contains(bgm))
+            {
+                warnings.Add($"{label}: BGM「{bgm}」が Database の Bgms にありません（流しません）");
+                return;
+            }
+            sb.Append("@bgm ").Append(bgm).Append(" fade=").Append(fade).Append('\n');
+            current = bgm;
+        }
+
+        string BgmForBackground(string background)
+        {
+            if (backgroundBgms == null || string.IsNullOrEmpty(background)) return null;
+            foreach (var b in backgroundBgms)
+                if (b != null && string.Equals(b.background?.Trim(), background, StringComparison.OrdinalIgnoreCase))
+                    return b.bgm;
+            return null;
+        }
+
+        string BgmForText(string text)
+        {
+            if (bgmRules == null || string.IsNullOrEmpty(text)) return null;
+            string t = NormWave(text);
+            foreach (var r in bgmRules)
+                if (r != null && !string.IsNullOrEmpty(r.match) && !string.IsNullOrEmpty(r.bgm) && NormWave(r.match) == t)
+                    return r.bgm;
+            return null;
+        }
+
         string BackgroundFor(string text)
         {
             if (backgroundRules == null || string.IsNullOrEmpty(text)) return null;
@@ -302,6 +390,9 @@ namespace Conversation
                 sb.Append("@bg ").Append(startBackground.Trim()).Append(" 0\n");
                 currentBg = startBackground.Trim();
             }
+            string currentBgm = null;
+            string firstBgm = !string.IsNullOrEmpty(startBgm) ? startBgm.Trim() : BgmForBackground(currentBg);
+            AppendBgm(sb, firstBgm, ref currentBgm, label);
 
             foreach (var row in rows)
             {
@@ -314,7 +405,11 @@ namespace Conversation
                     sb.Append("@bg ").Append(bg).Append(' ')
                       .Append(backgroundFade.ToString(System.Globalization.CultureInfo.InvariantCulture)).Append('\n');
                     currentBg = bg;
+                    // 背景に合わせて BGM も切り替える
+                    AppendBgm(sb, BgmForBackground(bg), ref currentBgm, label);
                 }
+                // 本文で BGM を切り替える（背景より優先）
+                AppendBgm(sb, BgmForText(row.text), ref currentBgm, label);
 
                 // 1. 立ち絵（左・真ん中・右）
                 ApplyIllusts(sb, row, slots, faces, label);

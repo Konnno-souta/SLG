@@ -2399,6 +2399,40 @@ MonoBehaviour:
   - match: "\uFF5E\u68EE\u306E\u5DDD\u8FBA\uFF5E"
     background: forest
   backgroundFadeTime: 0.6
+  useBgm: 1
+  backgroundBgms:
+  - background: castle
+    bgm: castle
+  - background: town
+    bgm: town
+  - background: forest
+    bgm: forest
+  - background: arena
+    bgm: arena
+  stageBgms:
+  - stageId: 1
+    intro: 
+    after: 
+  - stageId: 2
+    intro: 
+    after: 
+  - stageId: 3
+    intro: 
+    after: 
+  - stageId: 4
+    intro: 
+    after: 
+  - stageId: 5
+    intro: 
+    after: 
+  - stageId: 6
+    intro: 
+    after: 
+  - stageId: 7
+    intro: 
+    after: 
+  bgmRules: []
+  bgmFadeTime: 1
   clearCharactersAtStart: 1
   placeCardAsNarration: 1
   autoShowSpeakers: 1

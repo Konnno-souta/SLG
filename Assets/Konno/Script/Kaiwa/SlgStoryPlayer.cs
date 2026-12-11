@@ -94,6 +94,28 @@ namespace Conversation
         [Tooltip("背景を切り替える時のフェード時間（秒）")]
         public float backgroundFadeTime = 0.6f;
 
+        [Header("BGM（Database の Bgms の名前）")]
+        [Tooltip("会話中に BGM を流す")]
+        public bool useBgm = true;
+        [Tooltip("背景ごとの BGM。背景が切り替わると BGM も切り替わる（stop で止める）")]
+        public List<SlgBackgroundBgm> backgroundBgms = new List<SlgBackgroundBgm>
+        {
+            new SlgBackgroundBgm("castle", "castle"),
+            new SlgBackgroundBgm("town", "town"),
+            new SlgBackgroundBgm("forest", "forest"),
+            new SlgBackgroundBgm("arena", "arena"),
+        };
+        [Tooltip("ステージごとの最初の BGM。空なら最初の背景に合わせる（上の Background Bgms）")]
+        public List<SlgStageBgm> stageBgms = new List<SlgStageBgm>
+        {
+            new SlgStageBgm(1), new SlgStageBgm(2), new SlgStageBgm(3), new SlgStageBgm(4),
+            new SlgStageBgm(5), new SlgStageBgm(6), new SlgStageBgm(7),
+        };
+        [Tooltip("本文がこれと同じ行で BGM を切り替える（背景より優先。例：～翌日～ → stop）")]
+        public List<SlgBgmRule> bgmRules = new List<SlgBgmRule>();
+        [Tooltip("BGM を切り替える時のフェード時間（秒）")]
+        public float bgmFadeTime = 1f;
+
         [Header("その他")]
         [Tooltip("会話の最初に、前の会話で出ていたキャラを全員消す")]
         public bool clearCharactersAtStart = true;
@@ -175,6 +197,11 @@ namespace Conversation
                 startBackground = useBackgrounds ? StartBackground(kind, stageId) : "",
                 backgroundRules = useBackgrounds ? backgroundRules : null,
                 backgroundFade = backgroundFadeTime,
+                startBgm = useBgm ? StartBgm(kind, stageId) : "",
+                backgroundBgms = useBgm ? backgroundBgms : null,
+                bgmRules = useBgm ? bgmRules : null,
+                bgmFade = bgmFadeTime,
+                knownBgms = KnownBgms(),
                 autoShowSpeakers = autoShowSpeakers,
                 knownCharacters = KnownCharacters(),
                 knownEmotes = KnownEmotes(),
@@ -215,6 +242,24 @@ namespace Conversation
         }
 
         /// <summary>Database にいるキャラのID</summary>
+        string StartBgm(SlgStoryKind kind, int stageId)
+        {
+            if (stageBgms == null) return "";
+            foreach (var b in stageBgms)
+                if (b != null && b.stageId == stageId)
+                    return (kind == SlgStoryKind.Intro ? b.intro : b.after) ?? "";
+            return "";
+        }
+
+        HashSet<string> KnownBgms()
+        {
+            var set = new HashSet<string>(System.StringComparer.OrdinalIgnoreCase);
+            if (player && player.database && player.database.bgms != null)
+                foreach (var b in player.database.bgms)
+                    if (b != null && b.clip && !string.IsNullOrEmpty(b.name)) set.Add(b.name.Trim());
+            return set;
+        }
+
         string StartBackground(SlgStoryKind kind, int stageId)
         {
             if (stageBackgrounds == null) return "";
