@@ -39,10 +39,24 @@ public static class MillardSkill
 
     private static bool Execute(SkillContext c)
     {
-        c.Runtime.SetValue(CdKey, c.Turn + 2);
-        c.Runtime.SetValue(ChargedKey, c.Turn + 2);
+        c.Runtime.SetValue(
+            CdKey,
+            c.Turn + 2
+        );
 
-        Debug.Log($"SkillPlay_Millard : Charge (2t)");
+        c.Runtime.SetValue(
+            ChargedKey,
+            c.Turn + 2
+        );
+
+        //追加
+        // パワーチャージ成功時に
+        // 上昇エフェクトを再生する。
+        SkillStatEffectPlayer.PlayUp(c.User);
+
+        Debug.Log(
+            $"SkillPlay_Millard : Charge (2t)"
+        );
 
         return true;
     }
