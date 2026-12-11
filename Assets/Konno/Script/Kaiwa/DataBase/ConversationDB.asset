@@ -118,8 +118,14 @@ MonoBehaviour:
     faceCenter: {x: 0.5, y: 0.85}
     logIconZoom: 3
   backgrounds:
-  - name: filed
-    sprite: {fileID: 21300000, guid: e38efd3e12b39f0469060f39b9fdaa3b, type: 3}
+  - name: forest
+    sprite: {fileID: 21300000, guid: 92a8a7ebcf21b164c822d984bc463585, type: 3}
+  - name: town
+    sprite: {fileID: 21300000, guid: b5002222d38d4b94385d253c3ba7f235, type: 3}
+  - name: arena
+    sprite: {fileID: 21300000, guid: 2be14dca47b0823469dc51163af0b5b7, type: 3}
+  - name: castle
+    sprite: {fileID: 21300000, guid: 1601c940951ec804aaa25b6b8fd5902c, type: 3}
   bgms: []
   ses: []
   titles: []

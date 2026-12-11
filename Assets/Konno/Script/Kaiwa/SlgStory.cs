@@ -46,6 +46,32 @@ namespace Conversation
         }
     }
 
+    /// <summary>ステージごとの最初の背景（Database の Backgrounds の名前）</summary>
+    [Serializable]
+    public class SlgStageBackground
+    {
+        [Tooltip("Stage_ID")]
+        public int stageId = 1;
+        [Tooltip("ステージ前の会話（IntroText）の最初の背景。空なら背景を変えない")]
+        public string intro = "";
+        [Tooltip("クリア後の会話（AfterText）の最初の背景。空なら背景を変えない")]
+        public string after = "";
+        public SlgStageBackground() { }
+        public SlgStageBackground(int id, string intro, string after) { stageId = id; this.intro = intro; this.after = after; }
+    }
+
+    /// <summary>本文がこれと同じ行（「～城内～」のような場所の表示など）で、背景を切り替えるルール</summary>
+    [Serializable]
+    public class SlgBackgroundRule
+    {
+        [Tooltip("本文（～ と ~ と 〜 は同じものとして比べる）")]
+        public string match = "";
+        [Tooltip("切り替える背景（Database の Backgrounds の名前）")]
+        public string background = "";
+        public SlgBackgroundRule() { }
+        public SlgBackgroundRule(string match, string background) { this.match = match; this.background = background; }
+    }
+
     /// <summary>リアクションID → 頭の上に出す記号</summary>
     [Serializable]
     public class SlgReactionEmote
@@ -82,6 +108,12 @@ namespace Conversation
         public List<SlgNameAlias> nameAliases = new List<SlgNameAlias>();
         public List<SlgDirectionRule> directionRules = new List<SlgDirectionRule>();
         public bool clearCharactersAtStart = true;
+        /// <summary>会話の最初の背景（空なら変えない）</summary>
+        public string startBackground = "";
+        /// <summary>本文で背景を切り替えるルール</summary>
+        public List<SlgBackgroundRule> backgroundRules = new List<SlgBackgroundRule>();
+        /// <summary>背景を切り替える時のフェード時間（秒）</summary>
+        public float backgroundFade = 0.6f;
         public bool placeCardAsNarration = true;
 
         /// <summary>話者が画面にいない時、空いている位置（無ければ一番長く話していないキャラの位置）に出す</summary>
@@ -235,6 +267,19 @@ namespace Conversation
 
         static string Cell(List<string> cells, int i) => i >= 0 && i < cells.Count ? cells[i].Trim() : "";
 
+        string BackgroundFor(string text)
+        {
+            if (backgroundRules == null || string.IsNullOrEmpty(text)) return null;
+            string t = NormWave(text);
+            foreach (var r in backgroundRules)
+                if (r != null && !string.IsNullOrEmpty(r.match) && !string.IsNullOrEmpty(r.background) && NormWave(r.match) == t)
+                    return r.background.Trim();
+            return null;
+        }
+
+        static string NormWave(string s) =>
+            s.Trim().Replace('~', '～').Replace('〜', '～').Replace(" ", "").Replace("　", "");
+
         static string Norm(string s) => s.Trim().Replace('＿', '_').Replace(' ', '_').ToLowerInvariant();
 
         // =====================================================================
@@ -251,10 +296,25 @@ namespace Conversation
             int lines = 0;
 
             if (clearCharactersAtStart) sb.Append("@clear\n");
+            string currentBg = null;
+            if (!string.IsNullOrEmpty(startBackground))
+            {
+                sb.Append("@bg ").Append(startBackground.Trim()).Append(" 0\n");
+                currentBg = startBackground.Trim();
+            }
 
             foreach (var row in rows)
             {
                 if (row.stage != stageId.Trim()) continue;
+
+                // 0. 場所の表示（「～城内～」など）の行で背景を切り替える
+                string bg = BackgroundFor(row.text);
+                if (!string.IsNullOrEmpty(bg) && bg != currentBg)
+                {
+                    sb.Append("@bg ").Append(bg).Append(' ')
+                      .Append(backgroundFade.ToString(System.Globalization.CultureInfo.InvariantCulture)).Append('\n');
+                    currentBg = bg;
+                }
 
                 // 1. 立ち絵（左・真ん中・右）
                 ApplyIllusts(sb, row, slots, faces, label);

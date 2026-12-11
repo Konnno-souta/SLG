@@ -64,6 +64,36 @@ namespace Conversation
             new SlgDirectionRule("市街地へ", SlgDirectionRule.MatchMode.Exact, ""),
         };
 
+        [Header("背景（Database の Backgrounds の名前）")]
+        [Tooltip("CSV に背景の列が無いので、ステージごとの最初の背景と、場所の表示の行での切り替えをここで決める")]
+        public bool useBackgrounds = true;
+        [Tooltip("ステージごとの最初の背景")]
+        public List<SlgStageBackground> stageBackgrounds = new List<SlgStageBackground>
+        {
+            new SlgStageBackground(1, "castle", "castle"),   // イカロス王国の城 / 宝物庫の後
+            new SlgStageBackground(2, "forest", "town"),     // 旅の途中 → ブルーノ / 市街地の戦いの後
+            new SlgStageBackground(3, "castle", "castle"),   // エスメラルダの関所（王都の門）
+            new SlgStageBackground(4, "forest", "forest"),   // 森へ向かう道 / 森
+            new SlgStageBackground(5, "town", "town"),       // 領主の街
+            new SlgStageBackground(6, "town", "castle"),     // 帝国領内 / 帝国の城
+            new SlgStageBackground(7, "forest", "forest"),   // 遺跡（遠くに遺跡が見える森の道）
+        };
+        [Tooltip("本文がこれと同じ行で背景を切り替える（～ と ~ と 〜 は同じ扱い）")]
+        public List<SlgBackgroundRule> backgroundRules = new List<SlgBackgroundRule>
+        {
+            new SlgBackgroundRule("～城内～", "castle"),
+            new SlgBackgroundRule("～宝物庫にて～", "castle"),
+            new SlgBackgroundRule("ブルーノ市街地", "town"),
+            new SlgBackgroundRule("～闘技場～", "arena"),
+            new SlgBackgroundRule("市街地へ", "town"),
+            new SlgBackgroundRule("～○○の森～", "forest"),
+            new SlgBackgroundRule("～帝国領内～", "town"),
+            new SlgBackgroundRule("～エスメラルダ城～", "castle"),
+            new SlgBackgroundRule("～森の川辺～", "forest"),
+        };
+        [Tooltip("背景を切り替える時のフェード時間（秒）")]
+        public float backgroundFadeTime = 0.6f;
+
         [Header("その他")]
         [Tooltip("会話の最初に、前の会話で出ていたキャラを全員消す")]
         public bool clearCharactersAtStart = true;
@@ -142,6 +172,9 @@ namespace Conversation
                 directionRules = directionRules,
                 clearCharactersAtStart = clearCharactersAtStart,
                 placeCardAsNarration = placeCardAsNarration,
+                startBackground = useBackgrounds ? StartBackground(kind, stageId) : "",
+                backgroundRules = useBackgrounds ? backgroundRules : null,
+                backgroundFade = backgroundFadeTime,
                 autoShowSpeakers = autoShowSpeakers,
                 knownCharacters = KnownCharacters(),
                 knownEmotes = KnownEmotes(),
@@ -182,6 +215,15 @@ namespace Conversation
         }
 
         /// <summary>Database にいるキャラのID</summary>
+        string StartBackground(SlgStoryKind kind, int stageId)
+        {
+            if (stageBackgrounds == null) return "";
+            foreach (var b in stageBackgrounds)
+                if (b != null && b.stageId == stageId)
+                    return (kind == SlgStoryKind.Intro ? b.intro : b.after) ?? "";
+            return "";
+        }
+
         HashSet<string> KnownEmotes()
         {
             var set = new HashSet<string>(System.StringComparer.OrdinalIgnoreCase);
