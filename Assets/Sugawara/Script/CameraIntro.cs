@@ -37,6 +37,26 @@ public class CameraIntro : MonoBehaviour
     Vector3 followVelocity;
     float zoom = 1f;          // 1 = 置いた距離、0.5 = 半分の距離まで寄る
 
+    // マップの回転（プレイヤーを中心にカメラを回す）
+    [Header("回転")]
+    [Tooltip("1回押したときに回る角度")]
+    [SerializeField] float rotateStep = 90f;
+    [Tooltip("回るときの速さ（大きいほど速い）")]
+    [SerializeField] float rotateSpeed = 8f;
+    float yaw;          // 今の回転角度
+    float targetYaw;    // 目標の回転角度
+
+    // 回転中か（回っている間はステージ選択を止めたいときに使う）
+    public bool IsRotating => Mathf.Abs(Mathf.DeltaAngle(yaw, targetYaw)) > 0.5f;
+
+    // direction：-1 で左回転、+1 で右回転
+    public void RotateStepBy(int direction)
+    {
+        targetYaw += rotateStep * Mathf.Sign(direction);
+    }
+
+    Quaternion YawRotation => Quaternion.Euler(0f, yaw, 0f);
+
     void Awake()
     {
         if (followTarget == null)
@@ -86,12 +106,16 @@ public class CameraIntro : MonoBehaviour
     {
         if (IsPlaying || followTarget == null) return;
 
-        Vector3 desired = FocusOf(followTarget) + offsetFromFocus * zoom;
-        if (followSmooth <= 0f)
-            transform.position = desired; // 常にぴったり中心
+        // 回転：目標の角度へなめらかに近づける
+        yaw = Mathf.LerpAngle(yaw, targetYaw, 1f - Mathf.Exp(-rotateSpeed * Time.deltaTime));
+        if (!IsRotating) yaw = targetYaw;
+
+        Vector3 desired = FocusOf(followTarget) + YawRotation * offsetFromFocus * zoom;
+        if (followSmooth <= 0f || IsRotating)
+            transform.position = desired; // 回転中は遅れずについていく
         else
             transform.position = Vector3.SmoothDamp(transform.position, desired, ref followVelocity, followSmooth);
-        transform.rotation = finalRot;
+        transform.rotation = YawRotation * finalRot;
     }
 
     // カメラをプレイヤーへ寄せる（target = 1 で元の距離、0.5 で半分の距離）
