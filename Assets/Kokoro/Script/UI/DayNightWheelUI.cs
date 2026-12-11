@@ -52,6 +52,7 @@ public sealed class DayNightWheelUI : MonoBehaviour
     [SerializeField, Min(1f)]
     private float expandedScale = 1.45f;
 
+
     [SerializeField, Min(0f)]
     private float liftHeight = 75f;
 
@@ -81,6 +82,13 @@ public sealed class DayNightWheelUI : MonoBehaviour
     [Header("回転設定")]
     [SerializeField]
     private bool keepIconsUpright = true;
+
+    [Header("アイコンの角度")]
+    [SerializeField, Range(-180f, 180f)]
+    private float sunIconRotation = 0f;
+
+    [SerializeField, Range(-180f, 180f)]
+    private float moonIconRotation = 0f;
 
     [SerializeField]
     private AnimationCurve rotationCurve =
@@ -848,8 +856,7 @@ public sealed class DayNightWheelUI : MonoBehaviour
     // 時計盤の回転
     // ========================================
 
-    private void ApplyRotation(
-        float angle)
+    private void ApplyRotation(float angle)
     {
         currentAngle = angle;
 
@@ -858,29 +865,24 @@ public sealed class DayNightWheelUI : MonoBehaviour
                 0f, 0f, angle
             );
 
-        if (keepIconsUpright)
-        {
-            // アイコンの向きだけは
-            // 常に正面を維持する。
-            Quaternion correction =
-                Quaternion.Euler(
-                    0f, 0f, -angle
-                );
+        float correction =
+            keepIconsUpright ? -angle : 0f;
 
-            sunIcon.localRotation =
-                correction;
+        // 太陽アイコンの角度
+        sunIcon.localRotation =
+            Quaternion.Euler(
+                0f,
+                0f,
+                correction + sunIconRotation
+            );
 
-            moonIcon.localRotation =
-                correction;
-        }
-        else
-        {
-            sunIcon.localRotation =
-                Quaternion.identity;
-
-            moonIcon.localRotation =
-                Quaternion.identity;
-        }
+        // 月アイコンの角度
+        moonIcon.localRotation =
+            Quaternion.Euler(
+                0f,
+                0f,
+                correction + moonIconRotation
+            );
     }
 
     // ========================================
