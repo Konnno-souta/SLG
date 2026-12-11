@@ -42,20 +42,20 @@ public class CharaBookManager : MonoBehaviour
 
         //仮置き//
         //あとでしおり8つで動くようにする//
-        if (Keyboard.current != null && Keyboard.current[Key.RightArrow].isPressed)
+        if (Keyboard.current != null && Keyboard.current[Key.RightArrow].wasPressedThisFrame)
         {
             if (nowPage < 8)
             {
-                flip.Play(PageFlipEffect.FlipDirection.ToLeft, 10, 0.35f, 0.06f);
+                flip.Play(PageFlipEffect.FlipDirection.ToLeft);
                 nowPage++;
                 UpdateLooks();
             }
         }
-        else if (Keyboard.current != null && Keyboard.current[Key.LeftArrow].isPressed)
+        else if (Keyboard.current != null && Keyboard.current[Key.LeftArrow].wasPressedThisFrame)
         {
             if (nowPage > 1)
             {
-                flip.Play(PageFlipEffect.FlipDirection.ToRight, 10, 0.35f, 0.06f);
+                flip.Play(PageFlipEffect.FlipDirection.ToRight);
                 nowPage--;
                 UpdateLooks();
             }
@@ -67,24 +67,31 @@ public class CharaBookManager : MonoBehaviour
     {
         foreach (CsvRow row in CsvReader.Read(csv, "BOOK_ID"))
         {
-            if(row.GetInt("BOOK_ID") != nowPage) continue;
+            int id = row.GetInt("BOOK_ID");
+            if (id != nowPage) continue;
 
-            LoadCharaImage(row.Get("Chara_Name"), (sprite) =>
+            string charaID = id < 10
+                ? $"0{id}_"
+                : $"{id}_";
+
+            LoadCharaImage(charaID, row.Get("Chara_Name"), (sprite) =>
             {
                 charaImage.enabled = true;
-                charaImage.sprite = sprite; 
+                charaImage.sprite = sprite;
                 charaImage.SetNativeSize();
-            });
+            }) ;
             charaSprites_Name.text = row.Get("Chara_Name");
             charaSprites_Disc.text = row.Get("Chara_Disc");
             break;
         }
     }
 
-    private void LoadCharaImage(string charaID, Action<Sprite> onLoaded)
+    private void LoadCharaImage(string charaID, string charaName, Action<Sprite> onLoaded)
     {
         if (charaHandle.IsValid()) Addressables.Release(charaHandle);
-        charaHandle = Addressables.LoadAssetAsync<Sprite>(charaPass + charaID + ".png");
+
+        string address = (charaPass + charaID + charaName + ".png");
+        charaHandle = Addressables.LoadAssetAsync<Sprite>(address);
 
         charaHandle.Completed += (handle) =>
             {
@@ -94,7 +101,7 @@ public class CharaBookManager : MonoBehaviour
                 }
                 else
                 {
-                    Debug.LogError($"画像の読み込み失敗: {charaPass + charaID + ".png"}");
+                    Debug.LogError($"画像の読み込み失敗: {address}");
                 }
             };
     }

@@ -49,6 +49,7 @@ public class PageFlipEffect : MonoBehaviour
     /// <summary>インスペクタ設定のまま再生</summary>
     [ContextMenu("Play")]
     public void Play() => Play(direction, pageCount, flipDuration, interval);
+    public void Play(FlipDirection dir) => Play(dir, pageCount, flipDuration, interval);
 
     /// <summary>方向・枚数・速度を指定して再生。duration=1枚あたり秒数、interval=開始間隔秒数</summary>
     public void Play(FlipDirection dir, int count, float duration, float interval, Action onFinished = null)
