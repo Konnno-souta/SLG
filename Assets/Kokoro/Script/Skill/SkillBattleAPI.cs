@@ -291,23 +291,46 @@ public static class SkillBattleAPI
     // ========================================
 
     public static bool TrySetModifier(
-        UnitView target,
-        string key,
-        SkillStat stat,
-        float amount,
-        int expiresAtTurn = int.MaxValue)
+      UnitView target,
+      string key,
+      SkillStat stat,
+      float amount,
+      int expiresAtTurn = int.MaxValue)
     {
         if (!IsAlive(target))
         {
             return false;
         }
 
+        // 既存のステータス補正処理。
         target.State.CombatStats.Skills.SetModifier(
             key,
             stat,
             amount,
             expiresAtTurn
         );
+
+        // ========================================
+        // ステータス変化エフェクト
+        // ========================================
+
+        if (stat == SkillStat.MoveBlocked)
+        {
+            // 移動封じはプラスの数値でも
+            // キャラクターにとっては弱体化。
+            if (amount > 0f)
+            {
+                SkillStatEffectPlayer.PlayDown(target);
+            }
+        }
+        else if (amount > 0f)
+        {
+            SkillStatEffectPlayer.PlayUp(target);
+        }
+        else if (amount < 0f)
+        {
+            SkillStatEffectPlayer.PlayDown(target);
+        }
 
         return true;
     }

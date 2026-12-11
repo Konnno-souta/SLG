@@ -73,6 +73,12 @@ public sealed class GridClickInput : MonoBehaviour
 
     public bool InputEnabled => inputEnabled;
 
+    private bool suppressStartupMouseHover;
+
+    private Vector2 startupMousePosition;
+
+    private float startupMouseMoveThreshold = 6f;
+
     private void Awake()
     {
         if (targetCamera == null)
@@ -248,19 +254,53 @@ public sealed class GridClickInput : MonoBehaviour
     private void HandleMouseHover()
     {
         if (Mouse.current == null)
+        {
             return;
+        }
+
+        // =====================================
+        // 戦闘開始直後の誤入力防止
+        // =====================================
+
+        if (suppressStartupMouseHover)
+        {
+            Vector2 currentPosition =
+                Mouse.current.position.ReadValue();
+
+            float distance =
+                Vector2.Distance(
+                    startupMousePosition,
+                    currentPosition
+                );
+
+            if (distance < startupMouseMoveThreshold)
+            {
+                return;
+            }
+
+            // マウスが動いたら通常操作に戻す。
+            suppressStartupMouseHover = false;
+        }
+
+        // =====================================
+        // 既存のマウス追従処理
+        // =====================================
 
         Vector2 delta =
             Mouse.current.delta.ReadValue();
 
         if (delta.sqrMagnitude < 0.01f)
+        {
             return;
+        }
 
-        // UI上のマウスはマップに反映しない
         if (IsPointerOverUI())
+        {
             return;
+        }
 
-        if (TryGetMouseCell(out Vector2Int position))
+        if (TryGetMouseCell(
+            out Vector2Int position))
         {
             UpdateCursor(position);
         }
@@ -513,6 +553,24 @@ public sealed class GridClickInput : MonoBehaviour
     }
 
     /// <summary>
+    /// 外部からカーソル位置を指定する。
+    /// ユニットの選択や行動確定は行わない。
+    /// </summary>
+    public bool TrySetCursorPosition(Vector2Int position)
+    {
+        if (grid == null ||
+            !grid.IsInside(position) ||
+            !IsSelectableCell(position))
+        {
+            return false;
+        }
+
+        UpdateCursor(position);
+
+        return true;
+    }
+
+    /// <summary>
     /// カーソル位置を更新し、
     /// 位置が変わったときだけイベントを通知。
     /// </summary>
@@ -583,6 +641,29 @@ public sealed class GridClickInput : MonoBehaviour
         CellSelected?.Invoke(cursorPosition);
     }
 
+
+    /// <summary>
+    /// マウスが実際に動くまで
+    /// カーソルの自動追従を停止する。
+    /// </summary>
+    public void SuppressMouseHoverUntilMoved(
+        float threshold = 6f)
+    {
+        if (Mouse.current == null)
+        {
+            suppressStartupMouseHover = false;
+
+            return;
+        }
+
+        startupMousePosition =
+            Mouse.current.position.ReadValue();
+
+        startupMouseMoveThreshold =
+            Mathf.Max(0f, threshold);
+
+        suppressStartupMouseHover = true;
+    }
     // ======================================
     // 操作制限
     // ======================================

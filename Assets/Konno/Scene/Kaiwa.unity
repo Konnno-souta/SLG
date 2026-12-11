@@ -1969,7 +1969,7 @@ MonoBehaviour:
   backgroundFadeTime: 0.5
   defaultScreenFadeTime: 0.6
   screenFadeColor: {r: 0, g: 0, b: 0, a: 1}
-  showUiBar: 1
+  showUiBar: 0
   uiBarColor: {r: 0, g: 0, b: 0, a: 0.55}
   uiBarHeight: 56
   uiItemWidth: 190

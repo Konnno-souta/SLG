@@ -12,6 +12,19 @@ public sealed class BattleMapViewCamera : MonoBehaviour
     [SerializeField] private BattleCombatCameraController combatCamera;
     [SerializeField] private TurnManager turnManager;
 
+    [Header("初期カメラ")]
+    [SerializeField]
+    private bool focusProtagonistOnStart = true;
+
+    [SerializeField]
+    private bool focusProtagonistOnLoad = true;
+
+    [SerializeField]
+    private string protagonistCharacterId = "1";
+
+    [SerializeField]
+    private bool showFocusLogs = true;
+
     [Header("マップ視点")]
     [SerializeField, Range(30f, 85f)]
     private float pitch = 40f;
@@ -69,9 +82,17 @@ public sealed class BattleMapViewCamera : MonoBehaviour
     private Vector3 focus;
     private Vector3 focusVelocity;
 
+    public Camera TargetCamera => targetCamera;
+
+    public Vector3 FocusPosition => focus;
+
     private float zoom;
     private float desiredZoom;
     private float zoomVelocity;
+
+    // =====================================
+    // 初期化
+    // =====================================
 
     private void Awake()
     {
@@ -96,9 +117,204 @@ public sealed class BattleMapViewCamera : MonoBehaviour
         if (combatCamera == null)
         {
             combatCamera =
-                FindFirstObjectByType<BattleCombatCameraController>();
+                FindFirstObjectByType
+                    <BattleCombatCameraController>();
+        }
+
+        if (grid == null)
+        {
+            grid =
+                FindFirstObjectByType<BattleGrid>();
+        }
+
+        if (selectionController == null)
+        {
+            selectionController =
+                FindFirstObjectByType
+                    <UnitSelectionController>();
         }
     }
+
+    // =====================================
+    // 戦闘開始時のカメラ
+    // =====================================
+
+    public void InitializeBattleFocus()
+    {
+        if (!focusProtagonistOnStart)
+        {
+            return;
+        }
+
+        if (BattleLaunchSession.HasContinuePending)
+        {
+            // CONTINUEでは初期配置ではなく、
+            // 保存データの復元完了後に合わせる。
+            return;
+        }
+
+        FocusOnProtagonist(true);
+    }
+
+    // =====================================
+    // ロード完了時のカメラ
+    // =====================================
+
+    public void RestoreBattleFocus()
+    {
+        if (!focusProtagonistOnLoad)
+        {
+            return;
+        }
+
+        FocusOnProtagonist(true);
+    }
+
+    // =====================================
+    // 主人公を検索
+    // =====================================
+
+    public bool FocusOnProtagonist(
+        bool resetZoom = false)
+    {
+        if (turnManager == null)
+        {
+            return false;
+        }
+
+        foreach (UnitView unit in turnManager.BattleUnits)
+        {
+            if (!BattleUnitLife.IsAlive(unit) ||
+                unit.MasterData == null)
+            {
+                continue;
+            }
+
+            if (unit.State.Team != UnitTeam.Ally)
+            {
+                continue;
+            }
+
+            if (unit.MasterData.Id !=
+                protagonistCharacterId)
+            {
+                continue;
+            }
+
+            bool success = SnapToUnit(
+                unit,
+                resetZoom
+            );
+
+            if (success && showFocusLogs)
+            {
+                Debug.Log(
+                    "【カメラ初期位置】" +
+                    unit.State.CombatStats.CharacterName +
+                    $" / 座標：{unit.State.Position}",
+                    unit
+                );
+            }
+
+            return success;
+        }
+
+        if (showFocusLogs)
+        {
+            Debug.LogWarning(
+                "BattleMapViewCamera: " +
+                "生存している主人公が見つかりません。",
+                this
+            );
+        }
+
+        return false;
+    }
+
+    // =====================================
+    // 指定ユニットへ即座にカメラを移動
+    // =====================================
+
+    public bool SnapToUnit(
+        UnitView unit,
+        bool resetZoom = false)
+    {
+        if (targetCamera == null ||
+            grid == null ||
+            gridInput == null ||
+            !BattleUnitLife.IsAlive(unit))
+        {
+            return false;
+        }
+
+        if (combatCamera != null &&
+            combatCamera.IsInCombat)
+        {
+            return false;
+        }
+
+        Vector2Int position =
+            unit.State.Position;
+
+        if (!grid.IsInside(position))
+        {
+            return false;
+        }
+
+        // カーソルの位置も同期する。
+        if (!gridInput.TrySetCursorPosition(position))
+        {
+            return false;
+        }
+
+        // カメラの注視位置を即座に変更。
+        focus =
+            grid.CellToWorld(position);
+
+        focusVelocity =
+            Vector3.zero;
+
+        previousEnemy = null;
+
+        // ズームの初期化。
+        if (!initialized || resetZoom)
+        {
+            InitializeZoom();
+        }
+
+        initialized = true;
+
+        // LateUpdateを待たずに反映する。
+        ApplyCameraTransform();
+
+        return true;
+    }
+
+    // =====================================
+    // ズーム初期化
+    // =====================================
+
+    private void InitializeZoom()
+    {
+        float lower =
+            Mathf.Max(1f, minZoom);
+
+        float upper =
+            Mathf.Max(lower, maxZoom);
+
+        zoom = desiredZoom =
+            Mathf.Clamp(
+                initialZoom,
+                lower,
+                upper
+            );
+
+        zoomVelocity = 0f;
+    }
+
+    // =====================================
+    // 毎フレーム更新
+    // =====================================
 
     private void LateUpdate()
     {
@@ -137,13 +353,15 @@ public sealed class BattleMapViewCamera : MonoBehaviour
         {
             focus = destination;
 
-            zoom = desiredZoom =
-                Mathf.Clamp(initialZoom, lower, upper);
+            InitializeZoom();
 
             initialized = true;
         }
 
-        // マウスホイールでズーム。
+        // =================================
+        // マウスホイールによるズーム
+        // =================================
+
         if (enableWheelZoom && Mouse.current != null)
         {
             float wheel =
@@ -157,16 +375,23 @@ public sealed class BattleMapViewCamera : MonoBehaviour
         }
 
         desiredZoom =
-            Mathf.Clamp(desiredZoom, lower, upper);
+            Mathf.Clamp(
+                desiredZoom,
+                lower,
+                upper
+            );
 
-        // 行動する敵が画面外にいる場合、
-        // 移動を見逃さないようすぐに映す。
+        // =================================
+        // 画面外の敵への即時追従
+        // =================================
+
         if (activeEnemy != null &&
             activeEnemy != previousEnemy &&
             snapToOffscreenEnemy &&
             !IsVisible(activeEnemy.transform.position))
         {
             focus = destination;
+
             focusVelocity = Vector3.zero;
         }
 
@@ -177,7 +402,10 @@ public sealed class BattleMapViewCamera : MonoBehaviour
                 ? enemyFollowSmoothTime
                 : followSmoothTime;
 
-        // カメラ追従。
+        // =================================
+        // 滑らかなカメラ追従
+        // =================================
+
         focus = Vector3.SmoothDamp(
             focus,
             destination,
@@ -192,27 +420,42 @@ public sealed class BattleMapViewCamera : MonoBehaviour
             zoomSmoothTime
         );
 
+        ApplyCameraTransform();
+    }
+
+    // =====================================
+    // カメラの位置・角度・投影方式を反映
+    // =====================================
+
+    private void ApplyCameraTransform()
+    {
         Quaternion rotation = Quaternion.Euler(
             pitch,
             grid.transform.eulerAngles.y + yaw,
             0f
         );
 
-        float cellSize = grid.CellSize;
-        float halfViewSize = zoom * cellSize;
+        float cellSize =
+            grid.CellSize;
+
+        float halfViewSize =
+            zoom * cellSize;
 
         targetCamera.orthographicSize =
             halfViewSize;
 
         float distance;
 
-        // 投影方式切り替え。
         if (usePerspectiveMap)
         {
             targetCamera.orthographic = false;
 
             float fov =
-                Mathf.Clamp(mapFieldOfView, 15f, 60f);
+                Mathf.Clamp(
+                    mapFieldOfView,
+                    15f,
+                    60f
+                );
 
             targetCamera.fieldOfView = fov;
 
@@ -220,7 +463,8 @@ public sealed class BattleMapViewCamera : MonoBehaviour
                 fov * 0.5f * Mathf.Deg2Rad;
 
             distance =
-                halfViewSize / Mathf.Tan(halfAngle);
+                halfViewSize /
+                Mathf.Tan(halfAngle);
         }
         else
         {
@@ -231,7 +475,8 @@ public sealed class BattleMapViewCamera : MonoBehaviour
         }
 
         targetCamera.transform.SetPositionAndRotation(
-            focus - rotation * Vector3.forward * distance,
+            focus -
+            rotation * Vector3.forward * distance,
             rotation
         );
     }
@@ -240,7 +485,8 @@ public sealed class BattleMapViewCamera : MonoBehaviour
     // 画面内に敵がいるか確認
     // =====================================
 
-    private bool IsVisible(Vector3 worldPosition)
+    private bool IsVisible(
+        Vector3 worldPosition)
     {
         Vector3 v =
             targetCamera.WorldToViewportPoint(
@@ -268,11 +514,12 @@ public sealed class BattleMapViewCamera : MonoBehaviour
         // 敵フェーズ中は行動中の敵を優先。
         if (activeEnemy != null)
         {
-            world = activeEnemy.transform.position;
+            world =
+                activeEnemy.transform.position;
         }
         else if (enemyPhase && initialized)
         {
-            // 次の敵が決まるまでカメラ位置を維持。
+            // 次の敵が決まるまで位置を維持。
             world = focus;
         }
         else if (gridInput != null &&
@@ -280,7 +527,9 @@ public sealed class BattleMapViewCamera : MonoBehaviour
                  grid.IsInside(gridInput.CursorPosition))
         {
             world =
-                grid.CellToWorld(gridInput.CursorPosition);
+                grid.CellToWorld(
+                    gridInput.CursorPosition
+                );
         }
         else if (selectionController != null &&
                  selectionController.SelectedUnit != null)
@@ -295,19 +544,26 @@ public sealed class BattleMapViewCamera : MonoBehaviour
         }
         else
         {
-            world = grid.CellToWorld(
-                new Vector2Int(
-                    grid.Width / 2,
-                    grid.Height / 2
-                )
-            );
+            world =
+                grid.CellToWorld(
+                    new Vector2Int(
+                        grid.Width / 2,
+                        grid.Height / 2
+                    )
+                );
         }
 
-        // マップの範囲内に制限。
-        Vector3 local =
-            grid.transform.InverseTransformPoint(world);
+        // =================================
+        // マップの範囲内に制限
+        // =================================
 
-        float half = grid.CellSize * 0.5f;
+        Vector3 local =
+            grid.transform.InverseTransformPoint(
+                world
+            );
+
+        float half =
+            grid.CellSize * 0.5f;
 
         local.x = Mathf.Clamp(
             local.x,

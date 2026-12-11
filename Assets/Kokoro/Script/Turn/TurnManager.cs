@@ -48,6 +48,12 @@ public sealed class TurnManager : MonoBehaviour
     [SerializeField]
     private StageClearPanel stageClearPresentation;
 
+    [Header("戦闘開始演出")]
+    [SerializeField]
+    private BattleStartIntro battleStartIntro;
+
+    private bool hasPlayedBattleIntro;
+
     [Header("戦闘カメラ")]
     [SerializeField]
     private BattleCombatCameraController combatCamera;
@@ -140,6 +146,9 @@ public sealed class TurnManager : MonoBehaviour
             yield break;
         }
 
+        // 初期配置中のマップ操作を禁止。
+        gridInput.SetGridInputEnabled(false);
+
         // StageLoaderによるユニット配置を待つ。
         yield return null;
 
@@ -187,6 +196,15 @@ public sealed class TurnManager : MonoBehaviour
         isBattleFinished = false;
 
         TurnNumber = 1;
+
+        // 主人公の位置にカメラを合わせる。
+        BattleMapViewCamera mapCamera =
+            FindFirstObjectByType<BattleMapViewCamera>();
+
+        if (mapCamera != null)
+        {
+            mapCamera.InitializeBattleFocus();
+        }
 
         BeginPlayerPhase();
     }
@@ -870,7 +888,81 @@ public sealed class TurnManager : MonoBehaviour
 
     private IEnumerator WaitForDayNightWheel()
     {
-        // 時計盤・クラスチェンジの終了待ち。
+        bool firstPhase =
+            !hasPlayedBattleIntro;
+
+        bool isContinue =
+            firstPhase &&
+            BattleLaunchSession.HasContinuePending;
+
+        // ========================================
+        // 戦闘開始時のみ
+        // ========================================
+
+        if (firstPhase)
+        {
+            hasPlayedBattleIntro = true;
+
+            // CONTINUE時はロード完了を待つ。
+            if (isContinue)
+            {
+                BattleContinueStartup continueStartup =
+                    FindFirstObjectByType
+                        <BattleContinueStartup>();
+
+                if (continueStartup != null)
+                {
+                    const int MaxWaitFrames = 310;
+
+                    int frames = 0;
+
+                    while (!continueStartup.IsRestoreFinished &&
+                           !isBattleFinished &&
+                           frames < MaxWaitFrames)
+                    {
+                        frames++;
+
+                        yield return null;
+                    }
+
+                    if (!continueStartup.RestoreSucceeded)
+                    {
+                        Debug.LogWarning(
+                            "戦闘開始時のロード復元に" +
+                            "成功していません。",
+                            this
+                        );
+                    }
+                }
+                else
+                {
+                    Debug.LogError(
+                        "BattleContinueStartupが見つかりません。",
+                        this
+                    );
+                }
+            }
+
+            if (isBattleFinished)
+            {
+                battleStartIntro?.UnlockBattleUI();
+
+                yield break;
+            }
+
+            // 戦闘開始カメラ演出。
+            if (battleStartIntro != null)
+            {
+                yield return battleStartIntro.Play(
+                    isContinue
+                );
+            }
+        }
+
+        // ========================================
+        // 昼夜・クラスチェンジ演出待ち
+        // ========================================
+
         while (dayNightWheelUI != null &&
                dayNightWheelUI.IsPlaying &&
                !isBattleFinished)
@@ -880,14 +972,37 @@ public sealed class TurnManager : MonoBehaviour
 
         if (isBattleFinished)
         {
+            battleStartIntro?.UnlockBattleUI();
+
             yield break;
         }
 
-        // PLAYER PHASE演出。
-        // TURN1は今後の戦闘開始演出と
-        // 重ならないように再生しない。
+        // ========================================
+        // 戦闘UIのフェードイン
+        // ========================================
+
+        if (firstPhase &&
+            battleStartIntro != null)
+        {
+            yield return battleStartIntro
+                .RevealBattleUI();
+        }
+
+        if (isBattleFinished)
+        {
+            battleStartIntro?.UnlockBattleUI();
+
+            yield break;
+        }
+
+        // ========================================
+        // PLAYER PHASE演出
+        // ========================================
+
+        // 新規開始時もPLAYER PHASEを表示。
+        // CONTINUE時だけ省略する。
         if (phaseTransitionUI != null &&
-            TurnNumber > 1)
+            !isContinue)
         {
             yield return phaseTransitionUI.Play(
                 BattlePhase.Player,
@@ -897,10 +1012,33 @@ public sealed class TurnManager : MonoBehaviour
 
         if (isBattleFinished)
         {
+            battleStartIntro?.UnlockBattleUI();
+
             yield break;
         }
 
-        // 全演出終了後に操作再開。
+        // ========================================
+        // 戦闘開始直後のマウス誤入力防止
+        // ========================================
+
+        if (firstPhase)
+        {
+            if (gridInput != null)
+            {
+                gridInput
+                    .SuppressMouseHoverUntilMoved(6f);
+            }
+
+            if (battleStartIntro != null)
+            {
+                battleStartIntro.UnlockBattleUI();
+            }
+        }
+
+        // ========================================
+        // プレイヤー操作開始
+        // ========================================
+
         SetPlayerControlEnabled(true);
 
         isChangingPhase = false;

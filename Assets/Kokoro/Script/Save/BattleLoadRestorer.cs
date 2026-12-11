@@ -382,6 +382,16 @@ public sealed class BattleLoadRestorer : MonoBehaviour
             threatController.RefreshUnits();
         }
 
+        // 復元された主人公の位置へ
+        // カメラとカーソルを合わせる。
+        BattleMapViewCamera mapCamera =
+            FindFirstObjectByType<BattleMapViewCamera>();
+
+        if (mapCamera != null)
+        {
+            mapCamera.RestoreBattleFocus();
+        }
+
         // ====================================
         // 9. 復元完了
         // ====================================
