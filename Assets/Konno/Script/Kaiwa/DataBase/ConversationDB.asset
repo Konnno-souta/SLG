@@ -127,23 +127,117 @@ MonoBehaviour:
   - name: castle
     sprite: {fileID: 21300000, guid: 1601c940951ec804aaa25b6b8fd5902c, type: 3}
   bgms:
-  - name: 
+  - name: castle
     clip: {fileID: 0}
-    volume: 0
-    pitch: 0
-    loop: 0
+    volume: 1
+    pitch: 1
+    loop: 1
+    startTime: 0
+    loopStart: 0
+    loopEnd: 128.7
+  - name: town
+    clip: {fileID: 0}
+    volume: 0.5
+    pitch: 1
+    loop: 1
+    startTime: 0
+    loopStart: 0
+    loopEnd: 134.6
+  - name: forest
+    clip: {fileID: 0}
+    volume: 0.65
+    pitch: 1
+    loop: 1
     startTime: 0
     loopStart: 0
     loopEnd: 0
-  - name: 
+  - name: arena
     clip: {fileID: 0}
-    volume: 0
-    pitch: 0
-    loop: 0
+    volume: 0.8
+    pitch: 1
+    loop: 1
     startTime: 0
     loopStart: 0
     loopEnd: 0
-  ses: []
+  - name: ballad
+    clip: {fileID: 0}
+    volume: 1
+    pitch: 1
+    loop: 1
+    startTime: 0
+    loopStart: 0
+    loopEnd: 167.1
+  - name: serious
+    clip: {fileID: 0}
+    volume: 0.7
+    pitch: 1
+    loop: 1
+    startTime: 0
+    loopStart: 0
+    loopEnd: 138.8
+  - name: dark
+    clip: {fileID: 0}
+    volume: 0.7
+    pitch: 1
+    loop: 1
+    startTime: 0
+    loopStart: 0
+    loopEnd: 123.8
+  ses:
+  - name: exclaim
+    clip: {fileID: 0}
+    volume: 1
+    pitch: 1
+    pitchRandom: 0
+    loop: 0
+  - name: question
+    clip: {fileID: 0}
+    volume: 1
+    pitch: 1
+    pitchRandom: 0
+    loop: 0
+  - name: cheer
+    clip: {fileID: 0}
+    volume: 0.8
+    pitch: 1
+    pitchRandom: 0
+    loop: 0
+  - name: sparkle
+    clip: {fileID: 0}
+    volume: 1
+    pitch: 1
+    pitchRandom: 0
+    loop: 0
+  - name: rumble
+    clip: {fileID: 0}
+    volume: 0.8
+    pitch: 1
+    pitchRandom: 0
+    loop: 0
+  - name: slash
+    clip: {fileID: 0}
+    volume: 0.6
+    pitch: 1
+    pitchRandom: 0
+    loop: 0
+  - name: bow
+    clip: {fileID: 0}
+    volume: 1
+    pitch: 1
+    pitchRandom: 0
+    loop: 0
+  - name: bell
+    clip: {fileID: 0}
+    volume: 0.8
+    pitch: 1
+    pitchRandom: 0
+    loop: 0
+  - name: battle_start
+    clip: {fileID: 8300000, guid: 4651574a4fe31254da1dcb52864566ad, type: 3}
+    volume: 0.8
+    pitch: 1
+    pitchRandom: 0
+    loop: 0
   titles: []
   emotes:
   - name: Rea1
