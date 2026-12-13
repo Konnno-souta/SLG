@@ -776,11 +776,11 @@ MonoBehaviour:
   finishBgmFadeOut: 1.5
   stopSeOnFinish: 1
   skipSoundFadeOut: 0.5
-  advanceSe: {fileID: 0}
-  logOpenSe: {fileID: 0}
-  logCloseSe: {fileID: 0}
-  skipSe: {fileID: 0}
-  choiceSelectSe: {fileID: 0}
+  advanceSe: {fileID: 8300000, guid: 476af60f1178fa14299c461a28bce7d5, type: 3}
+  logOpenSe: {fileID: 8300000, guid: 4af713a1fb2585341ac016b72ccb826e, type: 3}
+  logCloseSe: {fileID: 8300000, guid: 11c6a52624269054da35d9fa91edaa8a, type: 3}
+  skipSe: {fileID: 8300000, guid: 3f465f5758a2e2045889aa4cb534f54f, type: 3}
+  choiceSelectSe: {fileID: 8300000, guid: 4af713a1fb2585341ac016b72ccb826e, type: 3}
   uiSeVolume: 1
   onStarted:
     m_PersistentCalls:
