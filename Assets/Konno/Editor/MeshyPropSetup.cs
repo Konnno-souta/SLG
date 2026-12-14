@@ -82,7 +82,8 @@ public sealed class MeshyPropSetup : EditorWindow
                 MeshyPropSetup worker = CreateInstance<MeshyPropSetup>();
                 worker.model = asset;
                 worker.prefabName = CleanName(asset.name);
-                worker.maxTextureSize = 1024;
+                // 甲冑は近くで映る細かい模様が多いので 2048、ほかは 1024
+                worker.maxTextureSize = asset.name.Contains("Armor") ? 2048 : 1024;
                 worker.removeColliders = true;
                 worker.Build();
                 DestroyImmediate(worker);
