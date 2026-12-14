@@ -56,6 +56,47 @@ public sealed class FieldStageGenerator : EditorWindow
 	[SerializeField] private bool lanternStretchPole = true;
 	[Tooltip("ランプ部分の大きさの基準(この高さのときのモデルの大きさを保つ。m)")]
 	[SerializeField] private float lanternBaseHeight = 2.6f;
+	[Tooltip("街灯そのものの大きさ(倍率)。ランプも柱も同じ割合で大きくなる。家などの大きさには関係しない")]
+	[SerializeField] private float lanternSize = 1f;
+
+	// 小物の大きさ・細かい調整(種類ごと)
+	[System.Serializable]
+	public class PropTune
+	{
+		[Tooltip("大きさの倍率")] public float size = 1f;
+		[Tooltip("高さ(m)。0 = 大きさの倍率のまま(縦横比を保つ)")] public float height = 0f;
+		[Tooltip("上下の位置(m)。地面に埋めたいときはマイナス")] public float yOffset = 0f;
+		[Tooltip("大きさのばらつき(0〜0.5)。0.2 なら ±20%")] [Range(0f, 0.5f)] public float sizeJitter = 0f;
+		[Tooltip("量(0〜1)。0.5 なら約半分を隠す")] [Range(0f, 1f)] public float amount = 1f;
+		[Tooltip("道に近づける(+)・離す(-)距離(m)。市街地だけ")] public float roadOffset = 0f;
+		[Tooltip("向きを回す(度)")] public float yawOffset = 0f;
+	}
+	[SerializeField] private PropTune crateTune = new PropTune();
+	[SerializeField] private PropTune barrelTune = new PropTune();
+	[SerializeField] private PropTune fenceTune = new PropTune();
+	[SerializeField] private PropTune rockTune = new PropTune();
+	[SerializeField] private PropTune plantTune = new PropTune();
+	[Tooltip("盤面の中の荷物の山(CSVの1)の大きさの倍率。「マップチップセットを作って…」で反映")]
+	[SerializeField] private float cargoStackSize = 1f;
+	private readonly bool[] tuneFold = new bool[5];
+
+	// 街灯の数
+	public enum LampSides { 両側, 左だけ, 右だけ, 左右交互 }
+	[Tooltip("通りの街灯の間隔(マス)。大きいほど少ない")]
+	[SerializeField] private float streetLampSpacing = 6f;
+	[Tooltip("通りの街灯を置き始める位置(手前の端から何マス)")]
+	[SerializeField] private float streetLampStart = 2f;
+	[Tooltip("通りの街灯をどちら側に置くか")]
+	[SerializeField] private LampSides streetLampSides = LampSides.両側;
+	public enum LampAlign { 家と家の間, 等間隔 }
+	[Tooltip("家と家の間=家の継ぎ目の前に立てる(戸口や窓の前に来ない)。等間隔=間隔どおりに並べる")]
+	[SerializeField] private LampAlign streetLampAlign = LampAlign.家と家の間;
+	[Tooltip("柵・木箱・樽と重なるときは少しずらす(ずらしても重なるなら置かない)")]
+	[SerializeField] private bool lampAvoidProps = true;
+	[Tooltip("路地裏の街灯の量(0=置かない 1=今まで通り)")]
+	[SerializeField, Range(0f, 1f)] private float alleyLampAmount = 1f;
+	[Tooltip("城門の前に街灯を2本置く")]
+	[SerializeField] private bool gateLamps = true;
 	[Tooltip("柱のどこで伸ばすか(下から何割の高さ)。ランプや腕木にかかるときは下げる")]
 	[SerializeField, Range(0.1f, 0.9f)] private float lanternPoleCut = 0.4f;
 
@@ -81,6 +122,16 @@ public sealed class FieldStageGenerator : EditorWindow
 	[SerializeField] private bool streetEndWallSouth = false;
 	[SerializeField] private float endWallHeight = 9f;
 	[SerializeField] private float endGateWidthCells = 4f;
+	[Tooltip("城門に使うモデル。空なら Celestial_Gate → CastleDoubleDoor の順に探す")]
+	[SerializeField] private GameObject endGatePrefab;
+	[Tooltip("オン: 城門の高さを城壁の高さで決め、幅はモデルの縦横比から決める(飾りの多い門が歪まない)。オフ: 「城門の幅」に合わせる")]
+	[SerializeField] private bool endGateKeepAspect = true;
+	[Tooltip("城門の高さ(城壁の高さに対する割合)")]
+	[SerializeField, Range(0.3f, 1f)] private float endGateHeightRatio = 0.8f;
+	[Tooltip("城門の表裏を入れ替える(飾りの面が壁の外を向いてしまうとき)")]
+	[SerializeField] private bool endGateFaceFlip = false;
+	[Tooltip("城門を町側へ出す量(m)。マイナスで壁の奥へ")]
+	[SerializeField] private float endGateForward = 0f;
 	[Tooltip("いちばん外側に暗い地面を広く敷く(灰色の背景が見えないように)")]
 	[SerializeField] private bool farGround = true;
 	[SerializeField] private Color farGroundTint = new Color(0.74f, 0.7f, 0.64f);
@@ -236,6 +287,8 @@ public sealed class FieldStageGenerator : EditorWindow
 			Prop(so, "streetLayout", "盤面を通りにする(家は左右だけ)");
 			Prop(so, "houseMinCells", "家の大きさ 最小(マス)");
 			Prop(so, "houseMaxCells", "家の大きさ 最大(マス)");
+			if (GUILayout.Button("今シーンにある家の大きさを読み込む"))
+				RunAndExit(ReadHouseSizeFromScene);
 			Prop(so, "fillToEdge", "家を外側の端まで何列も並べる(列の間は路地裏)");
 			Prop(so, "houseRowCount", "家の列数(上がオフのとき)");
 			Prop(so, "backAlleyCells", "路地裏の幅(マス)");
@@ -244,7 +297,14 @@ public sealed class FieldStageGenerator : EditorWindow
 			Prop(so, "streetEndWall", "通りの奥に城壁と城門(突き当たり)");
 			Prop(so, "streetEndWallSouth", "通りの手前にも城壁と城門");
 			Prop(so, "endWallHeight", "城壁の高さ(m)");
-			Prop(so, "endGateWidthCells", "城門の幅(マス)");
+			Prop(so, "endGatePrefab", "城門のモデル(空=Celestial_Gate)");
+			Prop(so, "endGateKeepAspect", "城門の縦横比を保つ(高さで決める)");
+			if (endGateKeepAspect) Prop(so, "endGateHeightRatio", "  城門の高さ(城壁に対する割合)");
+			else Prop(so, "endGateWidthCells", "城門の幅(マス)");
+			Prop(so, "endGateFaceFlip", "城門の表裏を入れ替える");
+			Prop(so, "endGateForward", "城門を町側へ出す(m)");
+			if (GUILayout.Button("城壁と城門だけ作り直す(家などはそのまま)"))
+				RunAndExit(RebuildEndWallsOnly);
 			Prop(so, "farGround", "いちばん外側に地面(もやの色)");
 			Prop(so, "farGroundTint", "いちばん外側の地面の色");
 
@@ -259,6 +319,7 @@ public sealed class FieldStageGenerator : EditorWindow
 			Prop(so, "houseMaxHeightCells", "家の高さの上限(マス。細長い家が高くなりすぎないように)");
 			Prop(so, "houseFrontYaw", "家の向きの補正(度。正面が通りを向かないとき 90/180/270)");
 			Prop(so, "lanternYaw", "街灯の向きの補正(度)");
+			Prop(so, "lanternSize", "街灯の大きさ(倍率)");
 			Prop(so, "lanternHeight", "街灯の高さ(m)");
 			Prop(so, "edgeLanternHeight", "盤面のふちの街灯の高さ(m)");
 			Prop(so, "lanternYOffset", "街灯の上下の位置(m)");
@@ -268,7 +329,22 @@ public sealed class FieldStageGenerator : EditorWindow
 				Prop(so, "lanternBaseHeight", "  ランプの大きさの基準(m)");
 				Prop(so, "lanternPoleCut", "  柱を伸ばす位置(下から何割)");
 			}
+			if (GUILayout.Button("街灯だけ作り直す(家・小物・地面はそのまま)"))
+				RunAndExit(RebuildLampsOnly);
+			EditorGUILayout.HelpBox("街灯の大きさ・高さを変えたら、このボタンで街灯だけを置き直せます。「生成」をやり直さないので、家などは一切変わりません。", MessageType.None);
 			Prop(so, "streetLamps", "通りに街灯(松明の柱)");
+			if (streetLamps)
+			{
+				Prop(so, "streetLampSpacing", "  通りの街灯の間隔(マス。大きいほど少ない)");
+				Prop(so, "streetLampStart", "  置き始める位置(手前から何マス)");
+				Prop(so, "streetLampSides", "  置く側");
+				Prop(so, "streetLampAlign", "  並べ方");
+				Prop(so, "lampAvoidProps", "  柵・木箱・樽と重ならないようにする");
+				Prop(so, "alleyLampAmount", "  路地裏の街灯の量");
+			}
+			Prop(so, "gateLamps", "城門の前に街灯");
+			if (streetLamps || gateLamps)
+				EditorGUILayout.HelpBox("数を変えたら「街灯だけ作り直す」で反映できます(家などはそのまま)。路地裏の街灯は、減らすのはこのボタンで、増やすのは「生成」で反映されます。", MessageType.None);
 
 			Header("外周(盤面のふちの壁)とCSVの1");
 			Prop(so, "hideTownEdge", "盤面のふちには何も置かない");
@@ -325,6 +401,30 @@ public sealed class FieldStageGenerator : EditorWindow
 		Prop(so, "removeColliders", "コライダーを外す");
 		Prop(so, "seed", "シード(変えると配置が変わる)");
 
+		Header("小物の大きさ・細かい調整");
+		EditorGUILayout.HelpBox("変えたら「小物だけ更新」で反映できます(家・街灯・地面はそのまま。何度でもやり直せます)。", MessageType.None);
+		TuneGUI(so, 0, "crateTune", "木箱");
+		TuneGUI(so, 1, "barrelTune", "樽");
+		TuneGUI(so, 2, "fenceTune", "柵");
+		TuneGUI(so, 3, "rockTune", "岩(平原・森)");
+		TuneGUI(so, 4, "plantTune", "下草(平原・森)");
+		Prop(so, "cargoStackSize", "盤面の中の荷物の山の大きさ(倍率)");
+		using (new EditorGUILayout.HorizontalScope())
+		{
+			if (GUILayout.Button("小物だけ更新(家・街灯・地面はそのまま)", GUILayout.Height(24)))
+			{
+				so.ApplyModifiedProperties();
+				RunAndExit(UpdatePropsOnly);
+			}
+			if (GUILayout.Button("調整を初期値に戻す", GUILayout.Width(130), GUILayout.Height(24)))
+			{
+				Undo.RecordObject(this, "小物の調整を初期値に戻す");
+				crateTune = new PropTune(); barrelTune = new PropTune(); fenceTune = new PropTune();
+				rockTune = new PropTune(); plantTune = new PropTune(); cargoStackSize = 1f;
+				so.Update();
+			}
+		}
+
 		Header("保存先");
 		Prop(so, "outputFolder", "地面の素材など");
 		Prop(so, "chipFolder", "マップチップセット");
@@ -336,7 +436,7 @@ public sealed class FieldStageGenerator : EditorWindow
 			"同じ名前のオブジェクトがシーンにあれば作り直します(Ctrl+Zで戻せます)。ルートは(0,0,0)のまま動かさないでください。",
 			MessageType.Info);
 		// 重い処理やダイアログのあとは GUIUtility.ExitGUI() で描画を打ち切る(レイアウトのエラー防止)
-		if (GUILayout.Button("生成", GUILayout.Height(32))) RunAndExit(Generate);
+		if (GUILayout.Button("生成", GUILayout.Height(32))) { SaveSettings(); RunAndExit(Generate); }
 		if (GUILayout.Button("プレハブとして保存(Resources/Stages)", GUILayout.Height(26))) RunAndExit(SaveAsPrefab);
 		if (GUILayout.Button("マップチップセットを作ってシーンに登録", GUILayout.Height(26))) RunAndExit(BuildChipSet);
 	}
@@ -366,12 +466,86 @@ public sealed class FieldStageGenerator : EditorWindow
 		EditorGUILayout.LabelField(label, EditorStyles.boldLabel);
 	}
 
+	private void TuneGUI(SerializedObject so, int index, string field, string label)
+	{
+		tuneFold[index] = EditorGUILayout.Foldout(tuneFold[index], label, true);
+		if (!tuneFold[index]) return;
+		SerializedProperty t = so.FindProperty(field);
+		EditorGUI.indentLevel++;
+		void P(string n, string l) => EditorGUILayout.PropertyField(t.FindPropertyRelative(n), new GUIContent(l));
+		P("size", "大きさ(倍率)");
+		P("height", "高さ(m。0=倍率のまま)");
+		P("yOffset", "上下の位置(m)");
+		P("sizeJitter", "大きさのばらつき");
+		P("amount", "量(0〜1)");
+		if (index <= 2) P("roadOffset", "道に近づける(m。市街地)");
+		P("yawOffset", "向きを回す(度)");
+		EditorGUI.indentLevel--;
+	}
+
 	private static void Prop(SerializedObject so, string name, string label) =>
 		EditorGUILayout.PropertyField(so.FindProperty(name), new GUIContent(label), true);
 
+	// 設定はウィンドウを閉じても・スクリプトを入れ替えても残るように、EditorPrefs に保存する
+	private const string SettingsKey = "SLG_FieldStageGenerator_Settings";
+
 	private void OnEnable()
 	{
+		string json = EditorPrefs.GetString(SettingsKey, "");
+		if (!string.IsNullOrEmpty(json))
+		{
+			try { EditorJsonUtility.FromJsonOverwrite(json, this); }
+			catch (System.Exception e) { Debug.LogWarning("Field Stage Generator: 保存していた設定を読めませんでした: " + e.Message); }
+		}
 		if (pathTile == null && oak == null && boulder == null) AutoFind();
+	}
+
+	private void OnDisable() => SaveSettings();
+
+	private void SaveSettings() => EditorPrefs.SetString(SettingsKey, EditorJsonUtility.ToJson(this));
+
+	// シーンにある生成済みステージの家を測って、「家の大きさ 最小/最大」「家の高さの上限」に入れる
+	private void ReadHouseSizeFromScene()
+	{
+		GameObject root = GameObject.Find(rootName);
+		Transform housesT = root != null ? FindDeepChild(root.transform, "Houses") : null;
+		if (housesT == null || housesT.childCount == 0)
+		{
+			Debug.LogWarning($"Field Stage Generator: シーンの {rootName} に家(Houses)が見つかりません。");
+			return;
+		}
+		float minF = float.MaxValue, maxF = 0f, maxH = 0f;
+		int n = 0;
+		foreach (Transform h in housesT)
+		{
+			Renderer[] rs = h.GetComponentsInChildren<Renderer>();
+			if (rs.Length == 0) continue;
+			Bounds b = RendererBounds(h.gameObject);
+			// 少し回して置いているので、そのぶん外接の箱は大きい → 少しだけ割り引く
+			float f = Mathf.Max(b.size.x, b.size.z) * 0.97f;
+			minF = Mathf.Min(minF, f);
+			maxF = Mathf.Max(maxF, f);
+			maxH = Mathf.Max(maxH, b.size.y);
+			n++;
+		}
+		if (n == 0) return;
+		Undo.RecordObject(this, "家の大きさを読み込む");
+		houseMinCells = Mathf.Round(minF / cellSize * 10f) / 10f;
+		houseMaxCells = Mathf.Max(houseMinCells, Mathf.Round(maxF / cellSize * 10f) / 10f);
+		houseMaxHeightCells = Mathf.Max(houseMaxHeightCells, Mathf.Ceil(maxH / cellSize * 10f) / 10f);
+		SaveSettings();
+		Debug.Log($"Field Stage Generator: 家 {n} 軒を測りました → 大きさ {houseMinCells}〜{houseMaxCells} マス、高さの上限 {houseMaxHeightCells} マス。これで「生成」すると、今と同じくらいの大きさの家になります。");
+	}
+
+	private static Transform FindDeepChild(Transform t, string name)
+	{
+		if (t.name == name) return t;
+		foreach (Transform c in t)
+		{
+			Transform r = FindDeepChild(c, name);
+			if (r != null) return r;
+		}
+		return null;
 	}
 
 	// ================================================================ 自動で探す
@@ -854,29 +1028,14 @@ public sealed class FieldStageGenerator : EditorWindow
 						Vector3 fit = FitScale(fence, cellSize * 1.02f, 0f, true);
 						int n = 1 + rng.Next(2);
 						for (int k = 0; k < n; k++)
-							Spawn(fence, fences, new Vector3(x + sign * 0.15f * zone, groundY, z + k * cellSize), 90f, fit);
+							Track(Spawn(fence, fences, new Vector3(x + sign * 0.15f * zone, groundY, z + k * cellSize), 90f, fit), GeneratedProp.Kind.柵, fence);
 					}
 				}
 			}
 		}
 
 		// 通りの街灯(松明の柱)
-		if (streetLamps && (lantern != null || pillar != null))
-		{
-			float d = (streetLayout ? sideZoneCells * 0.2f : Mathf.Max(0.8f, sideZoneCells * 0.55f)) * cellSize;
-			d = Mathf.Max(0.6f * cellSize, d);
-			const float every = 6f;
-			float zStart = streetLayout ? -StreetSouth() + 2f * cellSize : 2f * cellSize;
-			float zEnd = streetLayout ? h + StreetNorth() : h;
-			for (float z = zStart; z < zEnd; z += every * cellSize)
-			{
-				Lamp(lamps, new Vector3(-d, groundY, z), 90f);
-				Lamp(lamps, new Vector3(w + d, groundY, z), -90f);
-			}
-			if (!streetLayout)
-				for (float x = 3f * cellSize; x < w; x += every * cellSize)
-					Lamp(lamps, new Vector3(x, groundY, h + d), 180f);
-		}
+		PlaceStreetLamps(lamps);
 
 		if (streetLayout) return; // 通り型は奥・手前とも道が続くので、手前の柵や空き地の小物は置かない
 
@@ -887,7 +1046,7 @@ public sealed class FieldStageGenerator : EditorWindow
 			for (float x = 0.5f * cellSize; x < w; x += cellSize)
 			{
 				if (rng.NextDouble() < 0.18) continue; // ところどころ切れ目
-				Spawn(fence, fences, new Vector3(x, groundY, -1.6f * cellSize), 0f, fit);
+				Track(Spawn(fence, fences, new Vector3(x, groundY, -1.6f * cellSize), 0f, fit), GeneratedProp.Kind.柵, fence);
 			}
 		}
 
@@ -946,6 +1105,15 @@ public sealed class FieldStageGenerator : EditorWindow
 		float cx = w * 0.5f;
 		float wallH = Mathf.Max(3f, endWallHeight);
 		float gateW = Mathf.Max(2f, endGateWidthCells) * cellSize;
+		GameObject gatePrefab = endGatePrefab != null ? endGatePrefab : FindPrefab("Celestial_Gate");
+		if (gatePrefab == null) gatePrefab = FindPrefab("CastleDoubleDoor");
+		Vector3 gateSize = gatePrefab != null ? PrefabSize(gatePrefab) : Vector3.one;
+		float gateU = 1f; // 縦横比を保つときの倍率(プレハブ本来の大きさに対して)
+		if (gatePrefab != null && endGateKeepAspect)
+		{
+			gateU = wallH * endGateHeightRatio / Mathf.Max(0.001f, gateSize.y);
+			gateW = gateSize.x * gateU;
+		}
 		float thick = 1.6f * cellSize;
 		float dir = north ? 1f : -1f;            // 町から離れる向き
 		float zc = zLine + dir * thick * 0.5f;   // 壁の厚みの中心
@@ -966,18 +1134,25 @@ public sealed class FieldStageGenerator : EditorWindow
 				new Vector3(0.7f * cellSize, 0.8f * cellSize, thick * 0.5f), stone);
 		}
 
-		// 城門(閉じた両開き)。開閉できるよう Static にはしない
-		GameObject gatePrefab = FindPrefab("CastleDoubleDoor");
+		// 城門。開閉できる扉のことがあるので Static にはしない
 		float gateH = wallH * 0.6f;
 		if (gatePrefab != null)
 		{
-			Vector3 fit = FitScale(gatePrefab, gateW, 0f, true);
-			gateH = PrefabSize(gatePrefab).y * fit.y;
+			Vector3 fit = endGateKeepAspect ? Vector3.one * gateU : FitScale(gatePrefab, gateW, 0f, true);
+			gateH = gateSize.y * fit.y;
+			float gateD = gateSize.z * fit.z;
 			GameObject gate = (GameObject)PrefabUtility.InstantiatePrefab(gatePrefab, parent);
 			gate.name = "TownGate";
-			gate.transform.localPosition = new Vector3(cx, groundY, zc);
-			gate.transform.localRotation = Quaternion.Euler(0f, north ? 180f : 0f, 0f); // 扉の正面(+Z)を町側へ
+			gate.transform.localRotation = Quaternion.Euler(0f, (north ? 180f : 0f) + (endGateFaceFlip ? 180f : 0f), 0f); // 扉の正面(+Z)を町側へ
 			gate.transform.localScale = Vector3.Scale(gatePrefab.transform.localScale, fit);
+			// モデルの中心が原点にないことがあるので、見た目の箱で位置を合わせる(下端=地面、町側の面=城壁の町側の面)
+			gate.transform.localPosition = Vector3.zero;
+			Bounds gb = RendererBounds(gate);
+			Vector3 want = new Vector3(cx, groundY + gb.size.y * 0.5f, zLine + dir * (gateD * 0.5f - endGateForward));
+			gate.transform.localPosition = want - parent.InverseTransformPoint(gb.center);
+			// 門の後ろをふさぐ石の板(アーチの角や扉のすき間から向こうが見えないように)
+			Block(parent, "GateBack", new Vector3(cx, groundY + wallH * 0.5f, zLine + dir * Mathf.Max(gateD + 0.05f, thick * 0.75f)),
+				new Vector3(gateW + 0.4f * cellSize, wallH, 0.2f * cellSize), stone);
 		}
 		else
 		{
@@ -997,11 +1172,48 @@ public sealed class FieldStageGenerator : EditorWindow
 			SquareTower(parent, new Vector3(x, 0f, zc - dir * 0.2f * cellSize), tw * 0.8f, wallH * 1.2f, stone);
 
 		// 門の前の街灯
-		if (lantern != null || pillar != null)
+		if (gateLamps && (lantern != null || pillar != null))
 		{
-			Lamp(parent, new Vector3(gl - 0.9f * cellSize, groundY, zLine - dir * 1.2f * cellSize), north ? 180f : 0f);
-			Lamp(parent, new Vector3(gr + 0.9f * cellSize, groundY, zLine - dir * 1.2f * cellSize), north ? 180f : 0f);
+			Name(Lamp(parent, new Vector3(gl - 0.9f * cellSize, groundY, zLine - dir * 1.2f * cellSize), north ? 180f : 0f), "Lamp_Gate");
+			Name(Lamp(parent, new Vector3(gr + 0.9f * cellSize, groundY, zLine - dir * 1.2f * cellSize), north ? 180f : 0f), "Lamp_Gate");
 		}
+	}
+
+	// シーンにある生成済みステージの城壁と城門だけを作り直す(家・小物・通りの街灯はそのまま)
+	private void RebuildEndWallsOnly()
+	{
+		GameObject root = GameObject.Find(rootName);
+		if (root == null)
+		{
+			Debug.LogWarning($"Field Stage Generator: シーンに {rootName} がありません。");
+			return;
+		}
+		Transform decor = FindDeepChild(root.transform, "Decor");
+		if (decor == null) decor = root.transform;
+		float h = gridHeight * cellSize;
+		int n = 0;
+		foreach (string nm in new[] { "EndWall_North", "EndWall_South" })
+		{
+			Transform old = FindDeepChild(root.transform, nm);
+			if (old != null) { decor = old.parent; Undo.DestroyObjectImmediate(old.gameObject); }
+		}
+		sizeCache.Clear();
+		if (streetLayout && streetEndWall)
+		{
+			Transform t = Child(decor, "EndWall_North");
+			BuildStreetEndWall(t, h + StreetNorth(), true);
+			Undo.RegisterCreatedObjectUndo(t.gameObject, "城壁と城門だけ作り直す");
+			n++;
+		}
+		if (streetLayout && streetEndWallSouth)
+		{
+			Transform t = Child(decor, "EndWall_South");
+			BuildStreetEndWall(t, -StreetSouth(), false);
+			Undo.RegisterCreatedObjectUndo(t.gameObject, "城壁と城門だけ作り直す");
+			n++;
+		}
+		AssetDatabase.SaveAssets();
+		Debug.Log($"Field Stage Generator: 城壁と城門を {n} か所作り直しました(家などはそのまま)。保存するときは「プレハブとして保存」。", root);
 	}
 
 	// 城壁の石: ダンジョンの壁(Wall_A)のマテリアルを複製し、繰り返し回数だけ変える
@@ -1166,29 +1378,344 @@ public sealed class FieldStageGenerator : EditorWindow
 			else if (r < 0.72 && fence != null)
 			{
 				Vector3 fit = FitScale(fence, cellSize * 1.02f, 0f, true);
-				Spawn(fence, fences, new Vector3(x - width * 0.35f, groundY, z), 90f, fit);
+				Track(Spawn(fence, fences, new Vector3(x - width * 0.35f, groundY, z), 90f, fit), GeneratedProp.Kind.柵, fence);
 			}
 			else if (r < 0.8 && streetLamps)
-				Lamp(lamps, new Vector3(x + width * 0.35f, groundY, z), lampYaw);
+			{
+				Vector3 lp = new Vector3(x + width * 0.35f, groundY, z);
+				if (KeepAlleyLamp(lp)) Name(Lamp(lamps, lp, lampYaw), "Lamp_Alley");
+			}
 		}
 	}
 
 	// 街灯。Old_Town_Lantern があればそれを、無ければ松明の柱を立てる(点光源は重いので付けない)
 	// faceYaw = 盤面(道)のほうを向く角度
-	private void Lamp(Transform parent, Vector3 pos, float faceYaw)
+	private GameObject Lamp(Transform parent, Vector3 pos, float faceYaw)
 	{
-		if (OutsideDistance(pos.x, pos.z) < 0.6f * cellSize) return;
+		if (OutsideDistance(pos.x, pos.z) < 0.6f * cellSize) return null;
 		if (lantern != null)
-		{
-			float h = Mathf.Max(0.3f, lanternHeight);
-			float baseH = lanternStretchPole ? Mathf.Min(h, Mathf.Max(0.3f, lanternBaseHeight)) : h;
-			GameObject g = Spawn(lantern, parent, pos + Vector3.up * lanternYOffset, faceYaw + lanternYaw, FitHeight(lantern, baseH));
-			if (lanternStretchPole) StretchPole(g, h - baseH);
-			return;
-		}
+			return MakeLantern(parent, pos, Quaternion.Euler(0f, faceYaw + lanternYaw, 0f), lanternHeight);
 		GameObject post = BuildTorchPost("Lamp", Mathf.Max(0.3f, lanternHeight * 0.85f));
 		post.transform.SetParent(parent, false);
 		post.transform.localPosition = pos + Vector3.up * lanternYOffset;
+		return post;
+	}
+
+	private static void Name(GameObject go, string name)
+	{
+		if (go != null) go.name = name;
+	}
+
+	// 通りの街灯の、道からの距離
+	private float StreetLampOffset()
+	{
+		float d = (streetLayout ? sideZoneCells * 0.2f : Mathf.Max(0.8f, sideZoneCells * 0.55f)) * cellSize;
+		return Mathf.Max(0.6f * cellSize, d);
+	}
+
+	// 通りの街灯: 間隔・置き始め・置く側の設定どおりに並べる
+	private int PlaceStreetLamps(Transform lamps)
+	{
+		if (!streetLamps || (lantern == null && pillar == null)) return 0;
+		float w = gridWidth * cellSize, h = gridHeight * cellSize;
+		float d = StreetLampOffset();
+		float every = Mathf.Max(1f, streetLampSpacing) * cellSize;
+		float start = Mathf.Max(0f, streetLampStart) * cellSize;
+		float zStart = streetLayout ? -StreetSouth() + start : start;
+		float zEnd = streetLayout ? h + StreetNorth() : h;
+		Transform decorT = lamps.parent;
+
+		// 重なりを調べる相手: 柵・小物(木箱・樽)と、もう立てた街灯
+		var blockers = new List<Bounds>();
+		if (lampAvoidProps && decorT != null)
+			foreach (string g in new[] { "Fences", "Props" })
+			{
+				Transform t = decorT.Find(g);
+				if (t == null) continue;
+				foreach (Transform c in t)
+				{
+					if (c.GetComponentInChildren<Renderer>() == null) continue;
+					Bounds b = RendererBounds(c.gameObject);
+					b.center = lamps.InverseTransformPoint(b.center);
+					blockers.Add(b);
+				}
+			}
+		float r = 0.35f * cellSize; // 街灯の台座の半径くらい
+		bool Free(float x, float z)
+		{
+			foreach (Bounds b in blockers)
+				if (x > b.min.x - r && x < b.max.x + r && z > b.min.z - r && z < b.max.z + r) return false;
+			return true;
+		}
+		int n = 0;
+		bool Put(float x, float z, float yaw)
+		{
+			foreach (float dz in new[] { 0f, 0.4f, -0.4f, 0.8f, -0.8f, 1.2f, -1.2f })
+			{
+				float zz = z + dz * cellSize;
+				if (zz < zStart - 0.5f * cellSize || zz > zEnd) continue;
+				if (!Free(x, zz)) continue;
+				GameObject go = Lamp(lamps, new Vector3(x, groundY, zz), yaw);
+				if (go == null) return false;
+				go.name = "Lamp_Street";
+				blockers.Add(new Bounds(new Vector3(x, groundY, zz), new Vector3(0.5f, 3f, 0.5f) * cellSize));
+				n++;
+				return true;
+			}
+			return false;
+		}
+		bool UseLeft(int i) => streetLampSides == LampSides.両側 || streetLampSides == LampSides.左だけ
+			|| (streetLampSides == LampSides.左右交互 && i % 2 == 0);
+		bool UseRight(int i) => streetLampSides == LampSides.両側 || streetLampSides == LampSides.右だけ
+			|| (streetLampSides == LampSides.左右交互 && i % 2 == 1);
+
+		if (streetLayout && streetLampAlign == LampAlign.家と家の間 && decorT != null && decorT.Find("Houses") is Transform housesT && housesT.childCount > 1)
+		{
+			// 通りに面した列の家の継ぎ目(家と家の間)に立てる。間隔より近い継ぎ目は飛ばす
+			for (int side = 0; side < 2; side++)
+			{
+				bool leftSide = side == 0;
+				var fronts = new List<Bounds>();
+				foreach (Transform hT in housesT)
+				{
+					if (hT.GetComponentInChildren<Renderer>() == null) continue;
+					Bounds b = RendererBounds(hT.gameObject);
+					b.center = lamps.InverseTransformPoint(b.center);
+					if ((b.center.x < w * 0.5f) == leftSide) fronts.Add(b);
+				}
+				if (fronts.Count < 2) continue;
+				// いちばん通り寄りの列だけ
+				float edge = leftSide ? float.MinValue : float.MaxValue;
+				foreach (Bounds b in fronts) edge = leftSide ? Mathf.Max(edge, b.max.x) : Mathf.Min(edge, b.min.x);
+				fronts.RemoveAll(b => leftSide ? b.max.x < edge - 1.5f * cellSize : b.min.x > edge + 1.5f * cellSize);
+				fronts.Sort((a, b) => a.center.z.CompareTo(b.center.z));
+				float last = float.MinValue;
+				int i = 0;
+				for (int k = 0; k + 1 < fronts.Count; k++)
+				{
+					float z = (fronts[k].max.z + fronts[k + 1].min.z) * 0.5f;
+					if (z < zStart || z > zEnd) continue;
+					if (z - last < every * 0.75f) continue;
+					bool use = leftSide ? UseLeft(i) : UseRight(i);
+					i++;
+					if (!use) continue;
+					if (Put(leftSide ? -d : w + d, z, leftSide ? 90f : -90f)) last = z;
+				}
+			}
+			return n;
+		}
+
+		int idx = 0;
+		for (float z = zStart; z < zEnd; z += every, idx++)
+		{
+			if (UseLeft(idx)) Put(-d, z, 90f);
+			if (UseRight(idx)) Put(w + d, z, -90f);
+		}
+		if (!streetLayout)
+			for (float x = Mathf.Max(start, 1f * cellSize); x < w; x += every)
+				if (Free(x, h + d) && Lamp(lamps, new Vector3(x, groundY, h + d), 180f) is GameObject c) { c.name = "Lamp_Street"; n++; }
+		return n;
+	}
+
+	// 路地裏の街灯を残すか(位置から決まるので、何度やっても同じ街灯が残る。乱数は使わない)
+	private bool KeepAlleyLamp(Vector3 p)
+	{
+		if (alleyLampAmount >= 0.999f) return true;
+		if (alleyLampAmount <= 0.001f) return false;
+		unchecked
+		{
+			int hsh = Mathf.RoundToInt(p.x * 10f) * 73856093 ^ Mathf.RoundToInt(p.z * 10f) * 19349663;
+			float t = ((hsh & 0x7fffffff) % 1000) / 1000f;
+			return t < alleyLampAmount;
+		}
+	}
+
+	// 街灯を1本作る。大きさ・高さは街灯の設定だけで決まり、ほかの物には一切影響しない。
+	// pos.y は地面の高さ(上下の位置の補正はここで足す)
+	private GameObject MakeLantern(Transform parent, Vector3 pos, Quaternion rot, float height)
+	{
+		float size = Mathf.Max(0.05f, lanternSize);
+		float h = Mathf.Max(0.3f, height) * size;
+		float baseH = lanternStretchPole ? Mathf.Min(h, Mathf.Max(0.3f, lanternBaseHeight) * size) : h;
+		GameObject g = Spawn(lantern, parent, pos + Vector3.up * lanternYOffset, 0f, FitHeight(lantern, baseH));
+		g.transform.localRotation = rot;
+		if (lanternStretchPole) StretchPole(g, h - baseH);
+		return g;
+	}
+
+	// 今シーンにある生成済みステージの街灯だけを、今の設定で置き直す(家・小物・地面には触らない)
+	private void RebuildLampsOnly()
+	{
+		GameObject root = GameObject.Find(rootName);
+		if (root == null)
+		{
+			Debug.LogWarning($"Field Stage Generator: シーンに {rootName} がありません。先に「生成」するか、プレハブをシーンに置いてください。");
+			return;
+		}
+		if (lantern == null)
+		{
+			Debug.LogWarning("Field Stage Generator: 街灯(Old_Town_Lantern)が設定されていません。");
+			return;
+		}
+		// 置き直す街灯を探す(街灯のプレハブから作られた物だけ)
+		var targets = new List<GameObject>();
+		foreach (Transform t in root.GetComponentsInChildren<Transform>(true))
+		{
+			GameObject go = t.gameObject;
+			if (!PrefabUtility.IsOutermostPrefabInstanceRoot(go)) continue;
+			if (PrefabUtility.GetCorrespondingObjectFromSource(go) != lantern) continue;
+			targets.Add(go);
+		}
+		if (targets.Count == 0)
+		{
+			Debug.LogWarning($"Field Stage Generator: {rootName} の中に街灯が見つかりません。");
+			return;
+		}
+		sizeCache.Remove(lantern);
+		int n = 0;
+		Transform lampsT = FindDeepChild(root.transform, "Lamps");
+		float w = gridWidth * cellSize, hh = gridHeight * cellSize;
+		float sd = StreetLampOffset();
+		foreach (GameObject old in targets)
+		{
+			Transform parent = old.transform.parent;
+			Vector3 olp = old.transform.localPosition;
+			// 通りの街灯は消して、あとで設定どおりに並べ直す
+			bool street = old.name == "Lamp_Street" || (parent == lampsT && old.name != "Lamp_Alley" &&
+				(Mathf.Abs(olp.x + sd) < 0.3f * cellSize || Mathf.Abs(olp.x - (w + sd)) < 0.3f * cellSize ||
+				 (!streetLayout && Mathf.Abs(olp.z - (hh + sd)) < 0.3f * cellSize)));
+			bool alley = !street && parent == lampsT;
+			bool gate = !street && !alley;
+			if (street || (alley && (!streetLamps || !KeepAlleyLamp(new Vector3(olp.x, groundY, olp.z)))) || (gate && !gateLamps))
+			{
+				Undo.DestroyObjectImmediate(old);
+				continue;
+			}
+			Vector3 lp = old.transform.localPosition;
+			Quaternion rot = old.transform.localRotation;
+			int index = old.transform.GetSiblingIndex();
+			// 盤面のふちの街灯(マップチップ)は別の高さを使う
+			bool edge = parent != null && parent.name.StartsWith("Town_Edge");
+			Undo.DestroyObjectImmediate(old);
+			GameObject g = MakeLantern(parent, new Vector3(lp.x, groundY, lp.z), rot, edge ? edgeLanternHeight : lanternHeight);
+			g.transform.SetSiblingIndex(index);
+			g.name = alley ? "Lamp_Alley" : gate ? "Lamp_Gate" : g.name;
+			Undo.RegisterCreatedObjectUndo(g, "街灯だけ作り直す");
+			n++;
+		}
+		// 通りの街灯を設定どおりに並べ直す
+		if (lampsT != null)
+		{
+			int before = lampsT.childCount;
+			n += PlaceStreetLamps(lampsT);
+			for (int i = before; i < lampsT.childCount; i++)
+				Undo.RegisterCreatedObjectUndo(lampsT.GetChild(i).gameObject, "街灯だけ作り直す");
+		}
+		AssetDatabase.SaveAssets();
+		Debug.Log($"Field Stage Generator: 街灯を {n} 本置き直しました(家などはそのまま)。保存するときは「プレハブとして保存」。", root);
+	}
+
+	// ---------------------------------------------------------------- 小物の調整
+
+	private PropTune TuneOf(GeneratedProp.Kind k)
+	{
+		switch (k)
+		{
+			case GeneratedProp.Kind.木箱: return crateTune ?? (crateTune = new PropTune());
+			case GeneratedProp.Kind.樽: return barrelTune ?? (barrelTune = new PropTune());
+			case GeneratedProp.Kind.柵: return fenceTune ?? (fenceTune = new PropTune());
+			case GeneratedProp.Kind.岩: return rockTune ?? (rockTune = new PropTune());
+			default: return plantTune ?? (plantTune = new PropTune());
+		}
+	}
+
+	// 置いた小物に「調整前の状態」を覚えさせて、今の調整を当てる(乱数は使わないので、家などの配置は変わらない)
+	private void Track(GameObject go, GeneratedProp.Kind kind, GameObject prefab)
+	{
+		if (go == null) return;
+		GeneratedProp gp = go.GetComponent<GeneratedProp>();
+		if (gp == null) gp = go.AddComponent<GeneratedProp>();
+		Remember(gp, kind, prefab);
+		ApplyTune(gp);
+	}
+
+	private void Remember(GeneratedProp gp, GeneratedProp.Kind kind, GameObject prefab)
+	{
+		Transform t = gp.transform;
+		gp.kind = kind;
+		gp.baseScale = t.localScale;
+		gp.basePosition = t.localPosition;
+		gp.baseRotation = t.localRotation;
+		float py = prefab != null ? Mathf.Max(0.0001f, Mathf.Abs(prefab.transform.localScale.y)) : 1f;
+		gp.unitHeight = prefab != null ? PrefabSize(prefab).y / py : 1f;
+		gp.roadSign = type == FieldType.Town ? (t.localPosition.x < gridWidth * cellSize * 0.5f ? 1f : -1f) : 0f;
+	}
+
+	private void ApplyTune(GeneratedProp gp)
+	{
+		PropTune tu = TuneOf(gp.kind);
+		float jitter = 1f + (Hash01(gp.basePosition, (int)gp.kind * 7 + 1) * 2f - 1f) * Mathf.Clamp(tu.sizeJitter, 0f, 0.5f);
+		Vector3 sc = gp.baseScale * Mathf.Max(0.05f, tu.size) * jitter;
+		if (tu.height > 0f) sc.y = Mathf.Sign(gp.baseScale.y) * tu.height * jitter / Mathf.Max(0.0001f, gp.unitHeight);
+		Transform t = gp.transform;
+		t.localScale = sc;
+		t.localPosition = gp.basePosition + Vector3.up * tu.yOffset + Vector3.right * (gp.roadSign * tu.roadOffset);
+		t.localRotation = gp.baseRotation * Quaternion.Euler(0f, tu.yawOffset, 0f);
+		bool show = tu.amount >= 0.999f || Hash01(gp.basePosition, (int)gp.kind * 13 + 5) < tu.amount;
+		if (gp.gameObject.activeSelf != show) gp.gameObject.SetActive(show);
+		LODGroup lod = gp.GetComponent<LODGroup>();
+		if (lod != null) lod.RecalculateBounds();
+	}
+
+	private static float Hash01(Vector3 p, int salt)
+	{
+		unchecked
+		{
+			int h = Mathf.RoundToInt(p.x * 100f) * 73856093 ^ Mathf.RoundToInt(p.z * 100f) * 19349663 ^ salt * 83492791;
+			h ^= h >> 13; h *= 1274126177; h ^= h >> 16;
+			return ((h & 0x7fffffff) % 10007) / 10007f;
+		}
+	}
+
+	// シーンにある生成済みステージの小物だけを、今の調整で更新する(家・街灯・地面には触らない)
+	private void UpdatePropsOnly()
+	{
+		GameObject root = GameObject.Find(rootName);
+		if (root == null)
+		{
+			Debug.LogWarning($"Field Stage Generator: シーンに {rootName} がありません。先に「生成」するか、プレハブをシーンに置いてください。");
+			return;
+		}
+		int n = 0, added = 0;
+		foreach (Transform t in root.GetComponentsInChildren<Transform>(true))
+		{
+			GameObject go = t.gameObject;
+			GeneratedProp gp = go.GetComponent<GeneratedProp>();
+			if (gp == null)
+			{
+				// 前に作ったステージの小物: 今の状態を「調整前」として覚える
+				if (!PrefabUtility.IsOutermostPrefabInstanceRoot(go)) continue;
+				GameObject src = PrefabUtility.GetCorrespondingObjectFromSource(go);
+				if (src == null) continue;
+				GeneratedProp.Kind kind;
+				if (src == crate) kind = GeneratedProp.Kind.木箱;
+				else if (src == barrel) kind = GeneratedProp.Kind.樽;
+				else if (src == fence) kind = GeneratedProp.Kind.柵;
+				else if (src == boulder) kind = GeneratedProp.Kind.岩;
+				else if (t.parent != null && t.parent.name == "Plants") kind = GeneratedProp.Kind.下草;
+				else continue;
+				gp = Undo.AddComponent<GeneratedProp>(go);
+				Remember(gp, kind, src);
+				added++;
+			}
+			Undo.RecordObject(t, "小物だけ更新");
+			Undo.RecordObject(go, "小物だけ更新");
+			ApplyTune(gp);
+			n++;
+		}
+		Debug.Log($"Field Stage Generator: 小物を {n} 個更新しました(家・街灯・地面はそのまま)。" +
+			(added > 0 ? $" うち {added} 個は今回はじめて調整前の状態を記録しました。" : "") +
+			" 保存するときは「プレハブとして保存」。", root);
 	}
 
 	// 家並みに使う家の一覧(houseModels。空なら cottage だけ)
@@ -1248,7 +1775,7 @@ public sealed class FieldStageGenerator : EditorWindow
 			Vector3 p = center + new Vector3(Rand(-0.6f, 0.6f), 0f, Rand(-0.6f, 0.6f)) * cellSize;
 			p.y = groundY;
 			if (OutsideDistance(p.x, p.z) < minOutside * cellSize) continue;
-			Spawn(g, parent, p, Rand(0f, 360f), FitScale(g, Rand(0.65f, 0.8f) * cellSize, 0f));
+			Track(Spawn(g, parent, p, Rand(0f, 360f), FitScale(g, Rand(0.65f, 0.8f) * cellSize, 0f)), g == crate ? GeneratedProp.Kind.木箱 : GeneratedProp.Kind.樽, g);
 		}
 	}
 
@@ -1300,7 +1827,7 @@ public sealed class FieldStageGenerator : EditorWindow
 			Scatter(count, 1.3f * cellSize, 0.8f, p =>
 			{
 				float fp = Rand(0.9f, 2.2f) * cellSize;
-				Spawn(boulder, rocks, OnGround(p, terrain) - Vector3.up * 0.05f, Rand(0f, 360f), FitScale(boulder, fp, fp * Rand(0.45f, 0.8f)));
+				Track(Spawn(boulder, rocks, OnGround(p, terrain) - Vector3.up * 0.05f, Rand(0f, 360f), FitScale(boulder, fp, fp * Rand(0.45f, 0.8f))), GeneratedProp.Kind.岩, boulder);
 				return true;
 			});
 		}
@@ -1314,7 +1841,7 @@ public sealed class FieldStageGenerator : EditorWindow
 			{
 				GameObject g = list[rng.Next(list.Count)];
 				Vector3 pos = OnGround(p, terrain);
-				Spawn(g, plants, pos, Rand(0f, 360f), Vector3.one * Rand(0.8f, 1.3f));
+				Track(Spawn(g, plants, pos, Rand(0f, 360f), Vector3.one * Rand(0.8f, 1.3f)), GeneratedProp.Kind.下草, g);
 				if (fixPlantColor)
 				{
 					// 直前に置いた下草のマテリアルを、緑色の物に差し替える(3段階の明るさから選ぶ)
@@ -1343,7 +1870,7 @@ public sealed class FieldStageGenerator : EditorWindow
 				for (float z = z0; z < z1; z += cellSize)
 				{
 					if (rng.NextDouble() < 0.12) continue;
-					Spawn(fence, fences, OnGround(new Vector3(x, 0f, z), terrain), 90f, fit);
+					Track(Spawn(fence, fences, OnGround(new Vector3(x, 0f, z), terrain), 90f, fit), GeneratedProp.Kind.柵, fence);
 				}
 			}
 		}
@@ -1513,6 +2040,7 @@ public sealed class FieldStageGenerator : EditorWindow
 				Put(small, 0.4f, new Vector3(0f, y + H(small, 0.42f), 0f), 140f);
 				break;
 		}
+		root.transform.localScale = Vector3.one * Mathf.Max(0.1f, cargoStackSize);
 		return root;
 	}
 
@@ -1581,8 +2109,8 @@ public sealed class FieldStageGenerator : EditorWindow
 		{
 			GameObject root = new GameObject("Town_Edge_Lantern");
 			GameObject l = (GameObject)PrefabUtility.InstantiatePrefab(lantern, root.transform);
-			float eh = Mathf.Max(0.3f, edgeLanternHeight);
-			float eBase = lanternStretchPole ? Mathf.Min(eh, Mathf.Max(0.3f, lanternBaseHeight)) : eh;
+			float eh = Mathf.Max(0.3f, edgeLanternHeight) * Mathf.Max(0.05f, lanternSize);
+			float eBase = lanternStretchPole ? Mathf.Min(eh, Mathf.Max(0.3f, lanternBaseHeight) * Mathf.Max(0.05f, lanternSize)) : eh;
 			l.transform.localScale = Vector3.Scale(lantern.transform.localScale, FitHeight(lantern, eBase));
 			l.transform.localRotation = Quaternion.Euler(0f, lanternYaw, 0f);
 			l.transform.localPosition = new Vector3(0f, y0, 0f);

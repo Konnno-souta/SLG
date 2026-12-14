@@ -74,6 +74,10 @@ public sealed class CastleStageGenerator : EditorWindow
     [SerializeField] private float pillarSizeCells = 0.8f;
     [SerializeField] private bool cornerPillars = true;
     [SerializeField] private bool interiorPillars = false;
+    [Tooltip("絨毯の両側の柱のマスを通行不可にする(GridObstacle を付ける)")]
+    [SerializeField] private bool pillarBlocksMovement = true;
+    [Tooltip("絨毯の両側の柱に、物理の当たり判定(BoxCollider)も付ける。マスのクリックを邪魔するときはオフ")]
+    [SerializeField] private bool pillarCollider = false;
     [SerializeField] private int pillarSpacing = 4;
     [SerializeField] private int pillarDistanceFromCarpet = 2;
     [Tooltip("四隅の柱を壁と同じ高さにする(壁の角のすき間・壁の切れ端をふさぐ)")]
@@ -182,7 +186,7 @@ public sealed class CastleStageGenerator : EditorWindow
     [SerializeField] private bool fadeWallsFromOutside = true;
 
     // 城の家具(屋内のとき。盤面の外の床=壁際に置くので、ユニットの移動には関係しない)
-    [Tooltip("盤面の外の床(壁際)に、本棚・武器立て・宝箱・燭台・木箱・樽を置く")]
+    [Tooltip("盤面の外の床(壁際)に、本棚・武器立て・宝箱・燭台・木箱・樽・飾り甲冑を置く")]
     [SerializeField] private bool furniture = true;
     [SerializeField] private GameObject bookshelfPrefab;
     [SerializeField] private GameObject weaponRackPrefab;
@@ -247,6 +251,23 @@ public sealed class CastleStageGenerator : EditorWindow
     [Tooltip("自由に置く燭台(マス座標・小数可。向きは部屋の中央を向く)")]
     [SerializeField] private List<Vector2> extraCandelabras = new List<Vector2>();
 
+    // 飾り甲冑(Tripo の Castle_Armor)
+    [SerializeField] private GameObject armorPrefab;
+    [Tooltip("甲冑の高さ(m)。台座も含む")]
+    [SerializeField] private float armorHeight = 2.2f;
+    [Tooltip("扉の両側に甲冑を立てる(扉の燭台より外側)")]
+    [SerializeField] private bool doorArmor = true;
+    [Tooltip("扉の甲冑: 扉の端からの距離(マス)")]
+    [SerializeField] private float doorArmorFromDoor = 1.8f;
+    [Tooltip("扉の甲冑: 奥の壁からの距離(マス)")]
+    [SerializeField] private float doorArmorFromWall = 0.55f;
+    [Tooltip("武器庫(左右の壁の手前側の区画)で、武器立ての列の真ん中に甲冑を立てる")]
+    [SerializeField] private bool armoryArmor = false;
+    [Tooltip("自由に置く甲冑(X,Y=マス座標・小数可、Z=向き(度)。0=手前を向く)")]
+    [SerializeField] private List<Vector3> extraArmors = new List<Vector3>();
+    [Tooltip("甲冑だけ向きを回す(度)。モデルの正面が壁を向いてしまうときは 180")]
+    [SerializeField] private float armorYawOffset = 0f;
+
     [Tooltip("手前の隅: 床に並べる木箱の数(壁沿いに奥へ)")]
     [SerializeField, Range(0, 6)] private int crateFloorCount = 2;
     [Tooltip("手前の隅: 上に積む木箱の数")]
@@ -285,6 +306,14 @@ public sealed class CastleStageGenerator : EditorWindow
     [SerializeField] private int seed = 1;
 
     private Vector2 scroll;
+
+    // 設定の保存・読み込み(この欄の値自体は設定に含めない)
+    private const string PresetFolder = "Assets/Konno/StagePresets";
+    private const string LastSettingsPath = "UserSettings/CastleStageGenerator_Last.json";
+    private const string GeneratorId = "CastleStageGenerator";
+    [System.NonSerialized] private GameObject loadFromStage;
+    [System.NonSerialized] private int presetIndex;
+    [System.NonSerialized] private string pendingSettingsJson;
     private readonly Dictionary<string, Material> materialCache = new Dictionary<string, Material>();
 
     /// <summary>Castle Door Builder が、作った城門を「扉」欄に入れるために呼ぶ。</summary>
@@ -297,6 +326,244 @@ public sealed class CastleStageGenerator : EditorWindow
     [MenuItem("Tools/Castle Stage Generator")]
     private static void Open() => GetWindow<CastleStageGenerator>("Castle Stage Generator");
 
+    // ------------------------------------------------------------ 設定の保存・読み込み
+
+    // ウィンドウを開いたら、前回の設定を自動で戻す / 閉じるときに自動で覚える
+    // 開いた直後(OnEnable の中)はウィンドウの土台ができていないので、読み込みは少し後にずらす
+    private static bool creatingTemp;      // 読み込み用の一時インスタンスを作っている最中
+    [System.NonSerialized] private bool isTemp;
+
+    private void OnEnable()
+    {
+        if (creatingTemp) return;
+        EditorApplication.delayCall += LoadLastSettingsDeferred;
+    }
+
+    private void LoadLastSettingsDeferred()
+    {
+        if (this == null || isTemp || !File.Exists(LastSettingsPath)) return;
+        try
+        {
+            LoadSettingsJson(File.ReadAllText(LastSettingsPath), false);
+        }
+        catch (System.Exception e)
+        {
+            Debug.LogWarning($"Castle Stage Generator: 前回の設定を読み込めませんでした({LastSettingsPath} を消すと直ります): {e.Message}");
+        }
+    }
+
+    private void OnDisable()
+    {
+        if (isTemp) return;
+        EditorApplication.delayCall -= LoadLastSettingsDeferred;
+        SaveLastSettings(SettingsJson());
+    }
+
+    private string SettingsJson() => StripWindowKeys(EditorJsonUtility.ToJson(this, true));
+
+    // EditorWindow 自体の内部の値(m_ で始まる: 位置・大きさ・親ウィンドウなど)を JSON から取り除く。
+    // これを読み込むとウィンドウが壊れることがあるので、ツールの設定だけを残す。
+    private static string StripWindowKeys(string json)
+    {
+        int i = json.IndexOf('{');
+        if (i < 0) return json;
+        return FilterObject(json, i, out _);
+    }
+
+    private static string FilterObject(string s, int start, out int end)
+    {
+        StringBuilder sb = new StringBuilder("{");
+        int i = start + 1;
+        bool first = true;
+        end = s.Length;
+        while (i < s.Length)
+        {
+            i = SkipWs(s, i);
+            if (i >= s.Length) break;
+            char ch = s[i];
+            if (ch == '}') { end = i + 1; break; }
+            if (ch == ',') { i++; continue; }
+            if (ch != '"') { i++; continue; }
+            int ke = SkipString(s, i);
+            string key = s.Substring(i + 1, ke - i - 2);
+            i = SkipWs(s, ke);
+            if (i < s.Length && s[i] == ':') i++;
+            i = SkipWs(s, i);
+            int vs = i;
+            string value;
+            if (key == "MonoBehaviour" && i < s.Length && s[i] == '{') value = FilterObject(s, i, out i);
+            else { i = SkipValue(s, i); value = s.Substring(vs, i - vs); }
+            if (key.StartsWith("m_")) continue;
+            sb.Append(first ? "\n    \"" : ",\n    \"").Append(key).Append("\": ").Append(value);
+            first = false;
+        }
+        sb.Append("\n}");
+        return sb.ToString();
+    }
+
+    private static int SkipWs(string s, int i)
+    {
+        while (i < s.Length && char.IsWhiteSpace(s[i])) i++;
+        return i;
+    }
+
+    // s[i] は '"'。閉じ '"' の次の位置を返す
+    private static int SkipString(string s, int i)
+    {
+        i++;
+        while (i < s.Length && s[i] != '"') { if (s[i] == '\\') i++; i++; }
+        return i + 1;
+    }
+
+    private static int SkipValue(string s, int i)
+    {
+        if (i >= s.Length) return i;
+        if (s[i] == '"') return SkipString(s, i);
+        if (s[i] == '{' || s[i] == '[')
+        {
+            int depth = 0;
+            while (i < s.Length)
+            {
+                char c = s[i];
+                if (c == '"') { i = SkipString(s, i); continue; }
+                if (c == '{' || c == '[') depth++;
+                else if (c == '}' || c == ']') { depth--; if (depth == 0) return i + 1; }
+                i++;
+            }
+            return i;
+        }
+        while (i < s.Length && s[i] != ',' && s[i] != '}' && s[i] != ']') i++;
+        return i;
+    }
+
+    private static void SaveLastSettings(string json)
+    {
+        try
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(LastSettingsPath));
+            File.WriteAllText(LastSettingsPath, json);
+        }
+        catch (System.Exception e)
+        {
+            Debug.LogWarning($"Castle Stage Generator: 前回の設定を保存できませんでした: {e.Message}");
+        }
+    }
+
+    // JSON の設定を読み込む。JSON に無い項目(古い設定にない新しい項目)は今の値のまま。
+    // ウィンドウ自体には JSON を直接流し込まない(ウィンドウ内部の値が壊れてタブの描画でエラーになるため)。
+    // 表に出さない一時インスタンスに読み込んでから、設定の項目だけを SerializedObject でコピーする。
+    private void LoadSettingsJson(string json, bool undo)
+    {
+        if (string.IsNullOrEmpty(json)) return;
+        CastleStageGenerator temp;
+        creatingTemp = true;
+        try { temp = CreateInstance<CastleStageGenerator>(); }
+        finally { creatingTemp = false; }
+        temp.isTemp = true;
+        temp.hideFlags = HideFlags.HideAndDontSave;
+        try
+        {
+            EditorJsonUtility.FromJsonOverwrite(SettingsJson(), temp);          // まず今の値
+            EditorJsonUtility.FromJsonOverwrite(StripWindowKeys(json), temp);   // その上に読み込む値
+
+            SerializedObject src = new SerializedObject(temp);
+            SerializedObject dst = new SerializedObject(this);
+            dst.Update();
+            SerializedProperty it = src.GetIterator();
+            bool enter = true;
+            while (it.Next(enter))
+            {
+                enter = false;
+                if (it.name.StartsWith("m_")) continue;       // ウィンドウ自体の値は触らない
+                if (dst.FindProperty(it.name) == null) continue;
+                dst.CopyFromSerializedProperty(it);
+            }
+            if (undo) dst.ApplyModifiedProperties();
+            else dst.ApplyModifiedPropertiesWithoutUndo();
+        }
+        finally
+        {
+            DestroyImmediate(temp);
+        }
+        materialCache.Clear();
+        Repaint();
+    }
+
+    private static string[] PresetFiles()
+    {
+        if (!Directory.Exists(PresetFolder)) return new string[0];
+        string[] files = Directory.GetFiles(PresetFolder, "*.json");
+        System.Array.Sort(files);
+        return files;
+    }
+
+    private void SettingsGUI(SerializedObject so)
+    {
+        Header("設定の保存・読み込み");
+        EditorGUILayout.HelpBox(
+            "前回の設定はウィンドウを閉じても自動で残ります。\n" +
+            "生成したステージにも設定が記録されるので、ステージを入れて読み込めば同じ設定に戻せます。",
+            MessageType.None);
+
+        // 生成済みのステージから
+        using (new EditorGUILayout.HorizontalScope())
+        {
+            loadFromStage = (GameObject)EditorGUILayout.ObjectField("ステージから読み込む", loadFromStage, typeof(GameObject), true);
+            using (new EditorGUI.DisabledScope(loadFromStage == null))
+            {
+                if (GUILayout.Button("読み込む", GUILayout.Width(70)))
+                {
+                    StageGeneratorSettings st = loadFromStage.GetComponentInChildren<StageGeneratorSettings>(true);
+                    if (st == null || string.IsNullOrEmpty(st.Json))
+                        EditorUtility.DisplayDialog("Castle Stage Generator",
+                            "このステージには設定が記録されていません(この機能を入れる前に生成したステージです)。\n一度「生成」し直すと記録されます。", "OK");
+                    else
+                    {
+                        if (st.Generator != GeneratorId)
+                            Debug.LogWarning($"Castle Stage Generator: このステージは {st.Generator} で作られたものです。読み込める項目だけ読み込みます。");
+                        LoadSettingsJson(st.Json, true);
+                        so.Update();
+                        Debug.Log($"Castle Stage Generator: {loadFromStage.name} の設定を読み込みました({st.GeneratedAt} に生成)。");
+                    }
+                }
+            }
+        }
+
+        // 名前を付けたプリセット(Assets/Konno/StagePresets/*.json。git で共有できる)
+        string[] files = PresetFiles();
+        using (new EditorGUILayout.HorizontalScope())
+        {
+            if (files.Length == 0)
+                EditorGUILayout.LabelField("プリセット", "(まだありません)");
+            else
+            {
+                string[] names = System.Array.ConvertAll(files, f => Path.GetFileNameWithoutExtension(f));
+                presetIndex = Mathf.Clamp(presetIndex, 0, files.Length - 1);
+                presetIndex = EditorGUILayout.Popup("プリセット", presetIndex, names);
+                if (GUILayout.Button("読み込む", GUILayout.Width(70)))
+                {
+                    LoadSettingsJson(File.ReadAllText(files[presetIndex]), true);
+                    so.Update();
+                    Debug.Log($"Castle Stage Generator: プリセット「{names[presetIndex]}」を読み込みました。");
+                }
+            }
+            if (GUILayout.Button("名前を付けて保存", GUILayout.Width(120)))
+            {
+                EnsureFolder(PresetFolder);
+                string path = EditorUtility.SaveFilePanelInProject("設定をプリセットとして保存", rootName, "json",
+                    "保存する名前を入れてください", PresetFolder);
+                if (!string.IsNullOrEmpty(path))
+                {
+                    File.WriteAllText(path, SettingsJson());
+                    AssetDatabase.ImportAsset(path);
+                    files = PresetFiles();
+                    presetIndex = System.Math.Max(0, System.Array.IndexOf(files, path));
+                    Debug.Log($"Castle Stage Generator: 設定を保存しました {path}");
+                }
+            }
+        }
+    }
+
     // ------------------------------------------------------------ GUI
 
     private void OnGUI()
@@ -304,6 +571,8 @@ public sealed class CastleStageGenerator : EditorWindow
         SerializedObject so = new SerializedObject(this);
         so.Update();
         scroll = EditorGUILayout.BeginScrollView(scroll);
+
+        SettingsGUI(so);
 
         Header("ステージ");
         Prop(so, "rootName", "プレハブ名(CSVの3D_Name)");
@@ -388,6 +657,11 @@ public sealed class CastleStageGenerator : EditorWindow
         Prop(so, "pillarSizeCells", "柱の太さ(マス)");
         Prop(so, "cornerPillars", "四隅に置く");
         Prop(so, "interiorPillars", "絨毯の両側に並べる(盤面内)");
+        if (interiorPillars)
+        {
+            Prop(so, "pillarBlocksMovement", "  柱のマスを通行不可にする");
+            Prop(so, "pillarCollider", "  物理の当たり判定(コライダー)も付ける");
+        }
         Prop(so, "pillarSpacing", "柱の間隔(マス)");
         Prop(so, "pillarDistanceFromCarpet", "絨毯からの距離(マス)");
         if (interiorPillars)
@@ -528,7 +802,10 @@ public sealed class CastleStageGenerator : EditorWindow
                     candelabraPrefab = FindPrefabByName("Castle_Candelabra") ?? candelabraPrefab;
                     cratePrefab = FindPrefabByName("Castle_Crate") ?? cratePrefab;
                     barrelPrefab = FindPrefabByName("Castle_Barrel") ?? barrelPrefab;
+                    armorPrefab = FindPrefabByName("Castle_Armor") ?? armorPrefab;
                     so.Update();
+                    if (armorPrefab == null)
+                        Debug.LogWarning("Castle Stage Generator: 甲冑(Castle_Armor)のプレハブが見つかりません。Tools > SLG > Meshyモデルを一括でプレハブにする を実行してください。");
                     if (bookshelfPrefab == null || weaponRackPrefab == null || chestPrefab == null ||
                         candelabraPrefab == null || cratePrefab == null || barrelPrefab == null)
                         Debug.LogWarning("Castle Stage Generator: 見つからない家具があります。先に Tools > SLG > Meshyモデルを一括でプレハブにする を実行してください。");
@@ -597,6 +874,20 @@ public sealed class CastleStageGenerator : EditorWindow
                     Prop(so, "candleLightColor", "  灯りの色");
                 }
                 EditorGUILayout.Space(4);
+                EditorGUILayout.LabelField("飾り甲冑", EditorStyles.boldLabel);
+                Prop(so, "armorPrefab", "甲冑");
+                Prop(so, "armorHeight", "  高さ(m)");
+                Prop(so, "doorArmor", "扉の両側に甲冑");
+                if (doorArmor)
+                {
+                    Prop(so, "doorArmorFromDoor", "  扉の端からの距離(マス)");
+                    Prop(so, "doorArmorFromWall", "  奥の壁からの距離(マス)");
+                }
+                Prop(so, "armoryArmor", "武器庫の武器立ての間に甲冑");
+                Prop(so, "extraArmors", "自由に置く甲冑(X,Y=マス Z=向き度)");
+                Prop(so, "armorYawOffset", "  甲冑の向きを回す(度)");
+
+                EditorGUILayout.Space(4);
                 Prop(so, "bookshelfHeight", "本棚の高さ(m)");
                 Prop(so, "weaponRackHeight", "武器立ての高さ(m)");
                 Prop(so, "chestHeight", "宝箱の高さ(m)");
@@ -659,6 +950,10 @@ public sealed class CastleStageGenerator : EditorWindow
 
     private void Generate()
     {
+        // 生成中に一時的に変える値(壁の高さの倍率など)が混ざらないよう、最初に設定を控える
+        string settingsJson = SettingsJson();
+        SaveLastSettings(settingsJson);
+        pendingSettingsJson = settingsJson;
         // 屋内のときは壁を高くする(生成中だけ倍率を掛け、終わったら戻す)
         float savedMul = wallHeightMul;
         if (interiorMode) wallHeightMul *= Mathf.Max(1f, interiorWallBoost);
@@ -704,6 +999,8 @@ public sealed class CastleStageGenerator : EditorWindow
 
         GameObject root = new GameObject(rootName);
         Undo.RegisterCreatedObjectUndo(root, "Castle Stage Generator");
+        // 使った設定をステージに残す(プレハブに保存され、あとで「ステージから読み込む」で戻せる)
+        root.AddComponent<StageGeneratorSettings>().Set(GeneratorId, pendingSettingsJson ?? SettingsJson());
         if (castleFog)
         {
             if (interiorMode)
@@ -1306,16 +1603,16 @@ public sealed class CastleStageGenerator : EditorWindow
                 Transform capGroup = new GameObject("Top").transform;
                 capGroup.SetParent(block.transform, false);
                 for (int x = 0; x < size.x; x++)
-                for (int z = 0; z < size.y; z++)
-                {
-                    Piece piece = tops[rng.Next(tops.Count)];
-                    float sx = cellSize / Mathf.Max(0.001f, piece.bounds.size.x);
-                    float sz = cellSize / Mathf.Max(0.001f, piece.bounds.size.z);
-                    Vector3 pos = new Vector3(x0 + (x + 0.5f) * cellSize, floorTop + height, z0 + (z + 0.5f) * cellSize);
-                    Color col = outerTint; col.a = 1f;
-                    Place(piece, capGroup, pos, rng.Next(4) * 90f, new Vector3(sx, Mathf.Min(sx, sz), sz), true,
-                        tint ? "Outer0" : null, col);
-                }
+                    for (int z = 0; z < size.y; z++)
+                    {
+                        Piece piece = tops[rng.Next(tops.Count)];
+                        float sx = cellSize / Mathf.Max(0.001f, piece.bounds.size.x);
+                        float sz = cellSize / Mathf.Max(0.001f, piece.bounds.size.z);
+                        Vector3 pos = new Vector3(x0 + (x + 0.5f) * cellSize, floorTop + height, z0 + (z + 0.5f) * cellSize);
+                        Color col = outerTint; col.a = 1f;
+                        Place(piece, capGroup, pos, rng.Next(4) * 90f, new Vector3(sx, Mathf.Min(sx, sz), sz), true,
+                            tint ? "Outer0" : null, col);
+                    }
             }
 
             if (obstacleCollider)
@@ -1459,6 +1756,7 @@ public sealed class CastleStageGenerator : EditorWindow
         Piece candle = candelabraPrefab != null ? Measure(candelabraPrefab, false) : null;
         Piece crate = cratePrefab != null ? Measure(cratePrefab, false) : null;
         Piece barrel = barrelPrefab != null ? Measure(barrelPrefab, false) : null;
+        Piece armor = armorPrefab != null ? Measure(armorPrefab, false) : null;
 
         // ---- 避ける場所(XZ の円)
         var blockers = new List<Vector4>(); // x, z, 半径
@@ -1497,7 +1795,7 @@ public sealed class CastleStageGenerator : EditorWindow
 
         // 壁に背を向けて並べる。a = 壁沿いの位置(希望)。置けなければ前後に少しずつずらす
         int placed = 0;
-        bool AlongWall(Piece p, float h, bool west, float a, float aMin, float aMax)
+        bool AlongWall(Piece p, float h, bool west, float a, float aMin, float aMax, float yawExtra = 0f)
         {
             if (p == null) return false;
             float hw = HalfW(p, h), hd = HalfD(p, h);
@@ -1512,7 +1810,7 @@ public sealed class CastleStageGenerator : EditorWindow
                 float z = a + off;
                 if (z - hw < aMin || z + hw > aMax) continue;
                 if (!Free(x, z, r * 0.95f)) continue;
-                Put(p, x, z, yaw, h);
+                Put(p, x, z, yaw + yawExtra, h);
                 placed++;
                 return true;
             }
@@ -1556,14 +1854,43 @@ public sealed class CastleStageGenerator : EditorWindow
                 // 区画の中央に n 個ならべる(本棚は隙間なく、武器立ては少し空ける)
                 float step = library ? w : w + 0.8f * cellSize;
                 float first = mid - step * (n - 1) * 0.5f;
-                for (int k = 0; k < n; k++)
-                    AlongWall(p, h, west, first + step * k, a0, a1);
+                float rowHalf = step * (n - 1) * 0.5f + HalfW(p, h);
+                if (!library && armoryArmor && armor != null)
+                {
+                    // 武器立ての列の真ん中に甲冑をはさむ(甲冑を先に置き、武器立てはその両側へ)
+                    float aw = HalfW(armor, armorHeight) * 2f;
+                    float gap = 0.5f * cellSize;
+                    var widths = new List<float>();
+                    var isArmor = new List<bool>();
+                    for (int k = 0; k < n; k++)
+                    {
+                        if (k == n / 2) { widths.Add(aw); isArmor.Add(true); }
+                        widths.Add(w); isArmor.Add(false);
+                    }
+                    float total = gap * (widths.Count - 1);
+                    foreach (float ww in widths) total += ww;
+                    rowHalf = total * 0.5f;
+                    float cur = mid - total * 0.5f;
+                    int ai = isArmor.IndexOf(true);
+                    float armorAt = cur;
+                    for (int k = 0; k < ai; k++) armorAt += widths[k] + gap;
+                    AlongWall(armor, armorHeight, west, armorAt + aw * 0.5f, a0, a1, armorYawOffset);
+                    for (int k = 0; k < widths.Count; k++)
+                    {
+                        if (!isArmor[k]) AlongWall(p, h, west, cur + widths[k] * 0.5f, a0, a1);
+                        cur += widths[k] + gap;
+                    }
+                }
+                else
+                {
+                    for (int k = 0; k < n; k++)
+                        AlongWall(p, h, west, first + step * k, a0, a1);
+                }
                 // 武器立ての列の両端に樽
                 if (!library && barrel != null && barrelsBesideRacks > 0 &&
                     (barrelLayout == BarrelLayout.武器立ての横 || barrelLayout == BarrelLayout.隅と武器立ての横))
                 {
                     float bw = HalfW(barrel, barrelHeight) * 2f;
-                    float rowHalf = step * (n - 1) * 0.5f + HalfW(p, h);
                     for (int e = 0; e < barrelsBesideRacks; e++)
                     {
                         float sign = e == 0 ? 1f : -1f; // 1個目は奥側、2個目は手前側
@@ -1622,6 +1949,28 @@ public sealed class CastleStageGenerator : EditorWindow
                 if (candelabraLight) CandleLight(c);
             }
         }
+        // ---- 奥の壁: 扉の両側(燭台より外側)に飾り甲冑
+        if (doorArmor && armor != null && wallNorth && doorHalfSpan > 0f)
+        {
+            float hw = HalfW(armor, armorHeight), hd = HalfD(armor, armorHeight);
+            float r = Mathf.Max(hw, hd) * 0.9f;
+            for (int k = -1; k <= 1; k += 2)
+            {
+                float z = z1 - Mathf.Clamp(doorArmorFromWall * cellSize, hd + 0.05f, Mathf.Max(hd + 0.05f, band - hd - 0.05f));
+                bool ok = false;
+                // 重なるときは扉から離れる向きに少しずつずらす
+                for (int t = 0; t < 6 && !ok; t++)
+                {
+                    float x = cx + k * (doorHalfSpan + doorArmorFromDoor * cellSize + hw + t * 0.3f * cellSize);
+                    if (!Free(x, z, r)) continue;
+                    Put(armor, x, z, 180f + armorYawOffset, armorHeight);
+                    placed++;
+                    ok = true;
+                }
+                if (!ok) Debug.LogWarning("Castle Stage Generator: 扉の横に甲冑を置く場所が見つかりませんでした(「扉の端からの距離」を変えてみてください)。");
+            }
+        }
+
         if (cornerChests && chest != null)
         {
             float hw = HalfW(chest, chestHeight), hd = HalfD(chest, chestHeight);
@@ -1763,6 +2112,13 @@ public sealed class CastleStageGenerator : EditorWindow
             {
                 Vector3 pos = CellPos(new Vector2(v.x, v.y));
                 Put(chest, pos.x, pos.z, 180f + v.z, chestHeight);
+                placed++;
+            }
+        if (armor != null)
+            foreach (Vector3 v in extraArmors)
+            {
+                Vector3 pos = CellPos(new Vector2(v.x, v.y));
+                Put(armor, pos.x, pos.z, 180f + v.z + armorYawOffset, armorHeight);
                 placed++;
             }
         Debug.Log($"Castle Stage Generator: 家具を {placed} 個置きました。");
@@ -2286,10 +2642,18 @@ public sealed class CastleStageGenerator : EditorWindow
                 GameObject holder = Place(pillar, parent, pos, 0f, ps, false, tint ? "Wall" : null, wallTint);
                 // どのマスの柱かを覚えておく(CSVで障害物が置かれたマスの柱は再生時に自動で隠れる)
                 if (holder != null) holder.AddComponent<GridDecor>().Configure(c, Vector2Int.one);
+                // 当たり判定: マスを通行不可に(ゲーム開始時に GridObstacle が BattleGrid に設定する)
+                if (holder != null && pillarBlocksMovement) holder.AddComponent<GridObstacle>().Configure(c, Vector2Int.one);
+                if (holder != null && pillarCollider)
+                {
+                    BoxCollider bc = holder.AddComponent<BoxCollider>();
+                    bc.center = new Vector3(0f, pillar.bounds.size.y * 0.5f, 0f);
+                    bc.size = pillar.bounds.size;
+                }
             }
             if (cells.Count > 0)
             {
-                log.Append(" 柱のマス(グリッド座標・通行不可にする場合はCSV側で)=");
+                log.Append(pillarBlocksMovement ? " 柱のマス(通行不可)=" : " 柱のマス(通行可。通行不可にする場合は「柱のマスを通行不可にする」かCSV側で)=");
                 foreach (Vector2Int c in cells) log.Append($"({c.x},{c.y}) ");
             }
         }
