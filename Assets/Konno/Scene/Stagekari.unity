@@ -573,7 +573,7 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: a75d247b3f8ef4a4b8ab8e82a4d0dbc4, type: 3}
---- !u!1001 &4512679828102316862
+--- !u!1001 &3774902503423966105
 PrefabInstance:
   m_ObjectHideFlags: 0
   serializedVersion: 2
@@ -648,7 +648,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 7966683027299143684, guid: 1d16db26bea82334c9919b6903c5f2dc, type: 3}
       propertyPath: m_IsActive
-      value: 1
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 8289902436705192744, guid: 1d16db26bea82334c9919b6903c5f2dc, type: 3}
       propertyPath: m_LocalPosition.x
@@ -709,7 +709,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 2787367720053663430, guid: b2268aaaddb8bb94a9dc0ebedc5ae85e, type: 3}
       propertyPath: m_IsActive
-      value: 0
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 5527303990064395014, guid: b2268aaaddb8bb94a9dc0ebedc5ae85e, type: 3}
       propertyPath: m_LocalPosition.x
@@ -765,5 +765,5 @@ SceneRoots:
   - {fileID: 1392974176}
   - {fileID: 7610280313934659740}
   - {fileID: 385571939920342805}
-  - {fileID: 4512679828102316862}
   - {fileID: 5142104069026361376}
+  - {fileID: 3774902503423966105}

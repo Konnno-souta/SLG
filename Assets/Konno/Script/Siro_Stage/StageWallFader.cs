@@ -150,7 +150,8 @@ public sealed class StageWallFader : MonoBehaviour
     private Material Faded(Material src)
     {
         if (fadedCache.TryGetValue(src, out Material m)) return m;
-        m = new Material(src) { name = src.name + "_Faded" };
+        m = CanBeTransparent(src) ? new Material(src) : ToUrpLit(src);
+        m.name = src.name + "_Faded";
         if (m.HasProperty("_Surface"))
         {
             // URP Lit / Unlit を「透明・アルファブレンド」にする
@@ -175,6 +176,57 @@ public sealed class StageWallFader : MonoBehaviour
             m.SetColor(prop, c);
         }
         fadedCache[src] = m;
+        return m;
+    }
+
+    // URP 標準のシェーダーなら、そのまま「透明」に切り替えられる
+    private static bool CanBeTransparent(Material src)
+    {
+        string n = src.shader != null ? src.shader.name : "";
+        return n == "Universal Render Pipeline/Lit" || n == "Universal Render Pipeline/Simple Lit"
+            || n == "Universal Render Pipeline/Unlit" || n == "Universal Render Pipeline/Complex Lit"
+            || n == "Universal Render Pipeline/Baked Lit";
+    }
+
+    // シェーダーグラフ(ダンジョンの柱など)は透明に切り替えられないので、
+    // 見た目(色の画像・法線・色)を写した URP Lit のマテリアルを作って、それを透かす
+    private static Material ToUrpLit(Material src)
+    {
+        Shader lit = Shader.Find("Universal Render Pipeline/Lit");
+        if (lit == null) return new Material(src);
+        var m = new Material(lit);
+        Texture Tex(params string[] names)
+        {
+            foreach (string n in names)
+                if (src.HasProperty(n) && src.GetTexture(n) != null) return src.GetTexture(n);
+            return null;
+        }
+        Texture baseTex = Tex("_BaseMap", "_MainTex", "_Color_Texture", "_BaseColorMap", "_Albedo", "_AlbedoMap");
+        if (baseTex == null)
+        {
+            // 名前が分からないときは、最初に見つかった画像を色の画像として使う
+            foreach (string n in src.GetTexturePropertyNames())
+            {
+                Texture t = src.GetTexture(n);
+                if (t != null && !n.ToLower().Contains("normal") && !n.ToLower().Contains("bump")) { baseTex = t; break; }
+            }
+        }
+        if (baseTex != null)
+        {
+            m.SetTexture("_BaseMap", baseTex);
+            m.SetTexture("_MainTex", baseTex);
+        }
+        Texture normal = Tex("_BumpMap", "_Normal_Texture", "_NormalMap", "_Normal");
+        if (normal != null)
+        {
+            m.SetTexture("_BumpMap", normal);
+            m.EnableKeyword("_NORMALMAP");
+        }
+        Color c = Color.white;
+        if (src.HasProperty("_BaseColor")) c = src.GetColor("_BaseColor");
+        else if (src.HasProperty("_Color")) c = src.GetColor("_Color");
+        m.SetColor("_BaseColor", c);
+        if (m.HasProperty("_Smoothness")) m.SetFloat("_Smoothness", 0.2f);
         return m;
     }
 
