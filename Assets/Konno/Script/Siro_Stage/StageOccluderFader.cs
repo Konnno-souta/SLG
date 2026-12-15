@@ -1,0 +1,311 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+/// <summary>
+/// 平原・森・市街地のステージ用: カメラが盤面の外に出たとき、カメラと盤面の間にある木を半透明にして、
+/// プレイヤー・エネミーが見えるようにする(城ステージの壁と同じ考え方)。
+/// Field Stage Generator が平原・森のステージのいちばん上に付ける(手で付けてもよい)。
+///
+/// ・調べる物: 「対象のグループ」(初期値 Trees)の中の木と、盤面の中のマップチップ(TileChips)の木。
+/// ・盤面の上に並べた見張り点と、ユニット(タグで探す)に向かってカメラから線を引き、
+///   その線をさえぎる木を1本まるごと半透明にする。当たり判定は使わない(見た目の大きさで調べる)。
+/// ・さえぎらなくなったら少し待ってから元に戻す(ちらつき防止)。
+/// ・木のシェーダーが透明にできない物(シェーダーグラフなど)は、見た目を写した URP Lit を作って透かす。
+/// </summary>
+[DisallowMultipleComponent]
+public sealed class StageOccluderFader : MonoBehaviour
+{
+    [Header("盤面(このオブジェクトの中の座標。X,Z)")]
+    [SerializeField] private Vector2 boardMin = Vector2.zero;
+    [SerializeField] private Vector2 boardMax = new Vector2(20f, 30f);
+
+    public enum Mode { カメラが外に出たときだけ, さえぎる木を常に }
+    [Header("いつ透かすか")]
+    [Tooltip("カメラが外に出たときだけ: カメラが盤面の外(その辺の外側)に出たら、その側でカメラより盤面寄りにある木を透かす。\nさえぎる木を常に: カメラの位置に関係なく、盤面やユニットを隠している木を透かす")]
+    [SerializeField] private Mode mode = Mode.カメラが外に出たときだけ;
+    [Tooltip("盤面の外に出たとみなす距離(m)。この分だけ外に出たら透かし始める")]
+    [SerializeField] private float outsideMargin = 0.5f;
+    [Tooltip("カメラが外に出たとき透かす辺(西・東・奥・手前)。手前はふだんカメラがいる側なので初期値はオフ")]
+    [SerializeField] private bool fadeWest = true;
+    [SerializeField] private bool fadeEast = true;
+    [SerializeField] private bool fadeNorth = true;
+    [SerializeField] private bool fadeSouth = false;
+    [Tooltip("外に出たとき、その側の木のうち、カメラと盤面の間にない木(カメラより遠い木)は透かさない")]
+    [SerializeField] private bool onlyBetween = true;
+
+    [Header("対象")]
+    [Tooltip("透かす物が入っている子オブジェクトの名前(この中の1つ1つを木1本として扱う)")]
+    [SerializeField] private List<string> targetGroups = new List<string> { "Trees" };
+    [Tooltip("盤面の中のマップチップ(TileChips)の木も透かす")]
+    [SerializeField] private bool includeTileChips = false;
+
+    [Header("透かし方")]
+    [SerializeField, Range(0f, 1f)] private float fadeAlpha = 0.3f;
+    [Tooltip("調べる間隔(秒)")]
+    [SerializeField, Min(0.02f)] private float interval = 0.1f;
+    [Tooltip("さえぎらなくなってから元に戻すまでの時間(秒)")]
+    [SerializeField, Min(0f)] private float holdTime = 0.4f;
+
+    [Header("見張り点")]
+    [Tooltip("盤面の上に並べる見張り点の数(1辺あたり)")]
+    [SerializeField, Range(0, 12)] private int grid = 5;
+    [Tooltip("見張り点の高さ(m)。ユニットの胸くらい")]
+    [SerializeField] private float targetHeight = 0.8f;
+    [Tooltip("ユニットを見つけるタグ(登録されていないタグは無視)")]
+    [SerializeField] private List<string> unitTags = new List<string> { "Player", "Enemy" };
+    [Tooltip("ほかに見えていてほしい物(手で追加)")]
+    [SerializeField] private List<Transform> extraTargets = new List<Transform>();
+
+    private sealed class Item
+    {
+        public Transform root;
+        public Renderer[] renderers;
+        public Material[][] original;
+        public bool faded;
+        public float until;
+        public Vector3 local; // このオブジェクトの中での木の位置(見た目の中心)
+    }
+
+    private readonly List<Item> items = new List<Item>();
+    private readonly List<Vector3> targets = new List<Vector3>();
+    private readonly Dictionary<Material, Material> fadedCache = new Dictionary<Material, Material>();
+    private float nextCheck, nextCollect;
+    private Camera cam;
+
+    public void Configure(Vector2 min, Vector2 max)
+    {
+        boardMin = min;
+        boardMax = max;
+    }
+
+    /// <summary>透かす物のグループ(子オブジェクトの名前)も決める。市街地なら Houses など。</summary>
+    public void Configure(Vector2 min, Vector2 max, params string[] groups)
+    {
+        Configure(min, max);
+        targetGroups = new List<string>(groups);
+    }
+
+    private void Start() => Collect();
+
+    // 木を集める(マップチップは後から出てくるので、ときどき集め直す)
+    private void Collect()
+    {
+        // 今透けている物は元に戻してから
+        foreach (Item it in items) SetFaded(it, false);
+        items.Clear();
+        var groups = new List<Transform>();
+        foreach (string n in targetGroups)
+            if (!string.IsNullOrEmpty(n)) FindAll(transform, n, groups);
+        if (includeTileChips) FindAll(transform, "TileChips", groups);
+        foreach (Transform g in groups)
+            foreach (Transform child in g)
+            {
+                Renderer[] rs = child.GetComponentsInChildren<Renderer>(true);
+                var list = new List<Renderer>();
+                foreach (Renderer r in rs)
+                    if (!(r is ParticleSystemRenderer) && !(r is LineRenderer) && !(r is TrailRenderer)) list.Add(r);
+                if (list.Count == 0) continue;
+                Bounds bb = list[0].bounds;
+                foreach (Renderer r in list) bb.Encapsulate(r.bounds);
+                var it = new Item { root = child, renderers = list.ToArray(), local = transform.InverseTransformPoint(bb.center) };
+                it.original = new Material[it.renderers.Length][];
+                for (int i = 0; i < it.renderers.Length; i++) it.original[i] = it.renderers[i].sharedMaterials;
+                items.Add(it);
+            }
+        nextCollect = Time.unscaledTime + 3f;
+    }
+
+    private static void FindAll(Transform t, string name, List<Transform> result)
+    {
+        foreach (Transform c in t)
+        {
+            if (c.name == name) result.Add(c);
+            else FindAll(c, name, result);
+        }
+    }
+
+    private void LateUpdate()
+    {
+        if (Time.unscaledTime < nextCheck) return;
+        nextCheck = Time.unscaledTime + interval;
+        if (Time.unscaledTime >= nextCollect) Collect();
+
+        if (cam == null) cam = Camera.main;
+        Camera use = SpectatorCamera.ActiveCamera != null ? SpectatorCamera.ActiveCamera : cam;
+        if (use == null) return;
+
+        if (mode == Mode.カメラが外に出たときだけ)
+        {
+            UpdateOutside(use);
+            return;
+        }
+
+        // 見張り点: 盤面の上 + ユニット
+        targets.Clear();
+        int g = Mathf.Max(0, grid);
+        for (int ix = 0; ix < g; ix++)
+            for (int iz = 0; iz < g; iz++)
+            {
+                float tx = g == 1 ? 0.5f : ix / (float)(g - 1), tz = g == 1 ? 0.5f : iz / (float)(g - 1);
+                float x = Mathf.Lerp(boardMin.x + 0.5f, boardMax.x - 0.5f, tx);
+                float z = Mathf.Lerp(boardMin.y + 0.5f, boardMax.y - 0.5f, tz);
+                targets.Add(transform.TransformPoint(new Vector3(x, targetHeight, z)));
+            }
+        foreach (string tag in unitTags)
+        {
+            if (string.IsNullOrEmpty(tag)) continue;
+            GameObject[] found;
+            try { found = GameObject.FindGameObjectsWithTag(tag); }
+            catch (UnityException) { continue; } // タグが登録されていない
+            foreach (GameObject u in found) targets.Add(u.transform.position + Vector3.up * targetHeight);
+        }
+        foreach (Transform t in extraTargets) if (t != null) targets.Add(t.position + Vector3.up * targetHeight);
+
+        float now = Time.unscaledTime;
+        Vector3 eye = use.transform.position;
+        foreach (Item it in items)
+        {
+            if (it.root == null || !it.root.gameObject.activeInHierarchy) continue;
+            bool hit = false;
+            foreach (Vector3 target in targets)
+            {
+                Vector3 d = target - eye;
+                float dist = d.magnitude;
+                if (dist < 0.1f) continue;
+                Ray ray = new Ray(eye, d / dist);
+                foreach (Renderer r in it.renderers)
+                {
+                    if (r == null || !r.enabled) continue;
+                    Bounds b = r.bounds;
+                    if (b.Contains(target)) continue;                 // 見張り点を包む物(ユニットのすぐそば)は対象外
+                    if (b.IntersectRay(ray, out float h) && h < dist - 0.4f) { hit = true; break; }
+                }
+                if (hit) break;
+            }
+            if (hit) it.until = now + holdTime;
+            bool want = hit || now < it.until;
+            if (want != it.faded) SetFaded(it, want);
+        }
+    }
+
+    // カメラが盤面のどの辺の外にいるかを見て、その側でカメラと盤面の間にある木を透かす
+    private void UpdateOutside(Camera use)
+    {
+        Vector3 c = transform.InverseTransformPoint(use.transform.position);
+        bool outW = fadeWest && c.x < boardMin.x - outsideMargin;
+        bool outE = fadeEast && c.x > boardMax.x + outsideMargin;
+        bool outN = fadeNorth && c.z > boardMax.y + outsideMargin;
+        bool outS = fadeSouth && c.z < boardMin.y - outsideMargin;
+        float now = Time.unscaledTime;
+        foreach (Item it in items)
+        {
+            if (it.root == null) continue;
+            Vector3 p = it.local;
+            bool want =
+                (outW && p.x < boardMin.x && (!onlyBetween || p.x > c.x - 1f)) ||
+                (outE && p.x > boardMax.x && (!onlyBetween || p.x < c.x + 1f)) ||
+                (outN && p.z > boardMax.y && (!onlyBetween || p.z < c.z + 1f)) ||
+                (outS && p.z < boardMin.y && (!onlyBetween || p.z > c.z - 1f));
+            if (want) it.until = now + holdTime;
+            bool on = want || now < it.until;
+            if (on != it.faded) SetFaded(it, on);
+        }
+    }
+
+    private void SetFaded(Item it, bool on)
+    {
+        it.faded = on;
+        for (int i = 0; i < it.renderers.Length; i++)
+        {
+            Renderer r = it.renderers[i];
+            if (r == null) continue;
+            if (!on) { r.sharedMaterials = it.original[i]; continue; }
+            Material[] src = it.original[i];
+            var mats = new Material[src.Length];
+            for (int k = 0; k < src.Length; k++) mats[k] = src[k] != null ? Faded(src[k]) : null;
+            r.sharedMaterials = mats;
+        }
+    }
+
+    private void OnDisable()
+    {
+        foreach (Item it in items) if (it.faded) SetFaded(it, false);
+    }
+
+    private void OnDestroy()
+    {
+        foreach (Material m in fadedCache.Values) if (m != null) Destroy(m);
+        fadedCache.Clear();
+    }
+
+    // ------------------------------------------------------------ 半透明のマテリアル
+
+    private Material Faded(Material src)
+    {
+        if (fadedCache.TryGetValue(src, out Material m)) return m;
+        m = CanBeTransparent(src) ? new Material(src) : ToUrpLit(src);
+        m.name = src.name + "_Faded";
+        // URP Lit を「透明(アルファ)」にする
+        m.SetFloat("_Surface", 1f);
+        m.SetFloat("_Blend", 0f);
+        m.SetOverrideTag("RenderType", "Transparent");
+        m.SetInt("_SrcBlend", (int)UnityEngine.Rendering.BlendMode.SrcAlpha);
+        m.SetInt("_DstBlend", (int)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+        m.SetInt("_ZWrite", 0);
+        m.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+        m.DisableKeyword("_ALPHAPREMULTIPLY_ON");
+        m.renderQueue = (int)UnityEngine.Rendering.RenderQueue.Transparent;
+        foreach (string p in new[] { "_BaseColor", "_Color" })
+            if (m.HasProperty(p))
+            {
+                Color c = m.GetColor(p);
+                c.a = fadeAlpha;
+                m.SetColor(p, c);
+            }
+        fadedCache[src] = m;
+        return m;
+    }
+
+    private static bool CanBeTransparent(Material src)
+    {
+        string n = src.shader != null ? src.shader.name : "";
+        return n == "Universal Render Pipeline/Lit" || n == "Universal Render Pipeline/Simple Lit"
+            || n == "Universal Render Pipeline/Unlit" || n == "Universal Render Pipeline/Complex Lit"
+            || n == "Universal Render Pipeline/Baked Lit";
+    }
+
+    // シェーダーグラフ(Ultimate Nature の葉など)は透明にできないので、見た目を写した URP Lit を作る。
+    // 葉の画像の抜き(アルファ)はそのまま効くので、葉の形は残る。
+    private static Material ToUrpLit(Material src)
+    {
+        Shader lit = Shader.Find("Universal Render Pipeline/Lit");
+        if (lit == null) return new Material(src);
+        var m = new Material(lit);
+        Texture Tex(params string[] names)
+        {
+            foreach (string n in names)
+                if (src.HasProperty(n) && src.GetTexture(n) != null) return src.GetTexture(n);
+            return null;
+        }
+        Texture baseTex = Tex("_BaseMap", "_MainTex", "_BaseColorMap", "_Albedo", "_AlbedoMap", "_Color_Texture", "_Texture", "_Leaves", "_LeafTexture");
+        if (baseTex == null)
+            foreach (string n in src.GetTexturePropertyNames())
+            {
+                Texture t = src.GetTexture(n);
+                string l = n.ToLower();
+                if (t != null && !l.Contains("normal") && !l.Contains("bump") && !l.Contains("mask") && !l.Contains("noise"))
+                { baseTex = t; break; }
+            }
+        if (baseTex != null) { m.SetTexture("_BaseMap", baseTex); m.SetTexture("_MainTex", baseTex); }
+        Texture normal = Tex("_BumpMap", "_NormalMap", "_Normal", "_Normal_Texture");
+        if (normal != null) { m.SetTexture("_BumpMap", normal); m.EnableKeyword("_NORMALMAP"); }
+        Color c = Color.white;
+        foreach (string p in new[] { "_BaseColor", "_Color", "_Tint", "_ColorTint", "_Top_Color", "_Leaves_Color" })
+            if (src.HasProperty(p)) { c = src.GetColor(p); break; }
+        c.a = 1f;
+        m.SetColor("_BaseColor", c);
+        if (m.HasProperty("_Smoothness")) m.SetFloat("_Smoothness", 0.1f);
+        m.SetFloat("_Cull", 0f); // 葉は両面
+        return m;
+    }
+}

@@ -78,7 +78,9 @@ public sealed class FieldStageGenerator : EditorWindow
 	[SerializeField] private PropTune plantTune = new PropTune();
 	[Tooltip("盤面の中の荷物の山(CSVの1)の大きさの倍率。「マップチップセットを作って…」で反映")]
 	[SerializeField] private float cargoStackSize = 1f;
-	private readonly bool[] tuneFold = new bool[5];
+	[SerializeField] private PropTune treeTune = new PropTune();
+	[SerializeField] private PropTune forestPropTune = new PropTune();
+	private readonly bool[] tuneFold = new bool[7];
 
 	// 街灯の数
 	public enum LampSides { 両側, 左だけ, 右だけ, 左右交互 }
@@ -163,6 +165,38 @@ public sealed class FieldStageGenerator : EditorWindow
 	[SerializeField] private float edgeCurbHeight = 0.45f;
 	[SerializeField] private int edgePostEvery = 5;
 	[SerializeField] private List<GameObject> undergrowth = new List<GameObject>();
+
+	// 平原・森で使うモデルを、種類ごとに細かく決める(空なら上の「樫の木」「下草」を使う)
+	[System.Serializable]
+	public class NatureItem
+	{
+		public GameObject prefab;
+		[Tooltip("出やすさ(ほかの物との割合)")] public float weight = 1f;
+		[Tooltip("大きさの倍率(最小〜最大の間でばらつく)")] public float sizeMin = 1f;
+		public float sizeMax = 1f;
+		[Tooltip("高さの倍率(木のみ。1=モデルの縦横比のまま)")] public float heightMul = 1f;
+		[Tooltip("森で使う")] public bool forest = true;
+		[Tooltip("平原で使う")] public bool plain = true;
+		public NatureItem() { }
+		public NatureItem(GameObject p, float w, float mn, float mx, bool f = true, bool pl = true)
+		{ prefab = p; weight = w; sizeMin = mn; sizeMax = mx; forest = f; plain = pl; }
+	}
+	[Tooltip("木の種類ごとの設定。空なら「樫の木」だけを使う")]
+	[SerializeField] private List<NatureItem> treeItems = new List<NatureItem>();
+	[Tooltip("下草(草・花・茂みなど)の種類ごとの設定。空なら「下草」の一覧を使う")]
+	[SerializeField] private List<NatureItem> plantItems = new List<NatureItem>();
+	[Tooltip("森の小物(切り株・丸太・枝・キノコなど)の種類ごとの設定")]
+	[SerializeField] private List<NatureItem> forestPropItems = new List<NatureItem>();
+	[Tooltip("下草の量(倍率)")]
+	[SerializeField, Range(0f, 3f)] private float plantAmount = 1f;
+	[Tooltip("森の小物の量(倍率)")]
+	[SerializeField, Range(0f, 3f)] private float forestPropAmount = 1f;
+	[Tooltip("木の大きさの倍率(下の「木の大きさ」全体にかかる)")]
+	[SerializeField] private float treeSizeMul = 1f;
+	[Tooltip("平原・森: カメラと盤面の間にある木を、ゲーム中に自動で半透明にする")]
+	[SerializeField] private bool seeThroughTrees = true;
+	[Tooltip("市街地: カメラが盤面の外に出たら、カメラと盤面の間にある家・街灯を、ゲーム中に半透明にする")]
+	[SerializeField] private bool seeThroughHouses = true;
 
 	// Terrain(平原・森)
 	[SerializeField] private TerrainLayer grassLayer;
@@ -353,6 +387,9 @@ public sealed class FieldStageGenerator : EditorWindow
 			Prop(so, "edgePostEvery", "柱を置く間隔(マス)");
 			Prop(so, "outerGroundTint", "盤面の外の地面の色");
 			Prop(so, "bakePathTexture", "石畳は真上から撮った画像で敷く(軽い)");
+			Prop(so, "seeThroughHouses", "カメラが外に出たら手前の家を半透明にする(ゲーム中)");
+			if (GUILayout.Button("今シーンにあるステージに、家を半透明にする機能を付ける"))
+				RunAndExit(AddSeeThroughToScene);
 		}
 		else
 		{
@@ -360,6 +397,22 @@ public sealed class FieldStageGenerator : EditorWindow
 			Prop(so, "boulder", "苔岩");
 			Prop(so, "fence", "柵(平原のみ)");
 			Prop(so, "undergrowth", "下草(TerrainSampleの茂み・シダなど)");
+			if (GUILayout.Button("Ultimate Nature を使う(木・草・花・茂み・森の小物を自動で設定)"))
+			{
+				Undo.RecordObject(this, "Ultimate Nature を設定");
+				SetupUltimateNature();
+				so.Update();
+			}
+			EditorGUILayout.HelpBox("下の一覧で、種類ごとに 出やすさ・大きさ・森/平原のどちらで使うか を決められます。生成した後は「小物の大きさ・細かい調整」の 木・森の小物 でも調整できます。", MessageType.None);
+			Prop(so, "treeItems", "木の種類ごとの設定");
+			Prop(so, "plantItems", "下草の種類ごとの設定");
+			Prop(so, "forestPropItems", "森の小物の種類ごとの設定");
+			Prop(so, "treeSizeMul", "木の大きさの倍率(全体)");
+			Prop(so, "plantAmount", "下草の量");
+			Prop(so, "forestPropAmount", "森の小物の量");
+			Prop(so, "seeThroughTrees", "カメラと盤面の間の木を半透明にする(ゲーム中)");
+			if (GUILayout.Button("今シーンにあるステージに、木を半透明にする機能を付ける"))
+				RunAndExit(AddSeeThroughToScene);
 			Prop(so, "fixPlantColor", "下草を緑色にする(白く見えるとき)");
 			Prop(so, "plantColor", "下草の色");
 			Prop(so, "plantColorVariation", "下草の色のばらつき");
@@ -408,6 +461,8 @@ public sealed class FieldStageGenerator : EditorWindow
 		TuneGUI(so, 2, "fenceTune", "柵");
 		TuneGUI(so, 3, "rockTune", "岩(平原・森)");
 		TuneGUI(so, 4, "plantTune", "下草(平原・森)");
+		TuneGUI(so, 5, "treeTune", "木(平原・森)");
+		TuneGUI(so, 6, "forestPropTune", "森の小物(切り株・丸太など)");
 		Prop(so, "cargoStackSize", "盤面の中の荷物の山の大きさ(倍率)");
 		using (new EditorGUILayout.HorizontalScope())
 		{
@@ -421,6 +476,7 @@ public sealed class FieldStageGenerator : EditorWindow
 				Undo.RecordObject(this, "小物の調整を初期値に戻す");
 				crateTune = new PropTune(); barrelTune = new PropTune(); fenceTune = new PropTune();
 				rockTune = new PropTune(); plantTune = new PropTune(); cargoStackSize = 1f;
+				treeTune = new PropTune(); forestPropTune = new PropTune();
 				so.Update();
 			}
 		}
@@ -697,6 +753,11 @@ public sealed class FieldStageGenerator : EditorWindow
 		Undo.RegisterCreatedObjectUndo(root, "Field Stage Generator");
 		if (addAtmosphere)
 			root.AddComponent<StageAtmosphere>().Configure(fogColor, fogStart, fogEnd, limitCameraFar);
+		if (type == FieldType.Town ? seeThroughHouses : seeThroughTrees)
+		{
+			// ゲーム中、カメラが盤面の外に出たら、カメラと盤面の間にある木・家を半透明にする
+			ConfigureSeeThrough(root.AddComponent<StageOccluderFader>());
+		}
 
 		rng = new System.Random(seed);
 		placed.Clear();
@@ -1625,6 +1686,8 @@ public sealed class FieldStageGenerator : EditorWindow
 			case GeneratedProp.Kind.樽: return barrelTune ?? (barrelTune = new PropTune());
 			case GeneratedProp.Kind.柵: return fenceTune ?? (fenceTune = new PropTune());
 			case GeneratedProp.Kind.岩: return rockTune ?? (rockTune = new PropTune());
+			case GeneratedProp.Kind.木: return treeTune ?? (treeTune = new PropTune());
+			case GeneratedProp.Kind.森の小物: return forestPropTune ?? (forestPropTune = new PropTune());
 			default: return plantTune ?? (plantTune = new PropTune());
 		}
 	}
@@ -1703,6 +1766,8 @@ public sealed class FieldStageGenerator : EditorWindow
 				else if (src == fence) kind = GeneratedProp.Kind.柵;
 				else if (src == boulder) kind = GeneratedProp.Kind.岩;
 				else if (t.parent != null && t.parent.name == "Plants") kind = GeneratedProp.Kind.下草;
+				else if (t.parent != null && t.parent.name == "Trees") kind = GeneratedProp.Kind.木;
+				else if (t.parent != null && t.parent.name == "ForestProps") kind = GeneratedProp.Kind.森の小物;
 				else continue;
 				gp = Undo.AddComponent<GeneratedProp>(go);
 				Remember(gp, kind, src);
@@ -1789,8 +1854,9 @@ public sealed class FieldStageGenerator : EditorWindow
 		float w = gridWidth * cellSize, h = gridHeight * cellSize, m = marginCells * cellSize;
 		float area = (w + 2f * m) * (h + 2f * m) - w * h;
 
-		// 木
-		if (oak != null)
+		// 木(種類ごとの設定があればそれを使う)
+		List<NatureItem> treeList = Usable(treeItems, forest);
+		if (oak != null || treeList.Count > 0)
 		{
 			float minS = Mathf.Max(0.2f, Mathf.Min(treeSizeMin, treeSizeMax));
 			float maxS = Mathf.Max(minS, treeSizeMax);
@@ -1815,7 +1881,19 @@ public sealed class FieldStageGenerator : EditorWindow
 				fp *= shrink;
 				float rMin = Mathf.Max(0.2f, Mathf.Min(treeHeightRatioMin, treeHeightRatioMax));
 				float ht = fp * Rand(rMin, Mathf.Max(rMin, treeHeightRatioMax));
-				Spawn(oak, trees, OnGround(p, terrain), Rand(0f, 360f), FitScale(oak, fp, ht));
+				fp *= Mathf.Max(0.05f, treeSizeMul);
+				ht *= Mathf.Max(0.05f, treeSizeMul);
+				if (treeList.Count == 0)
+				{
+					Track(Spawn(oak, trees, OnGround(p, terrain), Rand(0f, 360f), FitScale(oak, fp, ht)), GeneratedProp.Kind.木, oak);
+					return true;
+				}
+				// 種類ごとの設定: 幅を決め、高さはモデルの縦横比 × 高さの倍率(針葉樹がつぶれない)
+				NatureItem it = Pick(treeList);
+				float k = ItemSize(it);
+				Vector3 sc = FitScale(it.prefab, fp * k, 0f);
+				sc.y *= Mathf.Max(0.1f, it.heightMul);
+				Track(Spawn(it.prefab, trees, OnGround(p, terrain), Rand(0f, 360f), sc), GeneratedProp.Kind.木, it.prefab);
 				return true;
 			});
 		}
@@ -1832,17 +1910,30 @@ public sealed class FieldStageGenerator : EditorWindow
 			});
 		}
 
-		// 下草(盤面のすぐ外から)
-		if (undergrowth.Count > 0)
+		// 下草(盤面のすぐ外から)。種類ごとの設定があればそれを使う
+		List<NatureItem> plantList = Usable(plantItems, forest);
+		if (undergrowth.Count > 0 || plantList.Count > 0)
 		{
 			var list = undergrowth.FindAll(g => g != null);
-			int count = Mathf.RoundToInt(area * (forest ? 0.16f : 0.07f) * decorDensity);
+			int count = Mathf.RoundToInt(area * (forest ? 0.16f : 0.07f) * decorDensity * (plantList.Count > 0 ? Mathf.Max(0f, plantAmount) : 1f));
 			Scatter(count, 0.45f * cellSize, 0.5f, p =>
 			{
-				GameObject g = list[rng.Next(list.Count)];
+				GameObject g;
+				Vector3 scl;
+				if (plantList.Count > 0)
+				{
+					NatureItem it = Pick(plantList);
+					g = it.prefab;
+					scl = Vector3.one * ItemSize(it);
+				}
+				else
+				{
+					g = list[rng.Next(list.Count)];
+					scl = Vector3.one * Rand(0.8f, 1.3f);
+				}
 				Vector3 pos = OnGround(p, terrain);
-				Track(Spawn(g, plants, pos, Rand(0f, 360f), Vector3.one * Rand(0.8f, 1.3f)), GeneratedProp.Kind.下草, g);
-				if (fixPlantColor)
+				Track(Spawn(g, plants, pos, Rand(0f, 360f), scl), GeneratedProp.Kind.下草, g);
+				if (fixPlantColor && plantList.Count == 0)
 				{
 					// 直前に置いた下草のマテリアルを、緑色の物に差し替える(3段階の明るさから選ぶ)
 					Transform last = plants.GetChild(plants.childCount - 1);
@@ -1857,6 +1948,21 @@ public sealed class FieldStageGenerator : EditorWindow
 				}
 				return true;
 			}, false);
+		}
+
+		// 森の小物(切り株・丸太・枝・キノコ)
+		List<NatureItem> propList = Usable(forestPropItems, forest);
+		if (propList.Count > 0 && forestPropAmount > 0f)
+		{
+			Transform fprops = Child(parent, "ForestProps");
+			int count = Mathf.RoundToInt(area * (forest ? 0.025f : 0.008f) * decorDensity * forestPropAmount);
+			Scatter(count, 0.9f * cellSize, 0.6f, p =>
+			{
+				NatureItem it = Pick(propList);
+				Vector3 scl = Vector3.one * ItemSize(it);
+				Track(Spawn(it.prefab, fprops, OnGround(p, terrain), Rand(0f, 360f), scl), GeneratedProp.Kind.森の小物, it.prefab);
+				return true;
+			});
 		}
 
 		// 平原: 左右の外側に柵の列
@@ -1874,6 +1980,92 @@ public sealed class FieldStageGenerator : EditorWindow
 				}
 			}
 		}
+	}
+
+	// 森・平原のどちらで使うか・モデルが入っているかで絞る
+	private static List<NatureItem> Usable(List<NatureItem> items, bool forest) =>
+		items == null ? new List<NatureItem>()
+			: items.FindAll(i => i != null && i.prefab != null && i.weight > 0f && (forest ? i.forest : i.plain));
+
+	// 出やすさの割合で1つ選ぶ
+	private NatureItem Pick(List<NatureItem> list)
+	{
+		float total = 0f;
+		foreach (NatureItem i in list) total += i.weight;
+		float r = (float)rng.NextDouble() * total;
+		foreach (NatureItem i in list)
+		{
+			r -= i.weight;
+			if (r <= 0f) return i;
+		}
+		return list[list.Count - 1];
+	}
+
+	private float ItemSize(NatureItem it)
+	{
+		float a = Mathf.Max(0.05f, Mathf.Min(it.sizeMin, it.sizeMax)), b = Mathf.Max(a, it.sizeMax);
+		return Rand(a, b);
+	}
+
+	// 透かす物: 平原・森=木、市街地=家・街灯・城壁(門)
+	private void ConfigureSeeThrough(StageOccluderFader f)
+	{
+		Vector2 max = new Vector2(gridWidth * cellSize, gridHeight * cellSize);
+		if (type == FieldType.Town) f.Configure(Vector2.zero, max, "Houses", "Lamps", "EndWall_North", "EndWall_South");
+		else f.Configure(Vector2.zero, max, "Trees");
+	}
+
+	// 作り直さずに、今シーンにあるステージへ StageOccluderFader を付ける
+	private void AddSeeThroughToScene()
+	{
+		GameObject root = GameObject.Find(rootName);
+		if (root == null)
+		{
+			Debug.LogWarning($"Field Stage Generator: シーンに {rootName} がありません。");
+			return;
+		}
+		StageOccluderFader f = root.GetComponent<StageOccluderFader>();
+		if (f == null) f = Undo.AddComponent<StageOccluderFader>(root);
+		Undo.RecordObject(f, "半透明にする機能");
+		ConfigureSeeThrough(f);
+		EditorUtility.SetDirty(f);
+		Debug.Log($"Field Stage Generator: {rootName} に、{(type == FieldType.Town ? "家" : "木")}を半透明にする機能を付けました。保存するときは「プレハブとして保存」。", root);
+	}
+
+	// Ultimate Nature – Starter のプレハブを探して、木・下草・森の小物に入れる
+	private void SetupUltimateNature()
+	{
+		GameObject F(string n) => FindPrefab(n);
+		var found = new List<string>();
+		void Add(List<NatureItem> list, string name, float w, float mn, float mx, bool f = true, bool pl = true)
+		{
+			GameObject g = F(name);
+			if (g == null) return;
+			list.RemoveAll(i => i == null || i.prefab == null || i.prefab == g);
+			list.Add(new NatureItem(g, w, mn, mx, f, pl));
+			found.Add(name);
+		}
+		// 木: 針葉樹2種類(森は多め、平原は少なめ)。今の樫の木も残す
+		if (oak != null && !treeItems.Exists(i => i != null && i.prefab == oak))
+			treeItems.Add(new NatureItem(oak, 1f, 1f, 1f, true, true));
+		Add(treeItems, "UNS_Spruce_01", 1.5f, 0.9f, 1.15f);
+		Add(treeItems, "UNS_Spruce_02", 1.5f, 0.8f, 1.1f);
+		// 下草: 草を多めに、花は平原多め、茂み、キノコは森だけ
+		Add(plantItems, "UNS_Grass", 4f, 0.8f, 1.3f);
+		Add(plantItems, "UNS_Flower", 1.5f, 0.8f, 1.1f);
+		Add(plantItems, "UNS_Bush", 1f, 0.8f, 1.3f);
+		Add(plantItems, "UNS_Mushroom_Patch", 0.6f, 0.8f, 1.2f, true, false);
+		// 森の小物: 切り株・丸太・枝(平原でも少し)
+		Add(forestPropItems, "UNS_Stump", 1f, 0.9f, 1.2f);
+		Add(forestPropItems, "UNS_Log", 0.8f, 0.8f, 1.1f);
+		Add(forestPropItems, "UNS_Branch", 1.2f, 0.8f, 1.2f);
+		// Ultimate Nature は自前の色・揺れのシェーダーなので、下草の色の差し替えはしない
+		fixPlantColor = false;
+		SaveSettings();
+		if (found.Count == 0)
+			Debug.LogWarning("Field Stage Generator: Ultimate Nature のプレハブ(UNS_～)が見つかりませんでした。");
+		else
+			Debug.Log("Field Stage Generator: Ultimate Nature を設定しました: " + string.Join(", ", found) + "。「下草を緑色にする」はオフにしました。");
 	}
 
 	// 盤面の外にランダムに置く。place が false を返したらその場所は使わない

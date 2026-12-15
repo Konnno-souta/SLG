@@ -2196,7 +2196,7 @@ MonoBehaviour:
   padLog: 6
   padLogClose: 1
   padStorySkip: 9
-  debugInput: 1
+  debugInput: 0
   titleCard:
     enabled: 1
     autoShowOnStoryStart: 1
