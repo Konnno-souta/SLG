@@ -26,7 +26,7 @@ MonoBehaviour:
     bigSize: 2
     bigScale: {x: 2.3, y: 3.9304144, z: 2.3}
     bigRandomRotate: 1
-    hideOnBoardEdge: 1
+    hideOnBoardEdge: 0
     edgePrefabs: []
     edgePostPrefab: {fileID: 0}
     edgePostEvery: 5
@@ -41,7 +41,7 @@ MonoBehaviour:
     bigSize: 2
     bigScale: {x: 1, y: 1, z: 1}
     bigRandomRotate: 0
-    hideOnBoardEdge: 1
+    hideOnBoardEdge: 0
     edgePrefabs: []
     edgePostPrefab: {fileID: 0}
     edgePostEvery: 5

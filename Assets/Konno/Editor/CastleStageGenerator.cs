@@ -25,6 +25,17 @@ public sealed class CastleStageGenerator : EditorWindow
     [SerializeField] private int gridHeight = 30;
     [SerializeField] private float cellSize = 1f;
     [SerializeField] private int outerFloorCells = 2;
+    [Tooltip("盤面の左右の外の床(マス)。大きくすると左右の壁が外へ離れる")]
+    [SerializeField] private int floorSideCells = 5;
+    [Tooltip("盤面の奥(扉側)の外の床(マス)")]
+    [SerializeField] private int floorNorthCells = 4;
+    [Tooltip("盤面の手前(カメラ側)の外の床(マス)")]
+    [SerializeField] private int floorSouthCells = 2;
+    [Tooltip("オフ: 左右・奥・手前を別々に決める。オン: 全部「盤面の外の床」と同じ")]
+    [SerializeField] private bool floorSameAllSides = false;
+    private int SideCells => Mathf.Max(0, floorSameAllSides ? outerFloorCells : floorSideCells);
+    private int NorthCells => Mathf.Max(0, floorSameAllSides ? outerFloorCells : floorNorthCells);
+    private int SouthCells => Mathf.Max(0, floorSameAllSides ? outerFloorCells : floorSouthCells);
     [SerializeField] private float floorTop = -0.03f;
 
     [SerializeField] private List<GameObject> floorPrefabs = new List<GameObject>();
@@ -642,7 +653,14 @@ public sealed class CastleStageGenerator : EditorWindow
         Prop(so, "gridWidth", "Width(マス)");
         Prop(so, "gridHeight", "Height(マス)");
         Prop(so, "cellSize", "Cell Size");
-        Prop(so, "outerFloorCells", "盤面の外の床(マス)");
+        Prop(so, "floorSameAllSides", "盤面の外の床を全部同じ幅にする");
+        if (floorSameAllSides) Prop(so, "outerFloorCells", "盤面の外の床(マス)");
+        else
+        {
+            Prop(so, "floorSideCells", "  左右の外の床(マス。壁までの距離)");
+            Prop(so, "floorNorthCells", "  奥の外の床(マス)");
+            Prop(so, "floorSouthCells", "  手前の外の床(マス)");
+        }
         Prop(so, "floorTop", "床の上面の高さ(m)");
 
         Header("床");
@@ -1135,8 +1153,8 @@ public sealed class CastleStageGenerator : EditorWindow
         if (fadeWallsFromOutside && wallPrefab != null)
         {
             // 部屋の範囲 = 部屋の床の端(盤面+盤面の外の床)
-            Vector2 rmin = new Vector2(-outerFloorCells * cellSize, -outerFloorCells * cellSize);
-            Vector2 rmax = new Vector2((gridWidth + outerFloorCells) * cellSize, (gridHeight + outerFloorCells) * cellSize);
+            Vector2 rmin = new Vector2(-SideCells * cellSize, -SouthCells * cellSize);
+            Vector2 rmax = new Vector2((gridWidth + SideCells) * cellSize, (gridHeight + NorthCells) * cellSize);
             root.AddComponent<StageWallFader>().Configure(rmin, rmax, 1.2f * cellSize, wallWest, wallEast, wallNorth, wallSouth);
         }
         BuildObstacles(Child(root, "Obstacles"), log);
@@ -1155,9 +1173,9 @@ public sealed class CastleStageGenerator : EditorWindow
         if (tiles.Count == 0) return;
 
         float offset = seed * 7.31f;
-        for (int x = -outerFloorCells; x < gridWidth + outerFloorCells; x++)
+        for (int x = -SideCells; x < gridWidth + SideCells; x++)
         {
-            for (int z = -outerFloorCells; z < gridHeight + outerFloorCells; z++)
+            for (int z = -SouthCells; z < gridHeight + NorthCells; z++)
             {
                 Piece piece = tiles[rng.Next(tiles.Count)];
                 Vector3 scale = Vector3.one;
@@ -1192,8 +1210,8 @@ public sealed class CastleStageGenerator : EditorWindow
 
         float centerX = gridWidth * 0.5f * cellSize;
         float width = carpetWidthCells * cellSize;
-        float z0 = -outerFloorCells * cellSize - SouthHallLength();
-        float z1 = (gridHeight + outerFloorCells) * cellSize;
+        float z0 = -SouthCells * cellSize - SouthHallLength();
+        float z1 = (gridHeight + NorthCells) * cellSize;
         float length = z1 - z0;
         float centerZ = (z0 + z1) * 0.5f;
         const float thick = 0.01f;
@@ -1239,10 +1257,10 @@ public sealed class CastleStageGenerator : EditorWindow
         Piece door = doorPrefab != null ? Measure(doorPrefab, true) : null;
         List<GameObject> props = wallProps.FindAll(p => p != null);
 
-        float x0 = -outerFloorCells * cellSize;
-        float x1 = (gridWidth + outerFloorCells) * cellSize;
-        float z0 = -outerFloorCells * cellSize;
-        float z1 = (gridHeight + outerFloorCells) * cellSize;
+        float x0 = -SideCells * cellSize;
+        float x1 = (gridWidth + SideCells) * cellSize;
+        float z0 = -SouthCells * cellSize;
+        float z1 = (gridHeight + NorthCells) * cellSize;
         float flip = flipWall ? 180f : 0f;
 
         float length = Mathf.Max(0.001f, wall.bounds.size.x);
@@ -1497,8 +1515,8 @@ public sealed class CastleStageGenerator : EditorWindow
         float t = hasWalls ? wallThickness : 0f;
 
         // 部屋の床の端
-        float rx0 = -outerFloorCells * cellSize, rx1 = (gridWidth + outerFloorCells) * cellSize;
-        float rz0 = -outerFloorCells * cellSize, rz1 = (gridHeight + outerFloorCells) * cellSize;
+        float rx0 = -SideCells * cellSize, rx1 = (gridWidth + SideCells) * cellSize;
+        float rz0 = -SouthCells * cellSize, rz1 = (gridHeight + NorthCells) * cellSize;
         // 内側の矩形(部屋+壁の外面)。壁のない辺は床の端そのまま
         float ix0 = rx0 - (hasWalls && wallWest ? t : 0f);
         float ix1 = rx1 + (hasWalls && wallEast ? t : 0f);
@@ -1922,15 +1940,15 @@ public sealed class CastleStageGenerator : EditorWindow
     // 松明・付け柱・扉・隅の柱とは重ならないようにずらす。置けない所は飛ばす。
     private void BuildFurniture(Transform parent, System.Random rng)
     {
-        if (outerFloorCells < 1)
+        if (Mathf.Min(SideCells, NorthCells) < 1)
         {
             Debug.LogWarning("Castle Stage Generator: 盤面の外の床が 0 マスなので、家具は置きません(「盤面の外の床」を 1 以上に)。");
             return;
         }
-        float x0 = -outerFloorCells * cellSize, x1 = (gridWidth + outerFloorCells) * cellSize;
-        float z0 = -outerFloorCells * cellSize, z1 = (gridHeight + outerFloorCells) * cellSize;
+        float x0 = -SideCells * cellSize, x1 = (gridWidth + SideCells) * cellSize;
+        float z0 = -SouthCells * cellSize, z1 = (gridHeight + NorthCells) * cellSize;
         float cx = gridWidth * 0.5f * cellSize;
-        float band = outerFloorCells * cellSize;       // 盤面の外の床の幅
+        float band = Mathf.Min(SideCells, NorthCells) * cellSize;       // 盤面の外の床の幅
         float flipYaw = furnitureFaceFlip ? 180f : 0f;
         Piece shelf = bookshelfPrefab != null ? Measure(bookshelfPrefab, false) : null;
         Piece rack = weaponRackPrefab != null ? Measure(weaponRackPrefab, false) : null;
@@ -2362,8 +2380,8 @@ public sealed class CastleStageGenerator : EditorWindow
     // 柱と柱の間(区画)の真ん中に垂れ幕、柱(または垂れ幕の両側)に松明。どの壁も左右対称になる。
     private void BuildInteriorDecor(Transform parent, Transform propParent, System.Random rng)
     {
-        float x0 = -outerFloorCells * cellSize, x1 = (gridWidth + outerFloorCells) * cellSize;
-        float z0 = -outerFloorCells * cellSize, z1 = (gridHeight + outerFloorCells) * cellSize;
+        float x0 = -SideCells * cellSize, x1 = (gridWidth + SideCells) * cellSize;
+        float z0 = -SouthCells * cellSize, z1 = (gridHeight + NorthCells) * cellSize;
         float wallH = Mathf.Max(1f, wallTopY - floorTop);
         Material cloth = GetFlatMaterial("Banner", bannerColor);
         Material gold = GetFlatMaterial("CarpetBorder", carpetBorderColor);
@@ -3059,10 +3077,10 @@ public sealed class CastleStageGenerator : EditorWindow
             Vector3 cs3 = cornerPillarFullHeight && wallPrefab != null && wallH > 0.1f
                 ? new Vector3(s, (wallH + 0.15f * cellSize) / Mathf.Max(0.001f, pillar.bounds.size.y), s)
                 : Vector3.one * s;
-            float x0 = -outerFloorCells * cellSize - wallThickness * 0.5f;
-            float x1 = (gridWidth + outerFloorCells) * cellSize + wallThickness * 0.5f;
-            float z0 = -outerFloorCells * cellSize - wallThickness * 0.5f;
-            float z1 = (gridHeight + outerFloorCells) * cellSize + wallThickness * 0.5f;
+            float x0 = -SideCells * cellSize - wallThickness * 0.5f;
+            float x1 = (gridWidth + SideCells) * cellSize + wallThickness * 0.5f;
+            float z0 = -SouthCells * cellSize - wallThickness * 0.5f;
+            float z1 = (gridHeight + NorthCells) * cellSize + wallThickness * 0.5f;
 
             if (wallNorth || wallWest) Place(pillar, parent, new Vector3(x0, floorTop, z1), 0f, cs3, false, tint ? "Wall" : null, wallTint);
             if (wallNorth || wallEast) Place(pillar, parent, new Vector3(x1, floorTop, z1), 0f, cs3, false, tint ? "Wall" : null, wallTint);

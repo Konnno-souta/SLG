@@ -9,7 +9,7 @@ using UnityEngine;
 [DisallowMultipleComponent]
 public sealed class GeneratedProp : MonoBehaviour
 {
-    public enum Kind { 木箱, 樽, 柵, 岩, 下草 }
+    public enum Kind { 木箱, 樽, 柵, 岩, 下草, 木, 森の小物 } // 後ろに足す(保存済みの番号を変えない)
 
     public Kind kind;
     public Vector3 baseScale = Vector3.one;
