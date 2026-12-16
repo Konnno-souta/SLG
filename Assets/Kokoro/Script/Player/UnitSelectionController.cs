@@ -67,6 +67,18 @@ public sealed class UnitSelectionController : MonoBehaviour
     public bool IsMoving => isMoving;
     public UnitView SelectedUnit => selectedUnit;
 
+    public bool CanShowAttackRangePreview =>
+    isActiveAndEnabled &&
+    !isMoving &&
+    !isAttacking &&
+    !IsSkillSelectionActive &&
+    BattleUnitLife.IsAlive(selectedUnit) &&
+    !selectedUnit.State.HasActed &&
+    (
+        currentStep == SelectionStep.SelectingDestination ||
+        currentStep == SelectionStep.CommandMenu
+    );
+
     // ========================================
     // 危険ライン表示用
     // ========================================

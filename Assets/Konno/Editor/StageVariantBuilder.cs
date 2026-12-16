@@ -13,8 +13,19 @@ using UnityEngine;
 public sealed class StageVariantBuilder : EditorWindow
 {
     private const string StagesFolder = "Assets/Resources/Stages";
-    private const string ConfigCsvPath = "Assets/Kokoro/CSV/StageConfig.csv";
-    private const string CharaCsvPath = "Assets/Kokoro/CSV/Stage_CharaLayout.csv";
+    // CSV は Assets/Resources に移ったので、名前で探す(古い場所 Assets/Kokoro/CSV でも見つかる)
+    private static string ConfigCsvPath => FindCsv("StageConfig");
+    private static string CharaCsvPath => FindCsv("Stage_CharaLayout");
+
+    private static string FindCsv(string name)
+    {
+        foreach (string g in AssetDatabase.FindAssets($"{name} t:TextAsset"))
+        {
+            string p = AssetDatabase.GUIDToAssetPath(g);
+            if (Path.GetFileNameWithoutExtension(p) == name && p.EndsWith(".csv")) return p;
+        }
+        throw new FileNotFoundException($"{name}.csv が見つかりません");
+    }
 
     [SerializeField] private string stageIds = "6, 61, 7, 8, 9";
     [SerializeField] private bool recopy = false;
@@ -35,7 +46,7 @@ public sealed class StageVariantBuilder : EditorWindow
         recopy = EditorGUILayout.ToggleLeft("すでにあるステージ別プレハブも、元のプレハブからコピーし直す(手で直した所は消える)", recopy);
         rewriteConfig = EditorGUILayout.ToggleLeft("StageConfig.csv の 3D_Name を、作ったプレハブの名前に書き換える(メインで使うのに必要)", rewriteConfig);
         if (rewriteConfig)
-            EditorGUILayout.HelpBox("StageConfig.csv は Kokoro のフォルダのデータです。書き換えたらチームに伝えてください。", MessageType.Warning);
+            EditorGUILayout.HelpBox("StageConfig.csv はチーム共通のデータです。書き換えたらチームに伝えてください。", MessageType.Warning);
         if (GUILayout.Button("作る / 更新する", GUILayout.Height(30)))
         {
             try { Build(); }
