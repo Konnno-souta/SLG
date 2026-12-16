@@ -1,48 +1,20 @@
-
 using System;
 using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
-/// <summary>
-/// 第16段階：戦闘セーブデータの復元。
-///
-/// ・既存BattleSaveManagerからJSONを取得
-/// ・ステージとユニットIDを照合
-/// ・全員分のデータを先に検証
-/// ・昼夜、クラス、HP、座標、行動状態を復元
-/// ・ターン番号を復元
-/// ・敵危険範囲の再計算を要求
-///
-/// 対応範囲：
-/// ・現在ロード済みのステージのみ
-/// ・PLAYER PHASEのみ
-/// ・ユニット未選択時のみ
-///
-/// 別ステージへの遷移と再生成は未実装。
-/// </summary>
 public sealed class BattleLoadRestorer : MonoBehaviour
 {
-    // ========================================
-    // Inspector参照
-    // ========================================
-
     [Header("セーブ管理")]
-    [SerializeField]
-    private BattleSaveManager saveManager;
+    [SerializeField] private BattleSaveManager saveManager;
 
     [Header("ステージ")]
-    [SerializeField]
-    private BattleStageLoader stageLoader;
-
-    [SerializeField]
-    private BattleGrid grid;
+    [SerializeField] private BattleStageLoader stageLoader;
+    [SerializeField] private BattleGrid grid;
 
     [Header("ターン・昼夜")]
-    [SerializeField]
-    private TurnManager turnManager;
-
+    [SerializeField] private TurnManager turnManager;
     [SerializeField]
     private BattleTimeOfDayController timeOfDayController;
 
@@ -55,23 +27,16 @@ public sealed class BattleLoadRestorer : MonoBehaviour
     private EnemyThreatRangeController threatController;
 
     [Header("ターン表示（任意）")]
-    [SerializeField]
-    private TMP_Text phaseText;
+    [SerializeField] private TMP_Text phaseText;
 
     [Header("開発用キー")]
-    [SerializeField]
-    private bool enableDebugLoadKey = true;
+    [SerializeField] private bool enableDebugLoadKey = true;
 
     [SerializeField, Min(1)]
     private int debugSlotNumber = 1;
 
     [Header("デバッグログ")]
-    [SerializeField]
-    private bool showLogs = true;
-
-    // ========================================
-    // 復元対象1体分
-    // ========================================
+    [SerializeField] private bool showLogs = true;
 
     private sealed class RestorePair
     {
@@ -80,73 +45,46 @@ public sealed class BattleLoadRestorer : MonoBehaviour
     }
 
     // ========================================
-    // 開発用F10
+    // 開発用入力
     // ========================================
 
     private void Update()
     {
         if (!enableDebugLoadKey)
-        {
             return;
-        }
 
-        Keyboard keyboard =
-            Keyboard.current;
+        Keyboard keyboard = Keyboard.current;
 
         if (keyboard == null)
-        {
             return;
-        }
-
 
         if (keyboard.f10Key.wasPressedThisFrame)
         {
-            // NEW GAME直後に、
-            // 同じDATAの古いセーブを
-            // 誤って復元しないための保護。
             if (!BattleLaunchSession.CanDebugLoad)
             {
                 Debug.LogWarning(
                     "新規開始後、まだ保存していません。" +
-                    " F5で一度保存してから" +
-                    "F10を使用してください。",
-                    this
-                );
+                    " F5で保存してからF10を使用してください。",
+                    this);
 
                 return;
             }
 
-            // タイトルから来た場合は選択DATA。
-            // 戦闘Sceneを直接Playした場合は
-            // 既存のデバッグスロットを使用。
             int slot =
-                BattleLaunchSession.Mode ==
-                    BattleLaunchMode.Direct
+                BattleLaunchSession.Mode == BattleLaunchMode.Direct
                     ? debugSlotNumber
                     : BattleLaunchSession.CurrentSlot;
 
             RestoreSlot(slot);
         }
-
     }
 
     // ========================================
-    // 指定スロットを復元
+    // ロード実行
     // ========================================
 
-    /// <summary>
-    /// 指定したセーブスロットから
-    /// 現在の戦闘状態を復元する。
-    ///
-    /// 将来、タイトル画面や
-    /// ポーズメニューからも呼び出せる。
-    /// </summary>
     public bool RestoreSlot(int slotNumber)
     {
-        // ====================================
-        // 1. 必須参照の確認
-        // ====================================
-
         if (saveManager == null ||
             stageLoader == null ||
             grid == null ||
@@ -155,25 +93,17 @@ public sealed class BattleLoadRestorer : MonoBehaviour
             selectionController == null)
         {
             Debug.LogError(
-                "BattleLoadRestorer: " +
-                "Inspectorの必須参照が不足しています。",
-                this
-            );
+                "BattleLoadRestorer: Inspectorの参照が不足しています。",
+                this);
 
             return false;
         }
 
-        // ====================================
-        // 2. ロード可能な操作状態か
-        // ====================================
-
-        if (turnManager.CurrentPhase !=
-            BattlePhase.Player)
+        if (turnManager.CurrentPhase != BattlePhase.Player)
         {
             Debug.LogWarning(
                 "ロードはPLAYER PHASE中のみ可能です。",
-                this
-            );
+                this);
 
             return false;
         }
@@ -181,98 +111,71 @@ public sealed class BattleLoadRestorer : MonoBehaviour
         if (!selectionController.CanRestoreBattleState)
         {
             Debug.LogWarning(
-                "ロードする前にユニットの選択を" +
-                "解除してください。",
-                this
-            );
+                "ロードする前にユニットの選択を解除してください。",
+                this);
 
             return false;
         }
 
-        // ====================================
-        // 3. JSONを読み込む
-        // ====================================
-
-        // 第15段階の既存メソッドを再利用。
-        // JSONのバージョン・値・重複なども
-        // ここで検証される。
         if (!saveManager.TryReadSlot(
             slotNumber,
             out BattleSaveData data))
         {
             Debug.LogWarning(
-                "ロードするセーブデータを" +
-                "読み込めませんでした。",
-                this
-            );
+                "ロードするセーブデータを読み込めませんでした。",
+                this);
 
             return false;
         }
 
-        // ====================================
-        // 4. 現在の戦闘と照合
-        // ====================================
-
+        // 復元前に全データを検証
         if (!TryBuildRestorePlan(
             data,
             out List<RestorePair> pairs,
             out BattleClassMode savedMode))
         {
-            // 検証失敗時は現在の戦闘状態を
-            // 一切変更しない。
             return false;
         }
 
-        // ====================================
-        // 5. 昼夜の復元
-        // ====================================
-
-        // 現在の時間帯と違うなら
-        // BattleTimeOfDayControllerが
-        // 全ユニットのクラスを切り替える。
         timeOfDayController.SetMode(savedMode);
-
-        // ====================================
-        // 6. ユニット全員を復元
-        // ====================================
 
         foreach (RestorePair pair in pairs)
         {
             UnitView unit = pair.Unit;
 
-            BattleSavedUnit saved =
-                pair.Saved;
+            BattleSavedUnit saved = pair.Saved;
 
-            UnitState state =
-                unit.State;
+            UnitState state = unit.State;
 
-            UnitBattleStats stats =
-                state.CombatStats;
+            UnitBattleStats stats = state.CombatStats;
 
-            // クラスを再計算。
-            // SetClassModeは現在HPを変更しない。
             stats.SetClassMode(savedMode);
 
-            // 現在HPをJSONの値に戻す。
-            if (!stats.TryRestoreCurrentHP(
-                saved.currentHP))
+            // HP復元
+            if (!stats.TryRestoreCurrentHP(saved.currentHP))
             {
                 Debug.LogError(
                     $"{unit.name}: HP復元に失敗しました。",
-                    unit
-                );
+                    unit);
 
                 return false;
             }
 
-            // 保存座標はUnity内部の0始まり。
-            Vector2Int savedPosition =
-                new Vector2Int(
-                    saved.x,
-                    saved.y
-                );
+            // スキル状態復元
+            if (!stats.Skills.TryRestoreSnapshot(
+                saved.skillState))
+            {
+                Debug.LogError(
+                    $"{unit.name}: スキル状態復元に失敗しました。",
+                    unit);
 
-            // 位置・移動力・行動状態を復元。
+                return false;
+            }
+
+            Vector2Int savedPosition =
+                new Vector2Int(saved.x, saved.y);
+
+            // 座標・移動力・行動状態
             if (!state.RestoreFromSave(
                 savedPosition,
                 saved.moveRange,
@@ -281,31 +184,18 @@ public sealed class BattleLoadRestorer : MonoBehaviour
             {
                 Debug.LogError(
                     $"{unit.name}: 状態復元に失敗しました。",
-                    unit
-                );
+                    unit);
 
                 return false;
             }
 
-            // State.Positionを変更しただけでは
-            // GameObjectの座標が変わらない。
-            //
-            // 第5段階から使っている
-            // UnitView.SyncPositionで同期する。
             unit.SyncPosition(grid);
-
-
 
             BattleUnitDefeatVisual defeatVisual =
                 unit.GetComponent<BattleUnitDefeatVisual>();
 
             if (defeatVisual != null)
-            {
-                // HP0なら非表示、
-                // HP1以上なら再表示する。
                 defeatVisual.Refresh();
-            }
-
 
             if (showLogs)
             {
@@ -313,77 +203,50 @@ public sealed class BattleLoadRestorer : MonoBehaviour
                     "【ユニット復元】" +
                     $"\n名前：{stats.CharacterName}" +
                     $"\nSpawnId：{unit.SpawnId}" +
-                    $"\n座標：({saved.x + 1}," +
-                    $"{saved.y + 1})" +
-                    $"\nHP：{stats.CurrentHP}" +
-                    $"/{stats.MaxHP}" +
+                    $"\n座標：({saved.x + 1},{saved.y + 1})" +
+                    $"\nHP：{stats.CurrentHP}/{stats.MaxHP}" +
                     $"\nクラス：{stats.CurrentClassId}" +
                     $"\n移動力：{state.MoveRange}" +
                     $"\n移動済み：{state.HasMoved}" +
-                    $"\n行動済み：{state.HasActed}",
-                    unit
-                );
+                    $"\n行動済み：{state.HasActed}" +
+                    $"\nスキル状態：{stats.Skills.HasState}",
+                    unit);
             }
         }
 
-        // ====================================
-        // 7. ターン番号の復元
-        // ====================================
-
-        // 行動済み状態をリセットしない
-        // 専用のTurnManagerメソッドを使用。
+        // ターン復元
         if (!turnManager.TryRestorePlayerTurnForLoad(
             data.turnNumber))
         {
             Debug.LogError(
                 "ターン番号の復元に失敗しました。",
-                this
-            );
+                this);
 
             return false;
         }
 
-        // PhaseChangedを受けた昼夜管理が
-        // 正しい時間帯に切り替わったか確認。
-        //
-        // セーブ内容とターン設定が合わない場合は
-        // 警告を出し、保存値を優先する。
-        if (timeOfDayController.CurrentMode !=
-            savedMode)
+        // 保存された昼夜状態を維持
+        if (timeOfDayController.CurrentMode != savedMode)
         {
             Debug.LogWarning(
-                "保存時の昼夜と、現在のターン設定が" +
-                "一致していません。" +
+                "保存時の昼夜と現在のターン設定が一致しません。" +
                 "セーブされた時間帯を適用します。",
-                this
-            );
+                this);
 
-            timeOfDayController.SetMode(
-                savedMode
-            );
+            timeOfDayController.SetMode(savedMode);
         }
 
-        // ====================================
-        // 8. 表示の更新
-        // ====================================
-
-        // 既存のフェーズUIを使っている場合、
-        // 表示するターン番号も揃える。
         if (phaseText != null)
         {
             phaseText.text =
-                $"TURN {data.turnNumber}\n" +
-                "PLAYER PHASE";
+                $"TURN {data.turnNumber}\nPLAYER PHASE";
         }
 
-        // 敵の位置・クラス変更を反映。
         if (threatController != null)
         {
             threatController.RefreshUnits();
         }
 
-        // 復元された主人公の位置へ
-        // カメラとカーソルを合わせる。
         BattleMapViewCamera mapCamera =
             FindFirstObjectByType<BattleMapViewCamera>();
 
@@ -391,10 +254,6 @@ public sealed class BattleLoadRestorer : MonoBehaviour
         {
             mapCamera.RestoreBattleFocus();
         }
-
-        // ====================================
-        // 9. 復元完了
-        // ====================================
 
         Debug.Log(
             "【戦闘ロード成功】" +
@@ -404,23 +263,15 @@ public sealed class BattleLoadRestorer : MonoBehaviour
             $"\n昼夜：{savedMode}" +
             $"\nユニット：{pairs.Count}体" +
             "\n戦闘状態を復元しました。",
-            this
-        );
+            this);
 
         return true;
     }
 
     // ========================================
-    // 復元前のデータ検証
+    // 復元計画とデータ検証
     // ========================================
 
-    /// <summary>
-    /// JSON内のユニットと、
-    /// 現在シーンに存在するユニットを照合。
-    ///
-    /// 全体に問題がない場合だけ、
-    /// 復元計画を返す。
-    /// </summary>
     private bool TryBuildRestorePlan(
         BattleSaveData data,
         out List<RestorePair> pairs,
@@ -434,13 +285,8 @@ public sealed class BattleLoadRestorer : MonoBehaviour
             stageLoader.CurrentStage == null)
         {
             return LoadError(
-                "ステージまたは保存データがありません。"
-            );
+                "ステージまたは保存データがありません。");
         }
-
-        // ====================================
-        // 同じステージか確認
-        // ====================================
 
         string currentStageId =
             stageLoader.CurrentStage.StageId;
@@ -450,58 +296,39 @@ public sealed class BattleLoadRestorer : MonoBehaviour
             return LoadError(
                 $"現在のステージは{currentStageId}、" +
                 $"保存データは{data.stageId}です。" +
-                "別ステージへのロードは未対応です。"
-            );
+                "別ステージへのロードは未対応です。");
         }
 
         if (data.gridWidth != grid.Width ||
             data.gridHeight != grid.Height)
         {
             return LoadError(
-                "保存時と現在のグリッドサイズが違います。"
-            );
+                "保存時と現在のグリッドサイズが違います。");
         }
 
-        // ====================================
-        // PLAYER PHASEの保存だけ対応
-        // ====================================
-
-        if (data.battlePhase !=
-            BattlePhase.Player.ToString())
+        if (data.battlePhase != BattlePhase.Player.ToString())
         {
             return LoadError(
-                "ENEMY PHASEの保存データには" +
-                "まだ対応していません。"
-            );
+                "ENEMY PHASEの保存データには対応していません。");
         }
 
         if (data.turnNumber < 1)
         {
             return LoadError(
-                "ターン番号が不正です。"
-            );
+                "ターン番号が不正です。");
         }
 
-        if (!Enum.TryParse(
-            data.classMode,
-            out savedMode))
+        if (!Enum.TryParse(data.classMode, out savedMode))
         {
             return LoadError(
-                "昼夜の保存値が不正です。"
-            );
+                "昼夜の保存値が不正です。");
         }
 
-        // ====================================
-        // 現在のユニットをIDで検索可能にする
-        // ====================================
-
-        UnitView[] currentUnits =
-            FindCurrentUnits();
+        UnitView[] currentUnits = FindCurrentUnits();
 
         Dictionary<string, UnitView> unitMap =
             new Dictionary<string, UnitView>(
-                StringComparer.Ordinal
-            );
+                StringComparer.Ordinal);
 
         foreach (UnitView unit in currentUnits)
         {
@@ -517,66 +344,54 @@ public sealed class BattleLoadRestorer : MonoBehaviour
                 string.IsNullOrWhiteSpace(unit.SpawnId))
             {
                 return LoadError(
-                    "現在のユニットに未初期化データがあります。"
-                );
+                    "現在のユニットに未初期化データがあります。");
             }
 
             if (unitMap.ContainsKey(unit.SpawnId))
             {
                 return LoadError(
                     "現在のユニットのSpawnIdが重複：" +
-                    unit.SpawnId
-                );
+                    unit.SpawnId);
             }
 
-            unitMap.Add(
-                unit.SpawnId,
-                unit
-            );
+            unitMap.Add(unit.SpawnId, unit);
         }
-
-        // ====================================
-        // 保存ユニット数を確認
-        // ====================================
 
         if (data.units == null ||
             data.units.Count != unitMap.Count)
         {
             return LoadError(
                 "保存時と現在のユニット数が違います。" +
-                "配置CSVの変更を確認してください。"
-            );
+                "配置CSVの変更を確認してください。");
         }
 
         HashSet<string> usedIds =
-            new HashSet<string>(
-                StringComparer.Ordinal
-            );
+            new HashSet<string>(StringComparer.Ordinal);
 
         HashSet<Vector2Int> usedPositions =
             new HashSet<Vector2Int>();
 
-        // ====================================
-        // 保存ユニットを1体ずつ照合
-        // ====================================
-
-        foreach (BattleSavedUnit saved
-            in data.units)
+        foreach (BattleSavedUnit saved in data.units)
         {
             if (saved == null ||
                 string.IsNullOrWhiteSpace(saved.spawnId))
             {
                 return LoadError(
-                    "保存ユニットのIDが不正です。"
-                );
+                    "保存ユニットのIDが不正です。");
+            }
+
+            if (!SkillRuntimeState.ValidateSnapshot(
+                saved.skillState))
+            {
+                return LoadError(
+                    "保存されたスキル状態が不正です：" +
+                    saved.spawnId);
             }
 
             if (!usedIds.Add(saved.spawnId))
             {
                 return LoadError(
-                    "保存SpawnIdの重複：" +
-                    saved.spawnId
-                );
+                    "保存SpawnIdの重複：" + saved.spawnId);
             }
 
             if (!unitMap.TryGetValue(
@@ -585,31 +400,19 @@ public sealed class BattleLoadRestorer : MonoBehaviour
             {
                 return LoadError(
                     "保存時のユニットが見つかりません：" +
-                    saved.spawnId
-                );
+                    saved.spawnId);
             }
 
-            UnitState state =
-                unit.State;
+            UnitState state = unit.State;
 
-            UnitBattleStats stats =
-                state.CombatStats;
+            UnitBattleStats stats = state.CombatStats;
 
-            // キャラクターの種類とチームを照合。
-            if (unit.MasterData.Id !=
-                    saved.characterId ||
-                state.Team.ToString() !=
-                    saved.team)
+            if (unit.MasterData.Id != saved.characterId ||
+                state.Team.ToString() != saved.team)
             {
                 return LoadError(
-                    $"{saved.spawnId}: " +
-                    "キャラクターIDまたはTeamが違います。"
-                );
+                    $"{saved.spawnId}: キャラクターIDまたはTeamが違います。");
             }
-
-            // =================================
-            // 使用予定クラスを照合
-            // =================================
 
             ClassData expectedClass =
                 savedMode == BattleClassMode.Light
@@ -617,18 +420,11 @@ public sealed class BattleLoadRestorer : MonoBehaviour
                     : stats.DarkClass;
 
             if (expectedClass == null ||
-                expectedClass.Id !=
-                    saved.currentClassId)
+                expectedClass.Id != saved.currentClassId)
             {
                 return LoadError(
-                    $"{saved.spawnId}: クラスIDが" +
-                    "現在のCSVと一致しません。"
-                );
+                    $"{saved.spawnId}: クラスIDが現在のCSVと一致しません。");
             }
-
-            // =================================
-            // HPと移動力を照合
-            // =================================
 
             if (saved.maxHP != stats.MaxHP ||
                 saved.currentHP < 0 ||
@@ -636,103 +432,67 @@ public sealed class BattleLoadRestorer : MonoBehaviour
             {
                 return LoadError(
                     $"{saved.spawnId}: HPが不正、" +
-                    "またはCharacter.csvが更新されています。"
-                );
+                    "またはCharacter.csvが更新されています。");
             }
 
             if (saved.moveRange !=
                 expectedClass.MaxMovementRange)
             {
                 return LoadError(
-                    $"{saved.spawnId}: 移動力が" +
-                    "現在のClass.csvと一致しません。"
-                );
+                    $"{saved.spawnId}: 移動力が現在のCSVと一致しません。");
             }
 
-            // 第15段階のセーブ仕様では
-            // 移動後・行動未確定の保存を禁止。
-            if (saved.hasMoved &&
-                !saved.hasActed)
+            if (saved.hasMoved && !saved.hasActed)
             {
                 return LoadError(
-                    $"{saved.spawnId}: " +
-                    "移動後の行動が未確定です。"
-                );
+                    $"{saved.spawnId}: 移動後の行動が未確定です。");
             }
 
-            // =================================
-            // 座標と障害物の確認
-            // =================================
-
             Vector2Int position =
-                new Vector2Int(
-                    saved.x,
-                    saved.y
-                );
+                new Vector2Int(saved.x, saved.y);
 
             if (!grid.IsWalkable(position))
             {
                 return LoadError(
-                    $"{saved.spawnId}: 保存座標が" +
-                    "グリッド外または通行不可です。"
-                );
+                    $"{saved.spawnId}: 保存座標がグリッド外または通行不可です。");
             }
 
-
-            // HP0のユニットは座標を保持するが、
-            // 盤面の占有判定には含めない。
-            if (saved.currentHP > 0)
+            // HP0のユニットは座標重複を許可
+            if (saved.currentHP > 0 &&
+                !usedPositions.Add(position))
             {
-                if (!usedPositions.Add(position))
-                {
-                    return LoadError(
-                        "生存ユニットの保存座標が重複：" +
-                        position
-                    );
-                }
+                return LoadError(
+                    "生存ユニットの保存座標が重複：" +
+                    position);
             }
 
-
-            // ここまで正常なら復元対象に追加。
-            pairs.Add(
-                new RestorePair
-                {
-                    Unit = unit,
-                    Saved = saved
-                }
-            );
+            pairs.Add(new RestorePair
+            {
+                Unit = unit,
+                Saved = saved
+            });
         }
 
         return true;
     }
 
-    // ========================================
-    // シーン内のユニット取得
-    // ========================================
-
     private UnitView[] FindCurrentUnits()
     {
 #if UNITY_2022_2_OR_NEWER
         return FindObjectsByType<UnitView>(
-            FindObjectsSortMode.None
-        );
+            FindObjectsSortMode.None);
 #else
         return FindObjectsOfType<UnitView>();
 #endif
     }
 
-    // ========================================
-    // エラーメッセージ
-    // ========================================
-
     private bool LoadError(string message)
     {
         Debug.LogError(
-            "【戦闘ロード中止】" +
-            "\n" + message +
+            "【戦闘ロード中止】\n" +
+            message +
             "\n現在の戦闘状態は変更していません。",
-            this
-        );
+            this);
 
         return false;
     }

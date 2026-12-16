@@ -6,124 +6,123 @@ using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
 
-// ステージ選択シーンの進行役
-// ・最初は Start Stage（Stage1）に立った状態から始まる（ステージから戻ったときはそのステージ）
-// ・Stageをクリック / WASD → Playerが移動（パネルは隠れる）。まだ開放されていないステージには行けない
-// ・P キー → MenuPanel と StageInfo を出す／しまう
-// ・Start → DiaLogPanel を表示
-// ・はい → 会話パート（設定があれば）→ 会話が終わったらそのステージのシーンへ / いいえ → ダイアログを閉じる
-[DefaultExecutionOrder(-100)] // カメラより先にプレイヤーを初期位置へ置くため
+[DefaultExecutionOrder(-100)]
 public class StageSelectManager : MonoBehaviour
 {
     [SerializeField] MapCharacter player;
-    [SerializeField] StagePoint startStage;     // 最初に立っているステージ（Stage1）
+    [SerializeField] StagePoint startStage;
     [SerializeField] MenuSlider menuPanel;
     [SerializeField] StageInfoWindow stageInfo;
     [SerializeField] GameObject dialogPanel;
     [SerializeField] CameraIntro cameraIntro;
 
-    // ---- シーンに移る前の会話 ----
     [System.Serializable]
     public class StageStory
     {
-        [Tooltip("このステージを選んだ時に")]
         public StagePoint stage;
-        [Tooltip("流す会話のストーリーID（CSV の story_id）。空なら会話なし")]
         public string storyId;
-        [Tooltip("このステージだけ別の CSV を使う時に入れる（空なら Conversation Player の Csv Asset）")]
         public TextAsset csv;
-        [Tooltip("SLG_ストーリー会話テキスト（IntroText）の Stage_ID。1 以上を入れると、Story Id の代わりにこちらを流す（0 で使わない）")]
         public int slgStageId;
     }
 
     [Header("シーンに移る前の会話")]
-    [Tooltip("会話を流す ConversationPlayer（空なら会話なしで、すぐシーンへ）")]
-    [SerializeField] ConversationPlayer conversationPlayer;
-    [Tooltip("ステージごとの会話。ここに無いステージは Default Story Id を使う")]
-    [SerializeField] List<StageStory> stageStories = new List<StageStory>();
-    [Tooltip("ステージごとの設定が無い時に流す会話（空なら会話なしで、すぐシーンへ）")]
+    [SerializeField]
+    ConversationPlayer conversationPlayer;
+
+    [SerializeField]
+    List<StageStory> stageStories = new List<StageStory>();
+
     [SerializeField] string defaultStoryId = "";
-    [Tooltip("会話が終わってからシーンに移るまでの間（秒）")]
     [SerializeField] float delayAfterConversation = 0.2f;
-    [Tooltip("SLG_ストーリー会話テキストの CSV を流す SlgStoryPlayer（Stage Stories の Slg Stage Id を使う時に入れる）")]
     [SerializeField] SlgStoryPlayer slgStory;
 
-    [Header("会話に入る前の演出（演出の追加）")]
-    [Tooltip("画面を暗くする MapScreenFader（空なら暗くしない）")]
+    [Header("会話に入る前の演出")]
     [SerializeField] MapScreenFader screenFader;
-    [Tooltip("カメラをどこまで寄せるか（1 = 今の距離、0.4 = 4割の距離まで寄る）")]
-    [SerializeField, Range(0.1f, 1f)] float zoomRatio = 0.4f;
-    [Tooltip("寄りながら暗くなるまでの秒数")]
+
+    [SerializeField, Range(0.1f, 1f)]
+    float zoomRatio = 0.4f;
+
     [SerializeField] float transitionDuration = 1.2f;
 
-    [Header("ダイアログのカーソル（カーソルの追加）")]
-    [Tooltip("DiaLogPanel を開いたときに最初に選ぶボタン（「いいえ」がおすすめ）")]
-    [SerializeField] UnityEngine.UI.Selectable dialogFirstSelected;
+    [Header("ダイアログのカーソル")]
+    [SerializeField]
+    UnityEngine.UI.Selectable dialogFirstSelected;
 
-    [Header("WASD の方向判定（道の向きで選ぶ追加）")]
-    [Tooltip("道がどちらへ伸びているかを調べるときに、道に沿って何マス分先を見るか（ワールドの距離）。曲がり角がステージのすぐ近くにあるときは小さくする")]
+    [Header("WASDの方向判定")]
     [SerializeField] float roadDirectionSample = 1f;
 
-    [Header("コントローラー操作（キーコンフィグの追加）")]
-    [Tooltip("メニューボタン（≡）/ Tab で開く設定ウィンドウ")]
+    [Header("コントローラー操作")]
     [SerializeField] UIPopupWindow settingsWindow;
 
-    [Header("確認ダイアログ（ダイアログ共通化の追加）")]
-    [Tooltip("DiaLogPanel に付けた UIConfirmDialog。入れると、ステージ開始の確認にもこれを使う")]
+    [Header("確認ダイアログ")]
     [SerializeField] UIConfirmDialog confirmDialog;
-    [Tooltip("ステージ開始の確認メッセージ（{0} にステージ名が入る）")]
-    [SerializeField] string startMessage = "{0} を開始しますか？";
+
+    [SerializeField]
+    string startMessage = "{0} を開始しますか？";
 
     StagePoint selectedStage;
-    bool panelsShown;
-    bool loading;   // 会話中〜シーンに移るまで（操作を受け付けない）
-    GameObject selectedBeforeDialog;   // ダイアログを開く前に選んでいたボタン（カーソルの追加）
-    int panelsClosedFrame = -1;        // パネルを閉じたフレーム（同じ決定ボタンで開き直さないため）（キーコンフィグの追加）
 
+    bool panelsShown;
+    bool loading;
+
+    GameObject selectedBeforeDialog;
+
+    int panelsClosedFrame = -1;
+
+    // ========================================
+    // マップ初期化
+    // ========================================
 
     void Awake()
     {
-        // ====================================
-        // マップ進行データをロード
-        // ====================================
-
-        // タイトルから選択されたスロット
         int slot = BattleLaunchSession.CurrentSlot;
 
-        // UnityでマップSceneを直接再生した場合、
-        // DATA1の保存データを勝手に使用しない。
-        if (BattleLaunchSession.Mode.ToString() == "Direct")
+        // Unityから直接起動した場合
+        if (BattleLaunchSession.Mode ==
+            BattleLaunchMode.Direct)
         {
-            StageProgress.ResetAll();
+            // 戦闘から戻った場合は進行情報を維持する
+            bool returnedFromBattle =
+                BattleStageClearProgress
+                    .ConsumeDirectClearReturn();
 
-            Debug.Log(
-                "[StageSelectManager] デバッグ起動：" +
-                "マップ進行情報は初期状態です。",
-                this
-            );
+            if (!returnedFromBattle)
+            {
+                StageProgress.ResetAll();
+
+                Debug.Log(
+                    "【マップ】デバッグ新規起動。",
+                    this);
+            }
+            else
+            {
+                Debug.Log(
+                    "【マップ】戦闘から帰還。" +
+                    "クリア情報を引き継ぎます。",
+                    this);
+            }
         }
         else
         {
+            // タイトルから開始した場合
             if (!StageProgressSaveSystem.LoadSlot(slot))
             {
                 Debug.LogError(
                     $"DATA{slot}のマップロードに失敗しました。",
-                    this
-                );
+                    this);
 
-                // 他のスロットの情報が
-                // メモリに残ることを防ぐ
                 StageProgress.ResetAll();
 
                 enabled = false;
+
                 return;
             }
         }
 
-        // ====================================
-        // 既存処理：プレイヤーの初期位置
-        // ====================================
+        // 連戦の古い一時情報を残さない
+        BattleChainSession.Clear();
 
+        // 最後に遊んだステージへ戻す
         selectedStage =
             FindStage(StageProgress.CurrentStageId);
 
@@ -137,187 +136,304 @@ public class StageSelectManager : MonoBehaviour
         {
             player.Warp(selectedStage.StandPosition);
         }
-    }
 
+        Debug.Log(
+            "【マップ進行情報】" +
+            $"\nDATA：{slot}" +
+            $"\nクリア済み：" +
+            string.Join(
+                ", ",
+                StageProgress.Data.clearedStages) +
+            $"\n現在Stage：{StageProgress.CurrentStageId}",
+            this);
+    }
 
     void Start()
     {
         stageInfo.Hide();
+
         dialogPanel.SetActive(false);
     }
 
+    // ========================================
+    // 毎フレーム処理
+    // ========================================
+
     void Update()
     {
-        // カメラ演出中は操作を受け付けない
-        if (cameraIntro != null && cameraIntro.IsPlaying) return;
-
-        // 道の開放演出中は操作を受け付けない（道の追加）
-        if (StageRoad.AnyOpening) return;
-
-        // 設定などのウィンドウが開いている間は操作を受け付けない（ウィンドウの追加）
-        if (UIPopupWindow.AnyOpen) return;
-
-        // 会話中・シーンに移る途中は操作を受け付けない
-        if (loading) return;
-
-        // マップ回転（LB / RB・Q / E）。移動中でも回せる（キーコンフィグの追加）
-        if (cameraIntro != null && !dialogPanel.activeSelf)
+        if (cameraIntro != null &&
+            cameraIntro.IsPlaying)
         {
-            // 画面上でマップが左（反時計回り）に回るように、カメラは逆向きに回る
-            // 向きが逆に感じる場合は、-1 と 1 を入れ替える
-            if (GameInput.RotateLeftPressed) cameraIntro.RotateStepBy(1);
-            if (GameInput.RotateRightPressed) cameraIntro.RotateStepBy(-1);
+            return;
         }
 
-        // ダイアログ表示中・移動中は操作を受け付けない
-        if (dialogPanel.activeSelf || player.IsMoving) return;
+        if (StageRoad.AnyOpening)
+            return;
 
-        // 設定（メニューボタン ≡・Tab）（キーコンフィグの追加）
-        if (settingsWindow != null && GameInput.MenuPressed)
+        if (UIPopupWindow.AnyOpen)
+            return;
+
+        if (loading)
+            return;
+
+        // マップ回転
+        if (cameraIntro != null &&
+            !dialogPanel.activeSelf)
+        {
+            if (GameInput.RotateLeftPressed)
+            {
+                cameraIntro.RotateStepBy(1);
+            }
+
+            if (GameInput.RotateRightPressed)
+            {
+                cameraIntro.RotateStepBy(-1);
+            }
+        }
+
+        if (dialogPanel.activeSelf ||
+            player.IsMoving)
+        {
+            return;
+        }
+
+        if (settingsWindow != null &&
+            GameInput.MenuPressed)
         {
             settingsWindow.Open();
+
             return;
         }
 
         if (PressedTogglePanels())
         {
             SetPanels(!panelsShown);
+
             return;
         }
 
-        // パネルが開いているとき、キャンセル（A / Esc）でも「戻る」と同じ動き（戻るボタンの追加）
         if (panelsShown && PressedBack())
         {
             OnClickBack();
+
             return;
         }
 
-        if (PressedSelect(out StagePoint stage)) SelectStage(stage);
-
-        // WASD（方向入力）で、その方向にあるステージへ移動する（WASDの追加）
-        // メニューが開いている間は、WASD はメニューのカーソル操作に使うので移動しない（カーソルの追加）
-        // マップを回している間は、向きが変わっている途中なので選ばない（キーコンフィグの追加）
-        bool rotating = cameraIntro != null && cameraIntro.IsRotating;
-        if (!panelsShown && !rotating && PressedMove(out Vector2 dir))
+        if (PressedSelect(out StagePoint stage))
         {
-            StagePoint next = FindStageInDirection(dir);
-            if (next != null) SelectStage(next);
+            SelectStage(stage);
+        }
+
+        bool rotating =
+            cameraIntro != null &&
+            cameraIntro.IsRotating;
+
+        if (!panelsShown &&
+            !rotating &&
+            PressedMove(out Vector2 dir))
+        {
+            StagePoint next =
+                FindStageInDirection(dir);
+
+            if (next != null)
+            {
+                SelectStage(next);
+            }
         }
     }
 
-    // 今いるステージから見て、画面上で dir の方向にある一番近いステージを探す（WASDの追加）
-    // 開いている道でつながっているステージだけを候補にする（道のつながりの追加）
+    // ========================================
+    // ステージ方向判定
+    // ========================================
+
     StagePoint FindStageInDirection(Vector2 dir)
     {
-        if (selectedStage == null || Camera.main == null) return null;
+        if (selectedStage == null ||
+            Camera.main == null)
+        {
+            return null;
+        }
 
         Camera cam = Camera.main;
-        Vector2 from = cam.WorldToScreenPoint(selectedStage.StandPosition);
 
-        // 道がある場合：今いるステージから「道が伸びていく方向」で選ぶ（道の向きで選ぶ追加）
-        // 曲がった道でも、出発する向きで判定するので、見た目どおりの方向に進める
-        var roads = FindObjectsByType<StageRoad>(FindObjectsSortMode.None);
+        Vector2 from =
+            cam.WorldToScreenPoint(
+                selectedStage.StandPosition);
+
+        var roads =
+            FindObjectsByType<StageRoad>(
+                FindObjectsSortMode.None);
+
         if (roads.Length > 0)
         {
             StagePoint bestByRoad = null;
-            float bestDot = 0.3f; // 押した方向から70度以上ずれている道は選ばない
+
+            float bestDot = 0.3f;
 
             foreach (var road in roads)
             {
-                StagePoint other = road.GetOtherSide(selectedStage);
-                if (other == null) continue;
+                StagePoint other =
+                    road.GetOtherSide(selectedStage);
 
-                // 道に沿って少し進んだ位置への向き
-                Vector2 leave = cam.WorldToScreenPoint(road.GetLeavePoint(selectedStage, roadDirectionSample));
+                if (other == null)
+                    continue;
+
+                Vector2 leave =
+                    cam.WorldToScreenPoint(
+                        road.GetLeavePoint(
+                            selectedStage,
+                            roadDirectionSample));
+
                 Vector2 diff = leave - from;
-                if (diff.sqrMagnitude < 1f) continue;
 
-                float dot = Vector2.Dot(diff.normalized, dir);
+                if (diff.sqrMagnitude < 1f)
+                    continue;
+
+                float dot =
+                    Vector2.Dot(diff.normalized, dir);
+
                 if (dot > bestDot)
                 {
                     bestDot = dot;
+
                     bestByRoad = other;
                 }
             }
+
             return bestByRoad;
         }
 
         StagePoint best = null;
+
         float bestScore = float.MaxValue;
 
         foreach (var s in GetMoveCandidates())
         {
-            if (s == null || s == selectedStage || !s.IsUnlocked) continue;
+            if (s == null ||
+                s == selectedStage ||
+                !s.IsUnlocked)
+            {
+                continue;
+            }
 
-            Vector2 to = cam.WorldToScreenPoint(s.StandPosition);
+            Vector2 to =
+                cam.WorldToScreenPoint(
+                    s.StandPosition);
+
             Vector2 diff = to - from;
+
             float dist = diff.magnitude;
-            if (dist < 1f) continue;
 
-            float dot = Vector2.Dot(diff / dist, dir);
-            if (dot < 0.3f) continue; // 押した方向から70度以上ずれていたら対象外（斜めの道も選べるように少し広め）
+            if (dist < 1f)
+                continue;
 
-            // 近くて、押した方向にまっすぐなほど優先
-            float score = dist * (2f - dot);
+            float dot =
+                Vector2.Dot(diff / dist, dir);
+
+            if (dot < 0.3f)
+                continue;
+
+            float score =
+                dist * (2f - dot);
+
             if (score < bestScore)
             {
                 bestScore = score;
+
                 best = s;
             }
         }
+
         return best;
     }
 
-    // WASD で移動できる候補（道のつながりの追加）
-    // 今いるステージから、開いている道でつながっているステージ
-    // シーンに道（StageRoad）が1本も無いときは、今まで通り全ステージを候補にする
     List<StagePoint> GetMoveCandidates()
     {
         var result = new List<StagePoint>();
-        var roads = FindObjectsByType<StageRoad>(FindObjectsSortMode.None);
+
+        var roads =
+            FindObjectsByType<StageRoad>(
+                FindObjectsSortMode.None);
 
         if (roads.Length == 0)
         {
-            result.AddRange(FindObjectsByType<StagePoint>(FindObjectsSortMode.None));
+            result.AddRange(
+                FindObjectsByType<StagePoint>(
+                    FindObjectsSortMode.None));
+
             return result;
         }
 
         foreach (var road in roads)
         {
-            StagePoint other = road.GetOtherSide(selectedStage);
-            if (other != null && !result.Contains(other)) result.Add(other);
+            StagePoint other =
+                road.GetOtherSide(selectedStage);
+
+            if (other != null &&
+                !result.Contains(other))
+            {
+                result.Add(other);
+            }
         }
+
         return result;
     }
 
+    // ========================================
+    // ステージ選択
+    // ========================================
+
     void SelectStage(StagePoint stage)
     {
-        if (stage == selectedStage) return; // 今いるステージなら何もしない
+        if (stage == null ||
+            stage == selectedStage)
+        {
+            return;
+        }
 
-        // まだ開放されていないステージには行けない（道の追加）
         if (!stage.IsUnlocked)
         {
-            Debug.Log($"{stage.name} はまだ開放されていません");
+            Debug.Log(
+                $"{stage.name} はまだ開放されていません。");
+
             return;
         }
 
         StagePoint previous = selectedStage;
+
         selectedStage = stage;
+
         SetPanels(false);
-        MovePlayer(previous, stage);   // 道に沿って歩く（道に沿って歩くの追加）
+
+        MovePlayer(previous, stage);
     }
 
-    // Player を道に沿って移動させる（道に沿って歩くの追加）
-    // 開いている道をたどって行けるなら、その道の形（曲がり角）に沿って歩く。
-    // 道でつながっていないときは、今まで通りまっすぐ移動する
-    void MovePlayer(StagePoint fromStage, StagePoint toStage)
+    // ========================================
+    // プレイヤー移動
+    // ========================================
+
+    void MovePlayer(
+        StagePoint fromStage,
+        StagePoint toStage)
     {
         List<StageRoad> roads;
         List<StagePoint> starts;
-        if (fromStage != null && FindRoute(fromStage, toStage, out roads, out starts))
+
+        if (fromStage != null &&
+            FindRoute(
+                fromStage,
+                toStage,
+                out roads,
+                out starts))
         {
             var points = new List<Vector3>();
-            for (int i = 0; i < roads.Count; i++) points.AddRange(roads[i].GetWalkPath(starts[i]));
+
+            for (int i = 0; i < roads.Count; i++)
+            {
+                points.AddRange(
+                    roads[i].GetWalkPath(starts[i]));
+            }
+
             player.MoveAlong(points);
         }
         else
@@ -326,124 +442,197 @@ public class StageSelectManager : MonoBehaviour
         }
     }
 
-    // 開いている道だけを通って、start から goal までの道順を探す（道に沿って歩くの追加）
-    // roads[i] を starts[i] 側から通る、という順番で返す
-    bool FindRoute(StagePoint start, StagePoint goal, out List<StageRoad> roads, out List<StagePoint> starts)
+    // ========================================
+    // 道の経路探索
+    // ========================================
+
+    bool FindRoute(
+        StagePoint start,
+        StagePoint goal,
+        out List<StageRoad> roads,
+        out List<StagePoint> starts)
     {
         roads = new List<StageRoad>();
-        starts = new List<StagePoint>();
-        if (start == goal) return false;
 
-        var allRoads = FindObjectsByType<StageRoad>(FindObjectsSortMode.None);
-        var cameFrom = new Dictionary<StagePoint, (StageRoad road, StagePoint prev)>();
+        starts = new List<StagePoint>();
+
+        if (start == goal)
+            return false;
+
+        var allRoads =
+            FindObjectsByType<StageRoad>(
+                FindObjectsSortMode.None);
+
+        var cameFrom =
+            new Dictionary<
+                StagePoint,
+                (StageRoad road, StagePoint prev)>();
+
         var queue = new Queue<StagePoint>();
+
         queue.Enqueue(start);
+
         cameFrom[start] = (null, null);
 
-        // 近い順に広げていく（幅優先探索）
         while (queue.Count > 0)
         {
             StagePoint current = queue.Dequeue();
-            if (current == goal) break;
+
+            if (current == goal)
+                break;
 
             foreach (var road in allRoads)
             {
-                StagePoint next = road.GetOtherSide(current);
-                if (next == null || cameFrom.ContainsKey(next)) continue;
+                StagePoint next =
+                    road.GetOtherSide(current);
+
+                if (next == null ||
+                    cameFrom.ContainsKey(next))
+                {
+                    continue;
+                }
+
                 cameFrom[next] = (road, current);
+
                 queue.Enqueue(next);
             }
         }
 
-        if (!cameFrom.ContainsKey(goal)) return false;
+        if (!cameFrom.ContainsKey(goal))
+            return false;
 
-        // ゴールから逆にたどって、道順を作る
-        for (StagePoint s = goal; s != start; s = cameFrom[s].prev)
+        for (
+            StagePoint s = goal;
+            s != start;
+            s = cameFrom[s].prev)
         {
             roads.Insert(0, cameFrom[s].road);
+
             starts.Insert(0, cameFrom[s].prev);
         }
+
         return true;
     }
 
+    // ========================================
+    // パネル表示
+    // ========================================
+
     void SetPanels(bool show)
     {
-        if (selectedStage == null) return;
+        if (selectedStage == null)
+            return;
 
         panelsShown = show;
+
         if (show)
         {
             menuPanel.Show();
+
             stageInfo.Show(selectedStage.data);
         }
         else
         {
             menuPanel.Hide();
+
             stageInfo.Hide();
+
             panelsClosedFrame = Time.frameCount;
         }
     }
 
-    // ステージ番号から StagePoint を探す（道の追加）
     StagePoint FindStage(int stageId)
     {
-        if (stageId < 0) return null;
-        foreach (var s in FindObjectsByType<StagePoint>(FindObjectsSortMode.None))
-            if (s.stageId == stageId) return s;
+        if (stageId < 0)
+            return null;
+
+        foreach (var s in
+            FindObjectsByType<StagePoint>(
+                FindObjectsSortMode.None))
+        {
+            if (s.stageId == stageId)
+            {
+                return s;
+            }
+        }
+
         return null;
     }
 
-    // ---- ボタンの OnClick に登録する ----
+    // ========================================
+    // ボタン処理
+    // ========================================
 
-    // 「戻る」ボタン：パネルを閉じてマップ操作に戻る（戻るボタンの追加）
     public void OnClickBack()
     {
-        if (loading) return;
+        if (loading)
+            return;
+
         SetPanels(false);
     }
+
     public void OnClickStart()
     {
-        // 共通の確認ダイアログを使う場合（はい → OnClickYes）（ダイアログ共通化の追加）
-        if (confirmDialog != null)
+        if (selectedStage == null ||
+            loading ||
+            !selectedStage.IsUnlocked)
         {
-            string stageName = selectedStage != null && selectedStage.data != null ? selectedStage.data.stageTitle : "";
-            confirmDialog.Open(string.Format(startMessage, stageName), OnClickYes);
             return;
         }
 
-        // 開く前に選んでいたボタンを覚えておく（閉じたときにカーソルを戻すため）（カーソルの追加）
-        selectedBeforeDialog = EventSystem.current != null ? EventSystem.current.currentSelectedGameObject : null;
+        if (confirmDialog != null)
+        {
+            string stageName =
+                selectedStage.data != null
+                    ? selectedStage.data.stageTitle
+                    : "";
+
+            confirmDialog.Open(
+                string.Format(
+                    startMessage,
+                    stageName),
+                OnClickYes);
+
+            return;
+        }
+
+        selectedBeforeDialog =
+            EventSystem.current != null
+                ? EventSystem.current.currentSelectedGameObject
+                : null;
 
         dialogPanel.SetActive(true);
 
-        // ダイアログのボタンを選択する（カーソルの追加）
-        if (EventSystem.current != null && dialogFirstSelected != null)
-            EventSystem.current.SetSelectedGameObject(dialogFirstSelected.gameObject);
+        if (EventSystem.current != null &&
+            dialogFirstSelected != null)
+        {
+            EventSystem.current.SetSelectedGameObject(
+                dialogFirstSelected.gameObject);
+        }
     }
 
+    // ========================================
+    // マップ保存
+    // ========================================
 
-    /// <summary>
-    /// 追加：マップのセーブボタン用OnClick
-    /// DATA1～DATA3の選択スロットへ保存する。
-    /// </summary>
     public void OnClickSave()
     {
         if (loading || StageRoad.AnyOpening)
         {
             Debug.LogWarning(
                 "演出中はマップを保存できません。",
-                this
-            );
+                this);
+
             return;
         }
 
-        // 直接Play時のDATA1誤上書きを防止
-        if (BattleLaunchSession.Mode.ToString() == "Direct")
+        if (BattleLaunchSession.Mode ==
+            BattleLaunchMode.Direct)
         {
             Debug.LogWarning(
                 "デバッグ起動中のため保存しません。",
-                this
-            );
+                this);
+
             return;
         }
 
@@ -456,116 +645,238 @@ public class StageSelectManager : MonoBehaviour
         {
             Debug.Log(
                 $"【マップ保存完了】DATA{slot}",
-                this
-            );
+                this);
         }
     }
 
+    // ========================================
+    // 戦闘開始
+    // ========================================
 
     public void OnClickYes()
     {
-        if (loading) return;   // 2回押し防止
-        if (string.IsNullOrEmpty(selectedStage.SceneName))
+        if (loading ||
+            selectedStage == null ||
+            !selectedStage.IsUnlocked)
         {
-            Debug.LogWarning($"{selectedStage.name} の Scene が設定されていません", selectedStage);
-            dialogPanel.SetActive(false);
             return;
         }
 
-        // どのステージを遊ぶか覚えておく（クリア判定とマップに戻った時の立ち位置に使う）（道の追加）
-        StageProgress.CurrentStageId = selectedStage.stageId;
+        if (string.IsNullOrEmpty(
+            selectedStage.SceneName))
+        {
+            Debug.LogWarning(
+                $"{selectedStage.name} のSceneが未設定です。",
+                selectedStage);
 
-        StartCoroutine(TransitionThenConversation(selectedStage));   // 演出のあとに会話へ（演出の追加）
+            dialogPanel.SetActive(false);
+
+            return;
+        }
+
+        // ====================================
+        // 重要：選択したステージIDを渡す
+        // ====================================
+
+        string stageId =
+            selectedStage.stageId.ToString();
+
+        // 新しい戦闘なので古い連戦情報を消す
+        BattleChainSession.Clear();
+
+        if (!BattleLaunchSession.SelectBattleStage(
+            stageId))
+        {
+            Debug.LogError(
+                $"StageID {stageId} の設定に失敗しました。",
+                this);
+
+            return;
+        }
+
+        StageProgress.CurrentStageId =
+            selectedStage.stageId;
+
+        Debug.Log(
+            $"【戦闘開始】StageID={stageId}" +
+            $" / Scene={selectedStage.SceneName}",
+            this);
+
+        StartCoroutine(
+            TransitionThenConversation(
+                selectedStage));
     }
 
-    // カメラを Player へ寄せながら画面を暗くして、そのあと会話へ（演出の追加）
-    IEnumerator TransitionThenConversation(StagePoint stage)
+    // ========================================
+    // 戦闘前演出
+    // ========================================
+
+    IEnumerator TransitionThenConversation(
+        StagePoint stage)
     {
         loading = true;
 
-        // ダイアログとパネルを閉じる
         dialogPanel.SetActive(false);
+
         SetPanels(false);
-        if (EventSystem.current != null) EventSystem.current.SetSelectedGameObject(null);
 
-        // 寄るのと暗くなるのを同時に行う
+        if (EventSystem.current != null)
+        {
+            EventSystem.current.SetSelectedGameObject(null);
+        }
+
         Coroutine zoom = null;
-        if (cameraIntro != null) zoom = StartCoroutine(cameraIntro.ZoomTo(zoomRatio, transitionDuration));
 
-        if (screenFader != null) yield return StartCoroutine(screenFader.FadeOut(transitionDuration));
-        else yield return new WaitForSeconds(transitionDuration);
+        if (cameraIntro != null)
+        {
+            zoom = StartCoroutine(
+                cameraIntro.ZoomTo(
+                    zoomRatio,
+                    transitionDuration));
+        }
 
-        if (zoom != null) yield return zoom;
+        if (screenFader != null)
+        {
+            yield return StartCoroutine(
+                screenFader.FadeOut(
+                    transitionDuration));
+        }
+        else
+        {
+            yield return new WaitForSeconds(
+                transitionDuration);
+        }
 
-        // ここから先は今までの会話の処理
-        yield return StartCoroutine(ConversationThenLoad(stage));
+        if (zoom != null)
+            yield return zoom;
+
+        yield return StartCoroutine(
+            ConversationThenLoad(stage));
     }
 
-    // 会話を流して、終わったらシーンへ（会話の設定が無ければすぐシーンへ）
-    IEnumerator ConversationThenLoad(StagePoint stage)
+    // ========================================
+    // 会話から戦闘へ
+    // ========================================
+
+    IEnumerator ConversationThenLoad(
+        StagePoint stage)
     {
         loading = true;
+
         string sceneName = stage.SceneName;
 
         string storyId;
         TextAsset csv;
         int slgStageId;
-        GetStory(stage, out storyId, out csv, out slgStageId);
-        bool useSlg = slgStory != null && slgStageId > 0;
-        if (useSlg || (conversationPlayer != null && !string.IsNullOrEmpty(storyId)))
-        {
-            // ダイアログとパネルを閉じてから会話
-            dialogPanel.SetActive(false);
-            SetPanels(false);
-            if (EventSystem.current != null) EventSystem.current.SetSelectedGameObject(null);
 
-            ConversationPlayer cp = conversationPlayer;
+        GetStory(
+            stage,
+            out storyId,
+            out csv,
+            out slgStageId);
+
+        bool useSlg =
+            slgStory != null &&
+            slgStageId > 0;
+
+        if (useSlg ||
+            (conversationPlayer != null &&
+             !string.IsNullOrEmpty(storyId)))
+        {
+            dialogPanel.SetActive(false);
+
+            SetPanels(false);
+
+            if (EventSystem.current != null)
+            {
+                EventSystem.current.SetSelectedGameObject(
+                    null);
+            }
+
+            ConversationPlayer cp =
+                conversationPlayer;
+
             if (useSlg)
             {
-                // SLG_ストーリー会話テキスト（IntroText）の、この Stage_ID の会話
                 slgStory.PlayIntro(slgStageId);
+
                 cp = slgStory.Player;
             }
-            else if (csv != null) conversationPlayer.PlayStory(csv, storyId);
-            else conversationPlayer.PlayStory(storyId);
+            else if (csv != null)
+            {
+                conversationPlayer.PlayStory(
+                    csv,
+                    storyId);
+            }
+            else
+            {
+                conversationPlayer.PlayStory(
+                    storyId);
+            }
 
             if (cp != null)
             {
-                // 会話が始まるのを少し待つ（ストーリーIDが見つからない時は始まらない）
                 float wait = 0f;
-                while (!cp.IsPlaying && wait < 0.5f)
+
+                while (!cp.IsPlaying &&
+                       wait < 0.5f)
                 {
                     wait += Time.unscaledDeltaTime;
+
                     yield return null;
                 }
-                if (!cp.IsPlaying)
-                    Debug.LogWarning($"会話「{(useSlg ? "Stage_ID " + slgStageId : storyId)}」が始まらなかったので、そのまま {sceneName} に移ります", this);
 
-                // 会話が終わるまで待つ（ストーリースキップでも終わる）
-                while (cp.IsPlaying) yield return null;
+                if (!cp.IsPlaying)
+                {
+                    Debug.LogWarning(
+                        "会話が始まらなかったため、" +
+                        $"そのまま {sceneName} に移ります。",
+                        this);
+                }
+
+                while (cp.IsPlaying)
+                {
+                    yield return null;
+                }
             }
 
-            if (delayAfterConversation > 0f) yield return new WaitForSecondsRealtime(delayAfterConversation);
+            if (delayAfterConversation > 0f)
+            {
+                yield return new WaitForSecondsRealtime(
+                    delayAfterConversation);
+            }
         }
+
+        Time.timeScale = 1f;
 
         SceneManager.LoadScene(sceneName);
     }
 
-    // このステージで流す会話を探す
-    void GetStory(StagePoint stage, out string storyId, out TextAsset csv, out int slgStageId)
+    void GetStory(
+        StagePoint stage,
+        out string storyId,
+        out TextAsset csv,
+        out int slgStageId)
     {
         foreach (var s in stageStories)
         {
-            if (s != null && s.stage == stage)
+            if (s != null &&
+                s.stage == stage)
             {
                 storyId = s.storyId;
+
                 csv = s.csv;
+
                 slgStageId = s.slgStageId;
+
                 return;
             }
         }
+
         storyId = defaultStoryId;
+
         csv = null;
+
         slgStageId = 0;
     }
 
@@ -573,16 +884,27 @@ public class StageSelectManager : MonoBehaviour
     {
         dialogPanel.SetActive(false);
 
-        // 開く前に選んでいたボタンに選択を戻す（カーソルが戻る）（カーソルの追加）
-        if (EventSystem.current != null && selectedBeforeDialog != null && selectedBeforeDialog.activeInHierarchy)
-            EventSystem.current.SetSelectedGameObject(selectedBeforeDialog);
+        if (EventSystem.current != null &&
+            selectedBeforeDialog != null &&
+            selectedBeforeDialog.activeInHierarchy)
+        {
+            EventSystem.current.SetSelectedGameObject(
+                selectedBeforeDialog);
+        }
     }
 
-    // ---- デバッグ（再生中に Inspector の「︙」から実行）（道の追加） ----
+    // ========================================
+    // デバッグ
+    // ========================================
+
     [ContextMenu("デバッグ：今いるステージをクリアにする")]
     void DebugClearCurrent()
     {
-        if (selectedStage != null) StageProgress.SetCleared(selectedStage.stageId);
+        if (selectedStage != null)
+        {
+            StageProgress.SetCleared(
+                selectedStage.stageId);
+        }
     }
 
     [ContextMenu("デバッグ：進行状況をリセット")]
@@ -591,51 +913,67 @@ public class StageSelectManager : MonoBehaviour
         StageProgress.ResetAll();
     }
 
-    // ---- 入力（操作を増やすときはここだけ変える） ----
+    // ========================================
+    // 入力
+    // ========================================
 
-    // パネルを出す／しまう
-    // ボタンの割り当ては GameInput.cs にまとめてある（キーコンフィグの追加）
-
-    // パネルを開く／閉じる
-    // ・P キー：開く／閉じる
-    // ・決定（B / Enter・Space）：パネルが閉じているときに開く
-    //   （開いているときの決定は、選んでいるボタンを押す操作になる）
     bool PressedTogglePanels()
     {
-        if (GameInput.TogglePanelPressed) return true;
+        if (GameInput.TogglePanelPressed)
+            return true;
 
-        // 「戻る」ボタンを決定で押してパネルを閉じた、その同じフレームの決定では開き直さない
-        if (!panelsShown && Time.frameCount != panelsClosedFrame && GameInput.SubmitPressed) return true;
+        if (!panelsShown &&
+            Time.frameCount != panelsClosedFrame &&
+            GameInput.SubmitPressed)
+        {
+            return true;
+        }
+
         return false;
     }
 
-    // パネルを閉じる（キャンセル：A / Esc・Backspace）（戻るボタンの追加）
     bool PressedBack()
     {
         return GameInput.CancelPressed;
     }
 
-    // 移動する方向（左スティック・十字キー / WASD・矢印キー）（WASDの追加）
-    // スティックは斜めにも倒せる（斜めの方向にあるステージも選べる）
     bool PressedMove(out Vector2 dir)
     {
         return GameInput.MovePressed(out dir);
     }
 
-    // ステージを選ぶ（今はマウスクリック）
     bool PressedSelect(out StagePoint stage)
     {
         stage = null;
 
         var m = Mouse.current;
-        if (m == null || !m.leftButton.wasPressedThisFrame) return false;
 
-        // UIの上をクリックしたときは無視
-        if (EventSystem.current != null && EventSystem.current.IsPointerOverGameObject()) return false;
+        if (m == null ||
+            !m.leftButton.wasPressedThisFrame)
+        {
+            return false;
+        }
 
-        Ray ray = Camera.main.ScreenPointToRay(m.position.ReadValue());
-        if (Physics.Raycast(ray, out RaycastHit hit))
-            stage = hit.collider.GetComponentInParent<StagePoint>();
+        if (EventSystem.current != null &&
+            EventSystem.current.IsPointerOverGameObject())
+        {
+            return false;
+        }
+
+        if (Camera.main == null)
+            return false;
+
+        Ray ray =
+            Camera.main.ScreenPointToRay(
+                m.position.ReadValue());
+
+        if (Physics.Raycast(
+            ray,
+            out RaycastHit hit))
+        {
+            stage =
+                hit.collider.GetComponentInParent<StagePoint>();
+        }
 
         return stage != null;
     }

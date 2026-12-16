@@ -72,6 +72,8 @@ public sealed class BattleMatchupOverlay : MonoBehaviour
         public float AttackScore;
 
         public float DefenseScore;
+
+        public bool HasDamageScores;
     }
 
     // ========================================
@@ -347,10 +349,14 @@ public sealed class BattleMatchupOverlay : MonoBehaviour
             string enemyRangeText =
                 enemyCanAttack ? "›" : "~";
 
+            string damageText = result.HasDamageScores
+                              ? $"—^{result.AttackScore:0}% " +
+                              $"”í{result.DefenseScore:0}%"
+                              : "—^\ ”í\";
+
             marker.Text.text =
-                $"<b>{GetMatchupText(result.Type)}</b>\n" +
-                $"<size=75%>—^{result.AttackScore:0}% " +
-                $"”í{result.DefenseScore:0}%</size>\n" +
+                $"<b>‘Š«F{GetMatchupText(result.Type)}</b>\n" +
+                $"<size=75%>{damageText}</size>\n" +
                 $"<size=65%>©Ë’ö{attackRangeText} " +
                 $"“GË’ö{enemyRangeText}</size>";
 
@@ -375,6 +381,7 @@ public sealed class BattleMatchupOverlay : MonoBehaviour
     // —L—˜•s—˜ŒvZ
     // ========================================
 
+
     private bool TryCalculateMatchup(
         UnitView ally,
         UnitView enemy,
@@ -382,30 +389,8 @@ public sealed class BattleMatchupOverlay : MonoBehaviour
     {
         result = default;
 
-        // –¡•û‚©‚ç“G‚Ö‚ÌUŒ‚—\‘ªB
-        if (!BattleAttackExecutor.TryPreview(
-            ally,
-            enemy,
-            out BattleAttackPreview allyAttack))
-        {
-            return false;
-        }
-
-        // “G‚©‚ç–¡•û‚Ö‚ÌUŒ‚—\‘ªB
-        if (!BattleAttackExecutor.TryPreview(
-            enemy,
-            ally,
-            out BattleAttackPreview enemyAttack))
-        {
-            return false;
-        }
-
-        // «—ˆu‚©‚Î‚¤v‚È‚Ç‚ªÀ‘•‚³‚ê‚½ê‡A
-        // •Êƒ†ƒjƒbƒg‚ÌHP‚Æ”äŠr‚µ‚È‚¢‚æ‚¤‚É‚·‚éB
-        if ((allyAttack.ActualDefender != null &&
-             allyAttack.ActualDefender != enemy) ||
-            (enemyAttack.ActualDefender != null &&
-             enemyAttack.ActualDefender != ally))
+        if (!BattleUnitLife.IsAlive(ally) ||
+            !BattleUnitLife.IsAlive(enemy))
         {
             return false;
         }
@@ -416,52 +401,94 @@ public sealed class BattleMatchupOverlay : MonoBehaviour
         UnitBattleStats enemyStats =
             enemy.State.CombatStats;
 
-        // ====================================
-        // —^‚¦‚éHPŒ¸­Š„‡
-        // ====================================
+        if (allyStats == null ||
+            enemyStats == null)
+        {
+            return false;
+        }
 
-        float attackScore =
+        // ========================================
+        // CSV‚É‚æ‚é³®‚ÈƒNƒ‰ƒX‘Š«”»’è
+        // ========================================
+
+        if (!ClassCompatibility.TryGet(
+            allyStats,
+            enemyStats,
+            out ClassCompatibilityType compatibility))
+        {
+            return false;
+        }
+
+        switch (compatibility)
+        {
+            case ClassCompatibilityType.Advantage:
+
+                result.Type = MatchupType.Advantage;
+                break;
+
+            case ClassCompatibilityType.Disadvantage:
+
+                result.Type = MatchupType.Disadvantage;
+                break;
+
+            default:
+
+                result.Type = MatchupType.Equal;
+                break;
+        }
+
+        // ========================================
+        // –¡•û‚©‚ç“G‚Ö‚Ìƒ_ƒ[ƒW—\‘ª
+        // ========================================
+
+        if (!BattleAttackExecutor.TryPreview(
+            ally,
+            enemy,
+            out BattleAttackPreview allyAttack))
+        {
+            return true;
+        }
+
+        // ========================================
+        // “G‚©‚ç–¡•û‚Ö‚Ìƒ_ƒ[ƒW—\‘ª
+        // ========================================
+
+        if (!BattleAttackExecutor.TryPreview(
+            enemy,
+            ally,
+            out BattleAttackPreview enemyAttack))
+        {
+            return true;
+        }
+
+        // ‚©‚Î‚¤‚È‚Ç‚É‚æ‚éUŒ‚‘ÎÛ•ÏX‚ÌŠm”F
+        if ((allyAttack.ActualDefender != null &&
+             allyAttack.ActualDefender != enemy) ||
+            (enemyAttack.ActualDefender != null &&
+             enemyAttack.ActualDefender != ally))
+        {
+            return true;
+        }
+
+        // —^‚¦‚éHPŒ¸­Š„‡
+        result.AttackScore =
             CalculateDamageScore(
                 allyAttack,
                 enemyStats.CurrentHP
             );
 
-        // ====================================
         // ó‚¯‚éHPŒ¸­Š„‡
-        // ====================================
-
-        float defenseScore =
+        result.DefenseScore =
             CalculateDamageScore(
                 enemyAttack,
                 allyStats.CurrentHP
             );
 
-        result.AttackScore = attackScore;
-
-        result.DefenseScore = defenseScore;
-
-        float difference =
-            attackScore - defenseScore;
-
-        // ====================================
-        // —L—˜EŒİŠpE•s—˜‚ğ”»’è
-        // ====================================
-
-        if (difference > equalThreshold)
-        {
-            result.Type = MatchupType.Advantage;
-        }
-        else if (difference < -equalThreshold)
-        {
-            result.Type = MatchupType.Disadvantage;
-        }
-        else
-        {
-            result.Type = MatchupType.Equal;
-        }
+        result.HasDamageScores = true;
 
         return true;
     }
+
 
     // ========================================
     // ƒ_ƒ[ƒW‚ğHPŒ¸­Š„‡‚É•ÏŠ·
@@ -728,7 +755,7 @@ public sealed class BattleMatchupOverlay : MonoBehaviour
     // ========================================
 
     private void ShowForecast(
-        MatchupResult result)
+    MatchupResult result)
     {
         if (forecastLabel == null)
         {
@@ -739,7 +766,7 @@ public sealed class BattleMatchupOverlay : MonoBehaviour
             GetMatchupColor(result.Type);
 
         forecastLabel.text =
-            GetMatchupText(result.Type);
+            $"‘Š«F{GetMatchupText(result.Type)}";
 
         forecastLabel.raycastTarget = false;
 

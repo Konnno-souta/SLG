@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 
-// 補正できるステータス
 public enum SkillStat
 {
     Attack,
@@ -16,33 +15,44 @@ public enum SkillStat
     MoveBlocked
 }
 
-// ユニットごとのスキル状態
 public sealed class SkillRuntimeState
 {
     private sealed class Modifier
     {
         public SkillStat Stat;
-
         public float Amount;
-
         public int ExpiresAtTurn;
     }
 
+    [Serializable]
+    public sealed class SavedModifier
+    {
+        public string key;
+        public SkillStat stat;
+        public float amount;
+        public int expiresAtTurn;
+    }
+
+    [Serializable]
+    public sealed class SavedValue
+    {
+        public string key;
+        public int value;
+    }
+
+    [Serializable]
+    public sealed class Snapshot
+    {
+        public List<SavedModifier> modifiers = new();
+        public List<SavedValue> values = new();
+    }
+
     private readonly Dictionary<string, Modifier>
-        modifiers =
-            new Dictionary<string, Modifier>();
+        modifiers = new();
 
     private readonly Dictionary<string, int>
-        values =
-            new Dictionary<string, int>();
+        values = new();
 
-    // ========================================
-    // ステータス補正登録
-    // ========================================
-
-    // 同一キーは上書き。
-    // 異なるキーは加算する。
-    // expiresAtTurnは効果が解除されるターン。
     public void SetModifier(
         string key,
         SkillStat stat,
@@ -50,9 +60,7 @@ public sealed class SkillRuntimeState
         int expiresAtTurn = int.MaxValue)
     {
         if (string.IsNullOrWhiteSpace(key))
-        {
             throw new ArgumentException(nameof(key));
-        }
 
         if (float.IsNaN(amount) ||
             float.IsInfinity(amount))
@@ -70,16 +78,10 @@ public sealed class SkillRuntimeState
         modifiers[key] = new Modifier
         {
             Stat = stat,
-
             Amount = amount,
-
             ExpiresAtTurn = expiresAtTurn
         };
     }
-
-    // ========================================
-    // ステータス補正取得
-    // ========================================
 
     public float GetModifier(SkillStat stat)
     {
@@ -88,30 +90,20 @@ public sealed class SkillRuntimeState
         foreach (Modifier modifier in modifiers.Values)
         {
             if (modifier.Stat == stat)
-            {
                 result += modifier.Amount;
-            }
         }
 
         return result;
     }
-
-    // ========================================
-    // 補正解除
-    // ========================================
 
     public bool RemoveModifier(string key)
     {
         return modifiers.Remove(key);
     }
 
-    // ========================================
-    // 効果時間終了
-    // ========================================
-
     public void ExpireAtTurn(int turn)
     {
-        List<string> keys = new List<string>();
+        List<string> keys = new();
 
         foreach (var pair in modifiers)
         {
@@ -128,24 +120,16 @@ public sealed class SkillRuntimeState
         }
     }
 
-    // ========================================
-    // 使用回数・クールタイム管理
-    // ========================================
-
     public int GetValue(
         string key,
         int defaultValue = 0)
     {
-        return values.TryGetValue(
-            key,
-            out int value)
+        return values.TryGetValue(key, out int value)
             ? value
             : defaultValue;
     }
 
-    public void SetValue(
-        string key,
-        int value)
+    public void SetValue(string key, int value)
     {
         values[key] = value;
     }
@@ -155,22 +139,112 @@ public sealed class SkillRuntimeState
         return values.Remove(key);
     }
 
-    // ========================================
-    // 状態確認
-    // ========================================
-
     public bool HasState =>
         modifiers.Count != 0 ||
         values.Count != 0;
 
-    // ========================================
-    // 全状態リセット
-    // ========================================
-
     public void Clear()
     {
         modifiers.Clear();
-
         values.Clear();
+    }
+
+    // スキル状態の保存
+    public Snapshot CaptureSnapshot()
+    {
+        Snapshot snapshot = new Snapshot();
+
+        foreach (var pair in modifiers)
+        {
+            snapshot.modifiers.Add(new SavedModifier
+            {
+                key = pair.Key,
+                stat = pair.Value.Stat,
+                amount = pair.Value.Amount,
+                expiresAtTurn = pair.Value.ExpiresAtTurn
+            });
+        }
+
+        foreach (var pair in values)
+        {
+            snapshot.values.Add(new SavedValue
+            {
+                key = pair.Key,
+                value = pair.Value
+            });
+        }
+
+        return snapshot;
+    }
+
+    // 保存データの検証
+    public static bool ValidateSnapshot(Snapshot snapshot)
+    {
+        // 旧セーブデータとの互換性
+        if (snapshot == null)
+            return true;
+
+        if (snapshot.modifiers == null ||
+            snapshot.values == null)
+        {
+            return false;
+        }
+
+        HashSet<string> modifierKeys = new();
+        HashSet<string> valueKeys = new();
+
+        foreach (SavedModifier item in snapshot.modifiers)
+        {
+            if (item == null ||
+                string.IsNullOrWhiteSpace(item.key) ||
+                !modifierKeys.Add(item.key) ||
+                !Enum.IsDefined(typeof(SkillStat), item.stat) ||
+                float.IsNaN(item.amount) ||
+                float.IsInfinity(item.amount) ||
+                item.expiresAtTurn < 1)
+            {
+                return false;
+            }
+        }
+
+        foreach (SavedValue item in snapshot.values)
+        {
+            if (item == null ||
+                string.IsNullOrWhiteSpace(item.key) ||
+                !valueKeys.Add(item.key))
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    // スキル状態の復元
+    public bool TryRestoreSnapshot(Snapshot snapshot)
+    {
+        if (!ValidateSnapshot(snapshot))
+            return false;
+
+        Clear();
+
+        if (snapshot == null)
+            return true;
+
+        foreach (SavedModifier item in snapshot.modifiers)
+        {
+            SetModifier(
+                item.key,
+                item.stat,
+                item.amount,
+                item.expiresAtTurn);
+        }
+
+        foreach (SavedValue item in snapshot.values)
+        {
+            SetValue(item.key, item.value);
+        }
+
+        return true;
     }
 }
