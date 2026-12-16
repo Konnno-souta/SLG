@@ -20,6 +20,7 @@ public sealed class CastleStageGenerator : EditorWindow
 
     // ------------------------------------------------------------ 設定
     [SerializeField] private string rootName = "3D10";
+    private int saveTarget = 0;
 
     [SerializeField] private int gridWidth = 20;
     [SerializeField] private int gridHeight = 30;
@@ -650,6 +651,7 @@ public sealed class CastleStageGenerator : EditorWindow
 
         Header("ステージ");
         Prop(so, "rootName", "プレハブ名(CSVの3D_Name)");
+        saveTarget = EditorGUILayout.Popup(new GUIContent("保存先", "共通(ベース)=3D10.prefab / 6など=3D10_Stage6.prefab(ステージ別)"), saveTarget, StageVariantSave.Targets);
         Prop(so, "gridWidth", "Width(マス)");
         Prop(so, "gridHeight", "Height(マス)");
         Prop(so, "cellSize", "Cell Size");
@@ -3431,6 +3433,11 @@ public sealed class CastleStageGenerator : EditorWindow
         }
 
         EnsureFolder("Assets/Resources/Stages");
+        if (saveTarget > 0)
+        {
+            StageVariantSave.Save(root, rootName, StageVariantSave.Targets[saveTarget], "Castle Stage Generator");
+            return;
+        }
         string path = $"Assets/Resources/Stages/{rootName}.prefab";
         if (File.Exists(path) &&
             !EditorUtility.DisplayDialog("Castle Stage Generator", $"{path} を上書きしますか?", "上書き", "やめる"))
