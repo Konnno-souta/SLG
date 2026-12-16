@@ -116,6 +116,18 @@ namespace Conversation
         [Tooltip("BGM を切り替える時のフェード時間（秒）")]
         public float bgmFadeTime = 1f;
 
+        [Header("リアクションの SE（Database の Ses の名前）")]
+        [Tooltip("リアクション（Rea1 など）が出た時に SE を鳴らす")]
+        public bool useReactionSe = true;
+        [Tooltip("リアクションごとの SE。空なら鳴らさない")]
+        public List<SlgReactionSe> reactionSes = new List<SlgReactionSe>
+        {
+            new SlgReactionSe("Rea1", "exclaim"),   // ！マーク
+            new SlgReactionSe("Rea2", "question"),  // ？マーク
+            new SlgReactionSe("Rea3", "cheer"),     // 快活マーク
+            new SlgReactionSe("Rea4", "sparkle"),   // キラキラ
+        };
+
         [Header("その他")]
         [Tooltip("会話の最初に、前の会話で出ていたキャラを全員消す")]
         public bool clearCharactersAtStart = true;
@@ -202,6 +214,8 @@ namespace Conversation
                 bgmRules = useBgm ? bgmRules : null,
                 bgmFade = bgmFadeTime,
                 knownBgms = KnownBgms(),
+                reactionSes = useReactionSe ? reactionSes : null,
+                knownSes = KnownSes(),
                 autoShowSpeakers = autoShowSpeakers,
                 knownCharacters = KnownCharacters(),
                 knownEmotes = KnownEmotes(),
@@ -249,6 +263,15 @@ namespace Conversation
                 if (b != null && b.stageId == stageId)
                     return (kind == SlgStoryKind.Intro ? b.intro : b.after) ?? "";
             return "";
+        }
+
+        HashSet<string> KnownSes()
+        {
+            var set = new HashSet<string>(System.StringComparer.OrdinalIgnoreCase);
+            if (player && player.database && player.database.ses != null)
+                foreach (var e in player.database.ses)
+                    if (e != null && e.clip && !string.IsNullOrEmpty(e.name)) set.Add(e.name.Trim());
+            return set;
         }
 
         HashSet<string> KnownBgms()

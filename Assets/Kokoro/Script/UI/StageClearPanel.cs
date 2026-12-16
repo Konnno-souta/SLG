@@ -15,8 +15,8 @@ using UnityEngine.InputSystem;
 /// ステージクリア画面（パネル）。
 ///   ・画面を暗くする
 ///   ・上に横長の帯 ＋ 金色の線 ＋ 後ろで回る魔法陣 ＋「STAGE CLEAR」の文字 ＋ キラキラ
-///   ・左下にキャラクター（MVP など）
-///   ・右下に項目（MVP / TURN など。好きなだけ増やせる）
+///   ・左下にキャラクター（メインのバトルで最後に敵を倒したキャラを自動で選ぶ）
+///   ・右下に項目（TURN など。好きなだけ増やせる）
 ///   ・出きったら右下に「閉じる」ボタン（会話パートの ログ／スキップ と同じ見た目）。押すとパネルを閉じる
 ///   ・ボタン（または決定ボタン）でフェードして閉じて、次のシーンへ
 /// 画像や部品は自動で作るので、空の GameObject に付けるだけで動く。
@@ -40,8 +40,8 @@ public class StageClearPanel : MonoBehaviour
     [Serializable]
     public class StatRow
     {
-        [Tooltip("項目名（MVP、TURN など）")]
-        public string label = "MVP";
+        [Tooltip("項目名（TURN など）")]
+        public string label = "TURN";
         [Tooltip("値（コードから SetValue で変えられる）")]
         public string value = "";
     }
@@ -128,19 +128,55 @@ public class StageClearPanel : MonoBehaviour
     public Vector2 sparkleArea = new Vector2(1300f, 520f);
     public Vector2 sparkleSizeRange = new Vector2(24f, 64f);
 
+    /// <summary>キャラ名 → ステージクリア画面に出す画像</summary>
+    [Serializable]
+    public class CharacterImage
+    {
+        [Tooltip("キャラ名（Character.csv の Name。クラン など）。Character_ID（1 など）でもいい")]
+        public string name = "";
+        [Tooltip("出す画像。空なら会話の立ち絵（Character Database）から探す")]
+        public Sprite sprite;
+        [Tooltip("このキャラだけ左右反転する")]
+        public bool flipX = false;
+    }
+
     [Header("キャラクター（左下）")]
+    [Tooltip("自動で選ばれなかった時に出す画像")]
     public Sprite character;
     public Vector2 characterPosition = new Vector2(-470f, -210f);
     [Tooltip("キャラの高さ (px)。横幅は画像に合わせる")]
     public float characterHeight = 480f;
     public bool characterFlipX = false;
 
+    [Header("キャラクターの自動選択（最後に敵を倒したキャラ）")]
+    [Tooltip("メインのバトルで最後に敵を倒したキャラを、左下に出す")]
+    public bool autoCharacter = true;
+    [Tooltip("キャラごとの画像。ここに入れた画像が一番優先される")]
+    public List<CharacterImage> characterImages = new List<CharacterImage>
+    {
+        new CharacterImage { name = "クラン" },
+        new CharacterImage { name = "ミリアルド" },
+        new CharacterImage { name = "ビット" },
+        new CharacterImage { name = "リオン" },
+        new CharacterImage { name = "エア" },
+        new CharacterImage { name = "レイ" },
+        new CharacterImage { name = "カルマ" },
+        new CharacterImage { name = "グレイス" },
+    };
+    [Tooltip("上の一覧に画像が無い時、会話の立ち絵から探す")]
+    public bool useConversationPortrait = true;
+    [Tooltip("立ち絵を探す Database（空なら ConversationPlayer の Database）")]
+    public ConversationDatabase characterDatabase;
+    [Tooltip("使う表情の名前（空なら1つ目の表情）")]
+    public string portraitExpression = "";
+
     [Header("項目（右下）")]
     public List<StatRow> rows = new List<StatRow>
     {
-        new StatRow { label = "MVP", value = "イシュマール" },
         new StatRow { label = "TURN", value = "6" },
     };
+    // 前の版で入っていた MVP の行を消したかどうか（1 = 消した）
+    [SerializeField, HideInInspector] int rowsVersion = 0;
     [Tooltip("1行目の左端の位置（画面の中心から）")]
     public Vector2 rowsPosition = new Vector2(-150f, -158f);
     [Tooltip("行の横幅")]
@@ -288,6 +324,7 @@ public class StageClearPanel : MonoBehaviour
     Image nextBadge;
     Sprite circleSprite, roundSprite;
     float emblemAngle;
+    bool characterFlipAuto;   // 自動で選んだキャラの左右反転
 
     static float Dt => Time.unscaledDeltaTime;
 
@@ -301,6 +338,7 @@ public class StageClearPanel : MonoBehaviour
     {
         if (buildInto && !buildInto.gameObject.activeSelf) buildInto.gameObject.SetActive(true);
         if (!gameObject.activeSelf) gameObject.SetActive(true);
+        if (autoCharacter) PickDefeaterCharacter();
         Build();
         Apply();
         root.gameObject.SetActive(true);
@@ -574,12 +612,108 @@ public class StageClearPanel : MonoBehaviour
     public void SetCharacter(Sprite sprite)
     {
         character = sprite;
+        characterFlipAuto = false;
         if (characterImage) ApplyCharacter();
+    }
+
+    /// <summary>キャラ名（または Character_ID）で画像を変える。見つかれば true</summary>
+    public bool SetCharacterByName(string nameOrId)
+    {
+        if (!FindCharacterSprite(nameOrId, nameOrId, out var sprite, out bool flip)) return false;
+        character = sprite;
+        characterFlipAuto = flip;
+        if (characterImage) ApplyCharacter();
+        return true;
+    }
+
+    /// <summary>最後に敵を倒したキャラの画像にする（見つからなければ今の画像のまま）</summary>
+    public void PickDefeaterCharacter()
+    {
+        var data = BattleLastDefeatTracker.LastDefeaterData;
+        if (data == null)
+        {
+            Debug.Log("[StageClearPanel] 最後に敵を倒したキャラが分からないので、Character の画像を出します", this);
+            return;
+        }
+        if (FindCharacterSprite(data.Name, data.Id, out var sprite, out bool flip))
+        {
+            character = sprite;
+            characterFlipAuto = flip;
+        }
+        else
+        {
+            Debug.LogWarning($"[StageClearPanel] 「{data.Name}」の画像がありません。Character Images に入れてください", this);
+        }
+    }
+
+    bool FindCharacterSprite(string name, string id, out Sprite sprite, out bool flip)
+    {
+        sprite = null;
+        flip = false;
+        name = name?.Trim() ?? "";
+        id = id?.Trim() ?? "";
+
+        // 1. Character Images
+        if (characterImages != null)
+            foreach (var c in characterImages)
+            {
+                if (c == null || !c.sprite || string.IsNullOrWhiteSpace(c.name)) continue;
+                string n = c.name.Trim();
+                if (n == name || (id.Length > 0 && n == id))
+                {
+                    sprite = c.sprite;
+                    flip = c.flipX;
+                    return true;
+                }
+            }
+
+        // 2. 会話の立ち絵
+        if (!useConversationPortrait) return false;
+        var db = characterDatabase;
+        if (!db)
+        {
+            var cp = conversationPlayer ? conversationPlayer : FindAnyObjectByType<ConversationPlayer>(FindObjectsInactive.Include);
+            if (cp) db = cp.database;
+        }
+        if (!db || db.characters == null) return false;
+        foreach (var ch in db.characters)
+        {
+            if (ch == null || ch.expressions == null || ch.expressions.Count == 0) continue;
+            if (ch.id?.Trim() != name && ch.displayName?.Trim() != name) continue;
+            CharacterExpression pick = ch.expressions[0];
+            if (!string.IsNullOrEmpty(portraitExpression))
+                foreach (var e in ch.expressions)
+                    if (e != null && string.Equals(e.name, portraitExpression, StringComparison.OrdinalIgnoreCase)) { pick = e; break; }
+            if (pick != null && pick.sprite)
+            {
+                sprite = pick.sprite;
+                return true;
+            }
+        }
+        return false;
     }
 
     // =========================================================================
     // Unity
     // =========================================================================
+
+    void Awake()
+    {
+        RemoveOldMvpRow();
+    }
+
+    void OnValidate()
+    {
+        RemoveOldMvpRow();
+    }
+
+    // 前の版の MVP の行を1回だけ消す（シーンに保存されている分も）
+    void RemoveOldMvpRow()
+    {
+        if (rowsVersion >= 1) return;
+        if (rows != null) rows.RemoveAll(r => r != null && r.label != null && r.label.Trim() == "MVP");
+        rowsVersion = 1;
+    }
 
     void Start()
     {
@@ -1004,7 +1138,7 @@ public class StageClearPanel : MonoBehaviour
         characterImage.sprite = character;
         float aspect = character.rect.height > 0f ? character.rect.width / character.rect.height : 1f;
         characterImage.rectTransform.sizeDelta = new Vector2(characterHeight * aspect, characterHeight);
-        characterImage.rectTransform.localScale = new Vector3(characterFlipX ? -1f : 1f, 1f, 1f);
+        characterImage.rectTransform.localScale = new Vector3(characterFlipX != characterFlipAuto ? -1f : 1f, 1f, 1f);
         characterImage.color = Color.white;
     }
 

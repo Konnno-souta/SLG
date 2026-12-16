@@ -7,9 +7,9 @@ using UnityEngine.InputSystem;
 /// <summary>
 /// デバッグ用スペクターモード(マイクラのスペクターのように、壁も床もすり抜けて自由に飛べるカメラ)。
 ///
-/// ・F8 で ON/OFF(ゲームパッドは View/Select ボタン)。
+/// ・F5 で ON/OFF(ゲームパッドは View/Select ボタン)。
 /// ・エディタで再生すると自動で使えるようになる(どのシーンでも。シーンやほかの人のスクリプトは変更しない)。
-///   使わないときは メニュー Tools > SLG > スペクターモード(F8)を自動で使う のチェックを外す。
+///   使わないときは メニュー Tools > SLG > スペクターモード(F5)を自動で使う のチェックを外す。
 ///   開発ビルド(Development Build)でも自動で使える。通常のビルドでは出てこない。
 /// ・シーンに手で置いてもよい(そのときは自動のものは作られない)。
 ///
@@ -35,9 +35,9 @@ public sealed class SpectatorCamera : MonoBehaviour
 
     [Header("操作")]
 #if ENABLE_INPUT_SYSTEM
-    [SerializeField] private Key toggleKey = Key.F8;
+    [SerializeField] private Key toggleKey = Key.F5;
 #else
-    [SerializeField] private KeyCode toggleKey = KeyCode.F8;
+    [SerializeField] private KeyCode toggleKey = KeyCode.F5;
 #endif
     [Tooltip("移動の速さ(m/秒)。ホイールで変えられる")]
     [SerializeField] private float moveSpeed = 8f;
@@ -77,17 +77,17 @@ public sealed class SpectatorCamera : MonoBehaviour
 
 #if UNITY_EDITOR
     private const string PrefKey = "SLG_SpectatorAuto";
-    [UnityEditor.MenuItem("Tools/SLG/スペクターモード(F8)を自動で使う")]
+    [UnityEditor.MenuItem("Tools/SLG/スペクターモード(F5)を自動で使う")]
     private static void ToggleAuto()
     {
         bool on = !UnityEditor.EditorPrefs.GetBool(PrefKey, true);
         UnityEditor.EditorPrefs.SetBool(PrefKey, on);
-        Debug.Log(on ? "スペクターモード: 再生中に F8 で使えます。" : "スペクターモード: 自動では用意しません。");
+        Debug.Log(on ? "スペクターモード: 再生中に F5 で使えます。" : "スペクターモード: 自動では用意しません。");
     }
-    [UnityEditor.MenuItem("Tools/SLG/スペクターモード(F8)を自動で使う", true)]
+    [UnityEditor.MenuItem("Tools/SLG/スペクターモード(F5)を自動で使う", true)]
     private static bool ToggleAutoValidate()
     {
-        UnityEditor.Menu.SetChecked("Tools/SLG/スペクターモード(F8)を自動で使う", UnityEditor.EditorPrefs.GetBool(PrefKey, true));
+        UnityEditor.Menu.SetChecked("Tools/SLG/スペクターモード(F5)を自動で使う", UnityEditor.EditorPrefs.GetBool(PrefKey, true));
         return true;
     }
 #endif
@@ -361,7 +361,7 @@ public sealed class SpectatorCamera : MonoBehaviour
         GUI.color = Color.white;
 
         var sb = new StringBuilder();
-        sb.Append("<b>スペクターモード</b>  (F8 で終了)");
+        sb.Append($"<b>スペクターモード</b>  ({toggleKey} で終了)");
         if (timeStopped) sb.Append("   <color=#ffcc44><b>時間停止中</b></color>");
         sb.Append($"\n速さ {moveSpeed:0.0} m/秒   位置 {specCam.transform.position:F1}");
         if (showHelp)

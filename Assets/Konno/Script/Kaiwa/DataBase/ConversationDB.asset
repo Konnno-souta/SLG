@@ -185,25 +185,25 @@ MonoBehaviour:
     loopEnd: 123.8
   ses:
   - name: exclaim
-    clip: {fileID: 0}
+    clip: {fileID: 8300000, guid: e335c5549b973c8458237d5985760874, type: 3}
     volume: 1
     pitch: 1
     pitchRandom: 0
     loop: 0
   - name: question
-    clip: {fileID: 0}
+    clip: {fileID: 8300000, guid: f3a5223c3c4950e4d9cd68df13fa9bbf, type: 3}
     volume: 1
     pitch: 1
     pitchRandom: 0
     loop: 0
   - name: cheer
-    clip: {fileID: 0}
+    clip: {fileID: 8300000, guid: 9280cd9086d507e44959d8cbd8c87f74, type: 3}
     volume: 0.8
     pitch: 1
     pitchRandom: 0
     loop: 0
   - name: sparkle
-    clip: {fileID: 0}
+    clip: {fileID: 8300000, guid: 7de7615726abf1349bcb2cba9249a96a, type: 3}
     volume: 1
     pitch: 1
     pitchRandom: 0

@@ -269,7 +269,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 72d9b7eba54527a4f8bb0e54964dc84b, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SpectatorCamera
-  toggleKey: 101
+  toggleKey: 98
   moveSpeed: 8
   fastMultiplier: 3
   mouseSensitivity: 0.15
@@ -359,8 +359,8 @@ MonoBehaviour:
     csv: {fileID: 0}
   chipSets:
   - {fileID: 11400000, guid: 267024dcb21467e4d8fa41a72bb1b67c, type: 2}
-  - {fileID: 11400000, guid: e7e0ec107dde2764db20eb68ff93a917, type: 2}
   - {fileID: 11400000, guid: 384a761fd3959064696398a106ab049f, type: 2}
+  - {fileID: 11400000, guid: e7e0ec107dde2764db20eb68ff93a917, type: 2}
   firstRowIsFront: 1
   csvOffset: {x: 0, y: 0}
   walkableValues: 00000000
@@ -652,7 +652,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 1015751980971883312, guid: e11ed19a9bc295f4884e457b0fc7ef13, type: 3}
       propertyPath: m_LocalPosition.x
-      value: 0
+      value: 3.34
       objectReference: {fileID: 0}
     - target: {fileID: 1015751980971883312, guid: e11ed19a9bc295f4884e457b0fc7ef13, type: 3}
       propertyPath: m_LocalPosition.y
@@ -660,7 +660,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 1015751980971883312, guid: e11ed19a9bc295f4884e457b0fc7ef13, type: 3}
       propertyPath: m_LocalPosition.z
-      value: 0
+      value: 6.74
       objectReference: {fileID: 0}
     - target: {fileID: 1015751980971883312, guid: e11ed19a9bc295f4884e457b0fc7ef13, type: 3}
       propertyPath: m_LocalRotation.w
@@ -695,7 +695,7 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: e11ed19a9bc295f4884e457b0fc7ef13, type: 3}
---- !u!1001 &6240202082701684898
+--- !u!1001 &4872680194323432755
 PrefabInstance:
   m_ObjectHideFlags: 0
   serializedVersion: 2
@@ -764,6 +764,6 @@ SceneRoots:
   - {fileID: 1963616339}
   - {fileID: 1392974176}
   - {fileID: 3432329173226781685}
-  - {fileID: 6240202082701684898}
   - {fileID: 4248593954547329396}
   - {fileID: 154876114937488620}
+  - {fileID: 4872680194323432755}

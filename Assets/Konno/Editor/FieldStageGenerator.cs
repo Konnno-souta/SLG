@@ -195,6 +195,10 @@ public sealed class FieldStageGenerator : EditorWindow
 	[SerializeField] private float treeSizeMul = 1f;
 	[Tooltip("平原・森: カメラと盤面の間にある木を、ゲーム中に自動で半透明にする")]
 	[SerializeField] private bool seeThroughTrees = true;
+	[Tooltip("森: 盤面の左右に、木・岩・小物を置かない帯を広げる(マス)。下草は置く")]
+	[SerializeField] private float forestSideClearCells = 1f;
+	[Tooltip("平原: 盤面の左右に、木・岩・小物を置かない帯を広げる(マス)。下草は置く")]
+	[SerializeField] private float plainSideClearCells = 0f;
 	[Tooltip("市街地: カメラが盤面の外に出たら、カメラと盤面の間にある家・街灯を、ゲーム中に半透明にする")]
 	[SerializeField] private bool seeThroughHouses = true;
 
@@ -411,6 +415,8 @@ public sealed class FieldStageGenerator : EditorWindow
 			Prop(so, "plantAmount", "下草の量");
 			Prop(so, "forestPropAmount", "森の小物の量");
 			Prop(so, "seeThroughTrees", "カメラと盤面の間の木を半透明にする(ゲーム中)");
+			if (type == FieldType.Forest) Prop(so, "forestSideClearCells", "盤面の左右の空き(マス。木を離す)");
+			else Prop(so, "plainSideClearCells", "盤面の左右の空き(マス。木を離す)");
 			if (GUILayout.Button("今シーンにあるステージに、木を半透明にする機能を付ける"))
 				RunAndExit(AddSeeThroughToScene);
 			Prop(so, "fixPlantColor", "下草を緑色にする(白く見えるとき)");
@@ -1947,7 +1953,7 @@ public sealed class FieldStageGenerator : EditorWindow
 					}
 				}
 				return true;
-			}, false);
+			}, false, false); // 下草は左右の空きにも置く
 		}
 
 		// 森の小物(切り株・丸太・枝・キノコ)
@@ -2069,15 +2075,18 @@ public sealed class FieldStageGenerator : EditorWindow
 	}
 
 	// 盤面の外にランダムに置く。place が false を返したらその場所は使わない
-	private void Scatter(int count, float minDist, float minOutside, System.Func<Vector3, bool> place, bool remember = true)
+	private void Scatter(int count, float minDist, float minOutside, System.Func<Vector3, bool> place, bool remember = true, bool keepSideClear = true)
 	{
 		float m = marginCells * cellSize;
 		float w = gridWidth * cellSize, h = gridHeight * cellSize;
+		// 盤面の左右に木などを置かない帯(下草は keepSideClear=false で置ける)
+		float clear = keepSideClear ? Mathf.Max(0f, type == FieldType.Forest ? forestSideClearCells : plainSideClearCells) * cellSize : 0f;
 		int done = 0;
 		for (int attempt = 0; attempt < count * 25 && done < count; attempt++)
 		{
 			Vector3 p = new Vector3(Rand(-m, w + m), groundY, Rand(-m, h + m));
 			if (OutsideDistance(p.x, p.z) < minOutside * cellSize) continue;
+			if (clear > 0f && p.z > -clear && p.z < h + clear && (p.x > -clear - minOutside * cellSize && p.x < 0f || p.x > w && p.x < w + clear + minOutside * cellSize)) continue;
 			if (remember && TooClose(p, minDist)) continue;
 			if (!place(p)) continue;
 			if (remember) placed.Add(p);
