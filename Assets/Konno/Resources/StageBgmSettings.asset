@@ -1,0 +1,45 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fad71b17d4bd44bf906cdb1ae79c256c, type: 3}
+  m_Name: StageBgmSettings
+  m_EditorClassIdentifier: 
+  fields:
+  - fieldName: 3D10
+    memo: "城"
+    clip: {fileID: 8300000, guid: dd10c5c9283ad834d92e7809d5b274cd, type: 3}
+    volume: 0.8
+  - fieldName: 3D11
+    memo: "市街地"
+    clip: {fileID: 8300000, guid: b5ecf2e85ad80b247adba0a61697b4c0, type: 3}
+    volume: 0.8
+  - fieldName: 3D12
+    memo: "平原"
+    clip: {fileID: 8300000, guid: 1f0ab99a710531447916de8c7c07b259, type: 3}
+    volume: 0.8
+  - fieldName: 3D13
+    memo: "森"
+    clip: {fileID: 8300000, guid: 7af91c34edf5b8142aa39944062ef794, type: 3}
+    volume: 0.8
+  stages:
+  - stageId: 61
+    memo: "城内中枢・ボス戦"
+    clip: {fileID: 8300000, guid: cbcc516e2f95d984aba72aeadfebd9ad, type: 3}
+    volume: 0.8
+  - stageId: 9
+    memo: "城・総合戦・ボス戦"
+    clip: {fileID: 8300000, guid: a06a914c59266b54896dcbe26b441359, type: 3}
+    volume: 0.8
+  startDelay: 0.3
+  fadeIn: 1.5
+  resumeAfterConversation: 1
+  resumeDelay: 1
+  useOptionVolume: 1

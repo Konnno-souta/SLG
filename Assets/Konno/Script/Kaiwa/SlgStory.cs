@@ -121,6 +121,17 @@ namespace Conversation
         public SlgReactionEmote(string id, string emote) { reactionId = id; this.emote = emote; }
     }
 
+    /// <summary>リアクションID → 一緒に鳴らす SE（Database の Ses の名前）</summary>
+    [Serializable]
+    public class SlgReactionSe
+    {
+        public string reactionId = "Rea1";
+        [Tooltip("鳴らす SE（Database の Ses の名前）。空なら鳴らさない")]
+        public string se = "";
+        public SlgReactionSe() { }
+        public SlgReactionSe(string id, string se) { reactionId = id; this.se = se; }
+    }
+
     /// <summary>CSV のキャラ名 → Database のキャラID（名前が同じなら不要）</summary>
     [Serializable]
     public class SlgNameAlias
@@ -160,6 +171,10 @@ namespace Conversation
         public float bgmFade = 1f;
         /// <summary>Database に登録してある BGM の名前。null なら確認しない</summary>
         public HashSet<string> knownBgms;
+        /// <summary>リアクションと一緒に鳴らす SE。null なら鳴らさない</summary>
+        public List<SlgReactionSe> reactionSes;
+        /// <summary>Database に登録してある SE の名前。null なら確認しない</summary>
+        public HashSet<string> knownSes;
         public bool placeCardAsNarration = true;
 
         /// <summary>話者が画面にいない時、空いている位置（無ければ一番長く話していないキャラの位置）に出す</summary>
@@ -336,6 +351,17 @@ namespace Conversation
             current = bgm;
         }
 
+        /// <summary>リアクションの SE の名前（無ければ null）</summary>
+        string SeForReaction(string reactionId)
+        {
+            if (reactionSes == null || string.IsNullOrEmpty(reactionId)) return null;
+            foreach (var r in reactionSes)
+                if (r != null && !string.IsNullOrEmpty(r.se)
+                    && string.Equals(r.reactionId?.Trim(), reactionId.Trim(), StringComparison.OrdinalIgnoreCase))
+                    return r.se.Trim();
+            return null;
+        }
+
         string BgmForBackground(string background)
         {
             if (backgroundBgms == null || string.IsNullOrEmpty(background)) return null;
@@ -415,6 +441,7 @@ namespace Conversation
                 ApplyIllusts(sb, row, slots, faces, label);
 
                 // 2. リアクション（その位置のキャラの頭の上）
+                var rowSes = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
                 for (int k = 0; k < 3; k++)
                 {
                     string emote = EmoteFor(row.reactions[k]);
@@ -425,6 +452,17 @@ namespace Conversation
                         continue;
                     }
                     sb.Append("@emote ").Append(slots[k]).Append(' ').Append(emote).Append('\n');
+
+                    // リアクションの SE（同じ行で同じ SE は1回だけ）
+                    string se = SeForReaction(row.reactions[k]);
+                    if (string.IsNullOrEmpty(se) || rowSes.Contains(se)) continue;
+                    rowSes.Add(se);
+                    if (knownSes != null && !knownSes.Contains(se))
+                    {
+                        warnings.Add($"{label}: SE「{se}」が Database の Ses にありません（鳴らしません）");
+                        continue;
+                    }
+                    sb.Append("@se ").Append(se).Append('\n');
                 }
 
                 // 3. 演出メモ（画面暗転 など）

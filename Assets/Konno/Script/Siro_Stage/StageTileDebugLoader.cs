@@ -120,7 +120,11 @@ public sealed class StageTileDebugLoader : MonoBehaviour
         }
 
         // タイル配置(通行可否+マップチップ)
-        tileMap.Apply(id, cfg.FieldName, grid, fieldInstance != null ? fieldInstance.transform : debugRoot.transform);
+        // ステージ別のプレハブ(3D10_Stage6 など)でも、マップチップは元のフィールド(3D10)のものを使う
+        string chipField = cfg.FieldName;
+        int cut = chipField.IndexOf("_Stage", System.StringComparison.Ordinal);
+        if (cut > 0) chipField = chipField.Substring(0, cut);
+        tileMap.Apply(id, chipField, grid, fieldInstance != null ? fieldInstance.transform : debugRoot.transform);
         tileMap.ResolveUnitConflicts(id, charaLayoutCsv);
 
         int units = showUnits ? PlaceUnitMarkers(id) : 0;
@@ -128,6 +132,7 @@ public sealed class StageTileDebugLoader : MonoBehaviour
         if (fitCamera) FitCamera();
 
         status = $"StageID {id} / {cfg.FieldName} {cfg.Memo} / {cfg.Width}×{cfg.Height} / ユニット{units}体";
+        StageBgmPlayer.Request(id, cfg.FieldName); // ステージに合わせてBGMを切り替える
         Debug.Log("タイルデバッグ: " + status, this);
     }
 
