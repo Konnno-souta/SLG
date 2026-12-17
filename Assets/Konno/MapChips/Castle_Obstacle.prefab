@@ -1,5 +1,37 @@
 %YAML 1.1
 %TAG !u! tag:unity3d.com,2011:
+--- !u!1 &104105384348775292
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 2326631416886788671}
+  m_Layer: 0
+  m_Name: Siro_Kabe_Trim40
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 4
+  m_IsActive: 1
+--- !u!4 &2326631416886788671
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 104105384348775292}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 1, z: 0, w: -0.00000004371139}
+  m_LocalPosition: {x: 0, y: -0.03, z: -0.3156898}
+  m_LocalScale: {x: 1.6099561, y: 14.489605, z: 1.6099561}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 6389411936187072037}
+  m_Father: {fileID: 4991994902429393228}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &451543611991526923
 GameObject:
   m_ObjectHideFlags: 0
@@ -65,7 +97,7 @@ Transform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
-  - {fileID: 3461381074761133091}
+  - {fileID: 2326631416886788671}
   m_Father: {fileID: 4993873980398381077}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &716584002501917753
@@ -99,70 +131,6 @@ Transform:
   m_Children:
   - {fileID: 1564723076390205140}
   m_Father: {fileID: 4993873980398381077}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1 &956929132545454057
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 2789649523399358263}
-  m_Layer: 0
-  m_Name: Siro_Kabe_Trim40
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 4
-  m_IsActive: 1
---- !u!4 &2789649523399358263
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 956929132545454057}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0.7071068, z: 0, w: 0.7071068}
-  m_LocalPosition: {x: 0.3156898, y: -0.03, z: 0}
-  m_LocalScale: {x: 1.6099561, y: 14.489605, z: 1.6099561}
-  m_ConstrainProportionsScale: 0
-  m_Children:
-  - {fileID: 588766540779741177}
-  m_Father: {fileID: 8016669692367203399}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1 &3095879455139971110
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 2824048140698481868}
-  m_Layer: 0
-  m_Name: Siro_Kabe_Trim40
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 4
-  m_IsActive: 1
---- !u!4 &2824048140698481868
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 3095879455139971110}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: -0.7071068, z: 0, w: 0.7071068}
-  m_LocalPosition: {x: -0.3156898, y: -0.03, z: 0}
-  m_LocalScale: {x: 1.6099561, y: 14.489605, z: 1.6099561}
-  m_ConstrainProportionsScale: 0
-  m_Children:
-  - {fileID: 2789197665370306580}
-  m_Father: {fileID: 3354166623334477163}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &3195838555864545321
 GameObject:
@@ -225,10 +193,10 @@ Transform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
-  - {fileID: 2824048140698481868}
+  - {fileID: 6317436507569459526}
   m_Father: {fileID: 4993873980398381077}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1 &4104056102499899689
+--- !u!1 &4606674184098659905
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -236,7 +204,7 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 3461381074761133091}
+  - component: {fileID: 6317436507569459526}
   m_Layer: 0
   m_Name: Siro_Kabe_Trim40
   m_TagString: Untagged
@@ -244,21 +212,21 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 4
   m_IsActive: 1
---- !u!4 &3461381074761133091
+--- !u!4 &6317436507569459526
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 4104056102499899689}
+  m_GameObject: {fileID: 4606674184098659905}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 1, z: 0, w: -0.00000004371139}
-  m_LocalPosition: {x: 0, y: -0.03, z: -0.3156898}
+  m_LocalRotation: {x: 0, y: -0.7071068, z: 0, w: 0.7071068}
+  m_LocalPosition: {x: -0.3156898, y: -0.03, z: 0}
   m_LocalScale: {x: 1.6099561, y: 14.489605, z: 1.6099561}
   m_ConstrainProportionsScale: 0
   m_Children:
-  - {fileID: 2269103581979892407}
-  m_Father: {fileID: 4991994902429393228}
+  - {fileID: 7930785004862293585}
+  m_Father: {fileID: 3354166623334477163}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &4845175725862536640
 GameObject:
@@ -292,6 +260,38 @@ Transform:
   - {fileID: 1428215893698336999}
   m_Father: {fileID: 4993873980398381077}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &6478744925168231420
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1257815619069709391}
+  m_Layer: 0
+  m_Name: Siro_Kabe_Trim40
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 4
+  m_IsActive: 1
+--- !u!4 &1257815619069709391
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6478744925168231420}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0.7071068, z: 0, w: 0.7071068}
+  m_LocalPosition: {x: 0.3156898, y: -0.03, z: 0}
+  m_LocalScale: {x: 1.6099561, y: 14.489605, z: 1.6099561}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 4909509185422279021}
+  m_Father: {fileID: 8016669692367203399}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &8133480588754577822
 GameObject:
   m_ObjectHideFlags: 0
@@ -321,7 +321,7 @@ Transform:
   m_LocalScale: {x: 0.25, y: 0.25, z: 0.25}
   m_ConstrainProportionsScale: 0
   m_Children:
-  - {fileID: 639584768837069576}
+  - {fileID: 132071792738219200}
   m_Father: {fileID: 2257885101052412783}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &8516896868254999922
@@ -353,10 +353,10 @@ Transform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
-  - {fileID: 2789649523399358263}
+  - {fileID: 1257815619069709391}
   m_Father: {fileID: 4993873980398381077}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1001 &622460636759499383
+--- !u!1001 &114306102077472191
 PrefabInstance:
   m_ObjectHideFlags: 0
   serializedVersion: 2
@@ -421,10 +421,232 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: c863f656782d099438e2f1ba789301c8, type: 3}
---- !u!4 &639584768837069576 stripped
+--- !u!4 &132071792738219200 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 18909760996641151, guid: c863f656782d099438e2f1ba789301c8, type: 3}
-  m_PrefabInstance: {fileID: 622460636759499383}
+  m_PrefabInstance: {fileID: 114306102077472191}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1001 &656134785592895633
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 1257815619069709391}
+    m_Modifications:
+    - target: {fileID: 1584673820734284320, guid: cc0f0a10ebf70144eb6db588cce6d51b, type: 3}
+      propertyPath: m_StaticEditorFlags
+      value: 4
+      objectReference: {fileID: 0}
+    - target: {fileID: 4266322746307232052, guid: cc0f0a10ebf70144eb6db588cce6d51b, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: b26018874e392f7409940812a7b6e64e, type: 2}
+    - target: {fileID: 5564509102141762044, guid: cc0f0a10ebf70144eb6db588cce6d51b, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5564509102141762044, guid: cc0f0a10ebf70144eb6db588cce6d51b, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5564509102141762044, guid: cc0f0a10ebf70144eb6db588cce6d51b, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: -3.637979e-12
+      objectReference: {fileID: 0}
+    - target: {fileID: 5564509102141762044, guid: cc0f0a10ebf70144eb6db588cce6d51b, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 5564509102141762044, guid: cc0f0a10ebf70144eb6db588cce6d51b, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5564509102141762044, guid: cc0f0a10ebf70144eb6db588cce6d51b, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5564509102141762044, guid: cc0f0a10ebf70144eb6db588cce6d51b, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5564509102141762044, guid: cc0f0a10ebf70144eb6db588cce6d51b, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5564509102141762044, guid: cc0f0a10ebf70144eb6db588cce6d51b, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5564509102141762044, guid: cc0f0a10ebf70144eb6db588cce6d51b, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8419478305664919297, guid: cc0f0a10ebf70144eb6db588cce6d51b, type: 3}
+      propertyPath: m_Name
+      value: Siro_Kabe_Trim40
+      objectReference: {fileID: 0}
+    - target: {fileID: 8419478305664919297, guid: cc0f0a10ebf70144eb6db588cce6d51b, type: 3}
+      propertyPath: m_StaticEditorFlags
+      value: 4
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: cc0f0a10ebf70144eb6db588cce6d51b, type: 3}
+--- !u!4 &4909509185422279021 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 5564509102141762044, guid: cc0f0a10ebf70144eb6db588cce6d51b, type: 3}
+  m_PrefabInstance: {fileID: 656134785592895633}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1001 &1554546466767525849
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 2326631416886788671}
+    m_Modifications:
+    - target: {fileID: 1584673820734284320, guid: cc0f0a10ebf70144eb6db588cce6d51b, type: 3}
+      propertyPath: m_StaticEditorFlags
+      value: 4
+      objectReference: {fileID: 0}
+    - target: {fileID: 4266322746307232052, guid: cc0f0a10ebf70144eb6db588cce6d51b, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: b26018874e392f7409940812a7b6e64e, type: 2}
+    - target: {fileID: 5564509102141762044, guid: cc0f0a10ebf70144eb6db588cce6d51b, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5564509102141762044, guid: cc0f0a10ebf70144eb6db588cce6d51b, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5564509102141762044, guid: cc0f0a10ebf70144eb6db588cce6d51b, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: -3.637979e-12
+      objectReference: {fileID: 0}
+    - target: {fileID: 5564509102141762044, guid: cc0f0a10ebf70144eb6db588cce6d51b, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 5564509102141762044, guid: cc0f0a10ebf70144eb6db588cce6d51b, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5564509102141762044, guid: cc0f0a10ebf70144eb6db588cce6d51b, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5564509102141762044, guid: cc0f0a10ebf70144eb6db588cce6d51b, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5564509102141762044, guid: cc0f0a10ebf70144eb6db588cce6d51b, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5564509102141762044, guid: cc0f0a10ebf70144eb6db588cce6d51b, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5564509102141762044, guid: cc0f0a10ebf70144eb6db588cce6d51b, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8419478305664919297, guid: cc0f0a10ebf70144eb6db588cce6d51b, type: 3}
+      propertyPath: m_Name
+      value: Siro_Kabe_Trim40
+      objectReference: {fileID: 0}
+    - target: {fileID: 8419478305664919297, guid: cc0f0a10ebf70144eb6db588cce6d51b, type: 3}
+      propertyPath: m_StaticEditorFlags
+      value: 4
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: cc0f0a10ebf70144eb6db588cce6d51b, type: 3}
+--- !u!4 &6389411936187072037 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 5564509102141762044, guid: cc0f0a10ebf70144eb6db588cce6d51b, type: 3}
+  m_PrefabInstance: {fileID: 1554546466767525849}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1001 &2537450162219495341
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 6317436507569459526}
+    m_Modifications:
+    - target: {fileID: 1584673820734284320, guid: cc0f0a10ebf70144eb6db588cce6d51b, type: 3}
+      propertyPath: m_StaticEditorFlags
+      value: 4
+      objectReference: {fileID: 0}
+    - target: {fileID: 4266322746307232052, guid: cc0f0a10ebf70144eb6db588cce6d51b, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: b26018874e392f7409940812a7b6e64e, type: 2}
+    - target: {fileID: 5564509102141762044, guid: cc0f0a10ebf70144eb6db588cce6d51b, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5564509102141762044, guid: cc0f0a10ebf70144eb6db588cce6d51b, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5564509102141762044, guid: cc0f0a10ebf70144eb6db588cce6d51b, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: -3.637979e-12
+      objectReference: {fileID: 0}
+    - target: {fileID: 5564509102141762044, guid: cc0f0a10ebf70144eb6db588cce6d51b, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 5564509102141762044, guid: cc0f0a10ebf70144eb6db588cce6d51b, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5564509102141762044, guid: cc0f0a10ebf70144eb6db588cce6d51b, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5564509102141762044, guid: cc0f0a10ebf70144eb6db588cce6d51b, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5564509102141762044, guid: cc0f0a10ebf70144eb6db588cce6d51b, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5564509102141762044, guid: cc0f0a10ebf70144eb6db588cce6d51b, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5564509102141762044, guid: cc0f0a10ebf70144eb6db588cce6d51b, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8419478305664919297, guid: cc0f0a10ebf70144eb6db588cce6d51b, type: 3}
+      propertyPath: m_Name
+      value: Siro_Kabe_Trim40
+      objectReference: {fileID: 0}
+    - target: {fileID: 8419478305664919297, guid: cc0f0a10ebf70144eb6db588cce6d51b, type: 3}
+      propertyPath: m_StaticEditorFlags
+      value: 4
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: cc0f0a10ebf70144eb6db588cce6d51b, type: 3}
+--- !u!4 &7930785004862293585 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 5564509102141762044, guid: cc0f0a10ebf70144eb6db588cce6d51b, type: 3}
+  m_PrefabInstance: {fileID: 2537450162219495341}
   m_PrefabAsset: {fileID: 0}
 --- !u!1001 &2607665723923760196
 PrefabInstance:
@@ -499,226 +721,4 @@ PrefabInstance:
 Transform:
   m_CorrespondingSourceObject: {fileID: 5564509102141762044, guid: cc0f0a10ebf70144eb6db588cce6d51b, type: 3}
   m_PrefabInstance: {fileID: 2607665723923760196}
-  m_PrefabAsset: {fileID: 0}
---- !u!1001 &4977220340432877061
-PrefabInstance:
-  m_ObjectHideFlags: 0
-  serializedVersion: 2
-  m_Modification:
-    serializedVersion: 3
-    m_TransformParent: {fileID: 2789649523399358263}
-    m_Modifications:
-    - target: {fileID: 1584673820734284320, guid: cc0f0a10ebf70144eb6db588cce6d51b, type: 3}
-      propertyPath: m_StaticEditorFlags
-      value: 4
-      objectReference: {fileID: 0}
-    - target: {fileID: 4266322746307232052, guid: cc0f0a10ebf70144eb6db588cce6d51b, type: 3}
-      propertyPath: 'm_Materials.Array.data[0]'
-      value: 
-      objectReference: {fileID: 2100000, guid: b26018874e392f7409940812a7b6e64e, type: 2}
-    - target: {fileID: 5564509102141762044, guid: cc0f0a10ebf70144eb6db588cce6d51b, type: 3}
-      propertyPath: m_LocalPosition.x
-      value: -0
-      objectReference: {fileID: 0}
-    - target: {fileID: 5564509102141762044, guid: cc0f0a10ebf70144eb6db588cce6d51b, type: 3}
-      propertyPath: m_LocalPosition.y
-      value: -0
-      objectReference: {fileID: 0}
-    - target: {fileID: 5564509102141762044, guid: cc0f0a10ebf70144eb6db588cce6d51b, type: 3}
-      propertyPath: m_LocalPosition.z
-      value: -3.637979e-12
-      objectReference: {fileID: 0}
-    - target: {fileID: 5564509102141762044, guid: cc0f0a10ebf70144eb6db588cce6d51b, type: 3}
-      propertyPath: m_LocalRotation.w
-      value: 1
-      objectReference: {fileID: 0}
-    - target: {fileID: 5564509102141762044, guid: cc0f0a10ebf70144eb6db588cce6d51b, type: 3}
-      propertyPath: m_LocalRotation.x
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 5564509102141762044, guid: cc0f0a10ebf70144eb6db588cce6d51b, type: 3}
-      propertyPath: m_LocalRotation.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 5564509102141762044, guid: cc0f0a10ebf70144eb6db588cce6d51b, type: 3}
-      propertyPath: m_LocalRotation.z
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 5564509102141762044, guid: cc0f0a10ebf70144eb6db588cce6d51b, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.x
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 5564509102141762044, guid: cc0f0a10ebf70144eb6db588cce6d51b, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 5564509102141762044, guid: cc0f0a10ebf70144eb6db588cce6d51b, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.z
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 8419478305664919297, guid: cc0f0a10ebf70144eb6db588cce6d51b, type: 3}
-      propertyPath: m_Name
-      value: Siro_Kabe_Trim40
-      objectReference: {fileID: 0}
-    - target: {fileID: 8419478305664919297, guid: cc0f0a10ebf70144eb6db588cce6d51b, type: 3}
-      propertyPath: m_StaticEditorFlags
-      value: 4
-      objectReference: {fileID: 0}
-    m_RemovedComponents: []
-    m_RemovedGameObjects: []
-    m_AddedGameObjects: []
-    m_AddedComponents: []
-  m_SourcePrefab: {fileID: 100100000, guid: cc0f0a10ebf70144eb6db588cce6d51b, type: 3}
---- !u!4 &588766540779741177 stripped
-Transform:
-  m_CorrespondingSourceObject: {fileID: 5564509102141762044, guid: cc0f0a10ebf70144eb6db588cce6d51b, type: 3}
-  m_PrefabInstance: {fileID: 4977220340432877061}
-  m_PrefabAsset: {fileID: 0}
---- !u!1001 &5927970917843743563
-PrefabInstance:
-  m_ObjectHideFlags: 0
-  serializedVersion: 2
-  m_Modification:
-    serializedVersion: 3
-    m_TransformParent: {fileID: 3461381074761133091}
-    m_Modifications:
-    - target: {fileID: 1584673820734284320, guid: cc0f0a10ebf70144eb6db588cce6d51b, type: 3}
-      propertyPath: m_StaticEditorFlags
-      value: 4
-      objectReference: {fileID: 0}
-    - target: {fileID: 4266322746307232052, guid: cc0f0a10ebf70144eb6db588cce6d51b, type: 3}
-      propertyPath: 'm_Materials.Array.data[0]'
-      value: 
-      objectReference: {fileID: 2100000, guid: b26018874e392f7409940812a7b6e64e, type: 2}
-    - target: {fileID: 5564509102141762044, guid: cc0f0a10ebf70144eb6db588cce6d51b, type: 3}
-      propertyPath: m_LocalPosition.x
-      value: -0
-      objectReference: {fileID: 0}
-    - target: {fileID: 5564509102141762044, guid: cc0f0a10ebf70144eb6db588cce6d51b, type: 3}
-      propertyPath: m_LocalPosition.y
-      value: -0
-      objectReference: {fileID: 0}
-    - target: {fileID: 5564509102141762044, guid: cc0f0a10ebf70144eb6db588cce6d51b, type: 3}
-      propertyPath: m_LocalPosition.z
-      value: -3.637979e-12
-      objectReference: {fileID: 0}
-    - target: {fileID: 5564509102141762044, guid: cc0f0a10ebf70144eb6db588cce6d51b, type: 3}
-      propertyPath: m_LocalRotation.w
-      value: 1
-      objectReference: {fileID: 0}
-    - target: {fileID: 5564509102141762044, guid: cc0f0a10ebf70144eb6db588cce6d51b, type: 3}
-      propertyPath: m_LocalRotation.x
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 5564509102141762044, guid: cc0f0a10ebf70144eb6db588cce6d51b, type: 3}
-      propertyPath: m_LocalRotation.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 5564509102141762044, guid: cc0f0a10ebf70144eb6db588cce6d51b, type: 3}
-      propertyPath: m_LocalRotation.z
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 5564509102141762044, guid: cc0f0a10ebf70144eb6db588cce6d51b, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.x
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 5564509102141762044, guid: cc0f0a10ebf70144eb6db588cce6d51b, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 5564509102141762044, guid: cc0f0a10ebf70144eb6db588cce6d51b, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.z
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 8419478305664919297, guid: cc0f0a10ebf70144eb6db588cce6d51b, type: 3}
-      propertyPath: m_Name
-      value: Siro_Kabe_Trim40
-      objectReference: {fileID: 0}
-    - target: {fileID: 8419478305664919297, guid: cc0f0a10ebf70144eb6db588cce6d51b, type: 3}
-      propertyPath: m_StaticEditorFlags
-      value: 4
-      objectReference: {fileID: 0}
-    m_RemovedComponents: []
-    m_RemovedGameObjects: []
-    m_AddedGameObjects: []
-    m_AddedComponents: []
-  m_SourcePrefab: {fileID: 100100000, guid: cc0f0a10ebf70144eb6db588cce6d51b, type: 3}
---- !u!4 &2269103581979892407 stripped
-Transform:
-  m_CorrespondingSourceObject: {fileID: 5564509102141762044, guid: cc0f0a10ebf70144eb6db588cce6d51b, type: 3}
-  m_PrefabInstance: {fileID: 5927970917843743563}
-  m_PrefabAsset: {fileID: 0}
---- !u!1001 &7749608591457817064
-PrefabInstance:
-  m_ObjectHideFlags: 0
-  serializedVersion: 2
-  m_Modification:
-    serializedVersion: 3
-    m_TransformParent: {fileID: 2824048140698481868}
-    m_Modifications:
-    - target: {fileID: 1584673820734284320, guid: cc0f0a10ebf70144eb6db588cce6d51b, type: 3}
-      propertyPath: m_StaticEditorFlags
-      value: 4
-      objectReference: {fileID: 0}
-    - target: {fileID: 4266322746307232052, guid: cc0f0a10ebf70144eb6db588cce6d51b, type: 3}
-      propertyPath: 'm_Materials.Array.data[0]'
-      value: 
-      objectReference: {fileID: 2100000, guid: b26018874e392f7409940812a7b6e64e, type: 2}
-    - target: {fileID: 5564509102141762044, guid: cc0f0a10ebf70144eb6db588cce6d51b, type: 3}
-      propertyPath: m_LocalPosition.x
-      value: -0
-      objectReference: {fileID: 0}
-    - target: {fileID: 5564509102141762044, guid: cc0f0a10ebf70144eb6db588cce6d51b, type: 3}
-      propertyPath: m_LocalPosition.y
-      value: -0
-      objectReference: {fileID: 0}
-    - target: {fileID: 5564509102141762044, guid: cc0f0a10ebf70144eb6db588cce6d51b, type: 3}
-      propertyPath: m_LocalPosition.z
-      value: -3.637979e-12
-      objectReference: {fileID: 0}
-    - target: {fileID: 5564509102141762044, guid: cc0f0a10ebf70144eb6db588cce6d51b, type: 3}
-      propertyPath: m_LocalRotation.w
-      value: 1
-      objectReference: {fileID: 0}
-    - target: {fileID: 5564509102141762044, guid: cc0f0a10ebf70144eb6db588cce6d51b, type: 3}
-      propertyPath: m_LocalRotation.x
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 5564509102141762044, guid: cc0f0a10ebf70144eb6db588cce6d51b, type: 3}
-      propertyPath: m_LocalRotation.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 5564509102141762044, guid: cc0f0a10ebf70144eb6db588cce6d51b, type: 3}
-      propertyPath: m_LocalRotation.z
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 5564509102141762044, guid: cc0f0a10ebf70144eb6db588cce6d51b, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.x
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 5564509102141762044, guid: cc0f0a10ebf70144eb6db588cce6d51b, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 5564509102141762044, guid: cc0f0a10ebf70144eb6db588cce6d51b, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.z
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 8419478305664919297, guid: cc0f0a10ebf70144eb6db588cce6d51b, type: 3}
-      propertyPath: m_Name
-      value: Siro_Kabe_Trim40
-      objectReference: {fileID: 0}
-    - target: {fileID: 8419478305664919297, guid: cc0f0a10ebf70144eb6db588cce6d51b, type: 3}
-      propertyPath: m_StaticEditorFlags
-      value: 4
-      objectReference: {fileID: 0}
-    m_RemovedComponents: []
-    m_RemovedGameObjects: []
-    m_AddedGameObjects: []
-    m_AddedComponents: []
-  m_SourcePrefab: {fileID: 100100000, guid: cc0f0a10ebf70144eb6db588cce6d51b, type: 3}
---- !u!4 &2789197665370306580 stripped
-Transform:
-  m_CorrespondingSourceObject: {fileID: 5564509102141762044, guid: cc0f0a10ebf70144eb6db588cce6d51b, type: 3}
-  m_PrefabInstance: {fileID: 7749608591457817064}
   m_PrefabAsset: {fileID: 0}

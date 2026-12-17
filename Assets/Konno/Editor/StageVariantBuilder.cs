@@ -126,6 +126,9 @@ public sealed class StageVariantBuilder : EditorWindow
                     e.FindPropertyRelative("stageId").stringValue = id;
                     e.FindPropertyRelative("csv").objectReferenceValue = layout;
                 }
+                // 城のCSVに柱(3)があれば、地形プレハブの太い柱を隠してCSVの位置に柱を立てる
+                SerializedProperty hp = so.FindProperty("hideFieldPillars");
+                if (hp != null) hp.boolValue = layout != null && baseField == "3D10" && HasValue(layout, 3);
                 SerializedProperty cp = so.FindProperty("chipSets");
                 cp.arraySize = chipSets.Count;
                 for (int i = 0; i < chipSets.Count; i++) cp.GetArrayElementAtIndex(i).objectReferenceValue = chipSets[i];
@@ -152,6 +155,17 @@ public sealed class StageVariantBuilder : EditorWindow
     {
         int i = field.IndexOf("_Stage", System.StringComparison.Ordinal);
         return i > 0 ? field.Substring(0, i) : field;
+    }
+
+    private static bool HasValue(TextAsset csv, int value)
+    {
+        try
+        {
+            int[,] t = StageTileMapApplier.Parse(csv.text);
+            foreach (int v in t) if (v == value) return true;
+        }
+        catch (System.Exception) { }
+        return false;
     }
 
     private static TextAsset FindLayout(string id)

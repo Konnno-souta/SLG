@@ -4160,6 +4160,7 @@ MonoBehaviour:
   - stageId: 6
     csv: {fileID: 4900000, guid: 2a6c86e5348c62240b54bf9451d4fc78, type: 3}
   chipSets:
+  - {fileID: 11400000, guid: b38490a73f7f7fc41a338e2b2b456040, type: 2}
   - {fileID: 11400000, guid: f82cecd7cfa046b489a189d8fc83343a, type: 2}
   - {fileID: 11400000, guid: 384a761fd3959064696398a106ab049f, type: 2}
   - {fileID: 11400000, guid: a7c8a575629c7e744a67a70405c45e30, type: 2}
@@ -4172,6 +4173,7 @@ MonoBehaviour:
   buildVisuals: 1
   hideGridTilesOnBlocked: 1
   hideDecorOnBlocked: 1
+  hideFieldPillars: 0
   combineMeshes: 1
   hideAllBoardEdgeChips: 1
   openBlockedSpawnCells: 1
@@ -4189,7 +4191,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::StageAutoSetup
   stageId: 6
   fieldName: 3D10
-  charaLayoutCsv: {fileID: 4900000, guid: 01e73bc49a473ca48ad88c23ee490a9a, type: 3}
+  charaLayoutCsv: {fileID: 4900000, guid: 3157967c4a040f84c9ccb25783019b59, type: 3}
 --- !u!1 &643252651555889831
 GameObject:
   m_ObjectHideFlags: 0

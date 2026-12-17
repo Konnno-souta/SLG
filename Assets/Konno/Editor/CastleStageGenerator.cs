@@ -90,6 +90,8 @@ public sealed class CastleStageGenerator : EditorWindow
     [SerializeField] private float doorFlankOutCells = 0.2f;
 
 
+    [Tooltip("オフにすると柱(四隅・絨毯の両側)を1本も置かない")]
+    [SerializeField] private bool placePillars = true;
     [SerializeField] private GameObject pillarPrefab;
     [SerializeField] private float pillarSizeCells = 0.8f;
     [SerializeField] private bool cornerPillars = true;
@@ -740,6 +742,9 @@ public sealed class CastleStageGenerator : EditorWindow
         Prop(so, "doorOffset", "扉の前後の微調整(m。+で奥へ)");
 
         Header("柱");
+        Prop(so, "placePillars", "柱を置く");
+        if (placePillars)
+        {
         Prop(so, "pillarPrefab", "柱のプレハブ");
         Prop(so, "pillarSizeCells", "柱の太さ(マス)");
         Prop(so, "cornerPillars", "四隅に置く");
@@ -762,6 +767,7 @@ public sealed class CastleStageGenerator : EditorWindow
         {
             Prop(so, "cornerPillarFullHeight", "  四隅の柱を壁と同じ高さに");
             Prop(so, "cornerPillarThickMul", "  四隅の柱の太さ(壁の厚みの倍率)");
+        }
         }
 
         Header("絨毯");
@@ -3066,7 +3072,7 @@ public sealed class CastleStageGenerator : EditorWindow
 
     private void BuildPillars(Transform parent, float wallThickness, StringBuilder log)
     {
-        if (pillarPrefab == null) return;
+        if (!placePillars || pillarPrefab == null) return;
         Piece pillar = Measure(pillarPrefab, false);
         float foot = Mathf.Max(0.001f, Mathf.Max(pillar.bounds.size.x, pillar.bounds.size.z));
 

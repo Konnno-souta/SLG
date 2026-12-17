@@ -124,6 +124,9 @@ public sealed class StageTileDebugLoader : MonoBehaviour
         string chipField = cfg.FieldName;
         int cut = chipField.IndexOf("_Stage", System.StringComparison.Ordinal);
         if (cut > 0) chipField = chipField.Substring(0, cut);
+        // ステージ別のプレハブに「柱を全部隠す」設定があれば、それに合わせる
+        StageTileMapApplier own = fieldInstance != null ? fieldInstance.GetComponent<StageTileMapApplier>() : null;
+        tileMap.CopyPillarSettingsFrom(own);
         tileMap.Apply(id, chipField, grid, fieldInstance != null ? fieldInstance.transform : debugRoot.transform);
         tileMap.ResolveUnitConflicts(id, charaLayoutCsv);
 
