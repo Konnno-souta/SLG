@@ -43,13 +43,23 @@ public sealed class TileChipSet : ScriptableObject
         public bool fitToCell;
 
         [Tooltip("幅(マスに対する割合)")]
-        [Range(0.1f, 2f)] public float fitFootprint = 0.8f;
+        [Range(0.1f, 4f)] public float fitFootprint = 0.8f;
 
         [Tooltip("高さ(m)。0なら幅に合わせた比率のまま")]
         [Min(0f)] public float fitHeight;
 
         [Tooltip("置くときの向き(Y回転・度)。randomRotate がオフのとき")]
         public float rotationY;
+
+        [Header("壁の奥(床に面していないマス)")]
+        [Tooltip("オン: 床(通れるマス)のとなりにあるマスだけにこのチップを置く。奥のマスは下の「奥のマス用」を置く(壁が平らな台のように見えるのを防ぐ)")]
+        public bool onlyNextToFloor;
+
+        [Tooltip("奥のマスに置く物(暗い板など)。空なら何も置かない")]
+        public GameObject innerPrefab;
+
+        [Tooltip("奥のマスに置く物の高さ(m)")]
+        [Min(0.001f)] public float innerHeight = 0.06f;
 
         [Header("固まりに置く大きなプレハブ(任意)")]
         [Tooltip("同じ値が bigSize×bigSize で固まっている所に、1つだけ置く(家・大木など)")]

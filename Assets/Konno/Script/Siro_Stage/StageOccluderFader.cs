@@ -19,7 +19,7 @@ public sealed class StageOccluderFader : MonoBehaviour
     [SerializeField] private Vector2 boardMin = Vector2.zero;
     [SerializeField] private Vector2 boardMax = new Vector2(20f, 30f);
 
-    public enum Mode { カメラが外に出たときだけ, さえぎる木を常に }
+    public enum Mode { カメラが外に出たときだけ, さえぎる木を常に, さえぎる物とカメラの近くの物 }
     [Header("いつ透かすか")]
     [Tooltip("カメラが外に出たときだけ: カメラが盤面の外(その辺の外側)に出たら、その側でカメラより盤面寄りにある木を透かす。\nさえぎる木を常に: カメラの位置に関係なく、盤面やユニットを隠している木を透かす")]
     [SerializeField] private Mode mode = Mode.カメラが外に出たときだけ;
@@ -56,6 +56,12 @@ public sealed class StageOccluderFader : MonoBehaviour
     [Tooltip("ほかに見えていてほしい物(手で追加)")]
     [SerializeField] private List<Transform> extraTargets = new List<Transform>();
 
+    [Header("カメラの近く(モード: さえぎる物とカメラの近くの物)")]
+    [Tooltip("カメラが見ている先(画面の真ん中の地面)も見張り点にする")]
+    [SerializeField] private bool watchLookPoint = true;
+    [Tooltip("カメラからこの距離(m)より近い物は透かす(屋根がカメラの目の前に来たとき用)")]
+    [SerializeField, Min(0f)] private float nearDistance = 7f;
+
     private sealed class Item
     {
         public Transform root;
@@ -71,6 +77,8 @@ public sealed class StageOccluderFader : MonoBehaviour
     private readonly Dictionary<Material, Material> fadedCache = new Dictionary<Material, Material>();
     private float nextCheck, nextCollect;
     private Camera cam;
+
+    public void SetMode(Mode m) => mode = m;
 
     public void Configure(Vector2 min, Vector2 max)
     {
@@ -96,7 +104,7 @@ public sealed class StageOccluderFader : MonoBehaviour
         var groups = new List<Transform>();
         foreach (string n in targetGroups)
             if (!string.IsNullOrEmpty(n)) FindAll(transform, n, groups);
-        if (includeTileChips) FindAll(transform, "TileChips", groups);
+        if (includeTileChips) FindPrefix(transform, "TileChips", groups); // 焼き込み(TileChips_Baked_…)も含む
         foreach (Transform g in groups)
             foreach (Transform child in g)
             {
@@ -114,6 +122,18 @@ public sealed class StageOccluderFader : MonoBehaviour
             }
         nextCollect = Time.unscaledTime + 3f;
     }
+
+    private static void FindPrefix(Transform t, string prefix, List<Transform> result)
+    {
+        foreach (Transform c in t)
+        {
+            if (c.name.StartsWith(prefix, System.StringComparison.Ordinal)) result.Add(c);
+            else FindPrefix(c, prefix, result);
+        }
+    }
+
+    public void SetIncludeTileChips(bool on) => includeTileChips = on;
+    public void SetTargetGroups(params string[] groups) => targetGroups = new List<string>(groups);
 
     private static void FindAll(Transform t, string name, List<Transform> result)
     {
@@ -161,12 +181,26 @@ public sealed class StageOccluderFader : MonoBehaviour
         }
         foreach (Transform t in extraTargets) if (t != null) targets.Add(t.position + Vector3.up * targetHeight);
 
-        float now = Time.unscaledTime;
         Vector3 eye = use.transform.position;
+        bool nearMode = mode == Mode.さえぎる物とカメラの近くの物;
+        if (nearMode && watchLookPoint)
+        {
+            // 画面の真ん中から地面(盤面の高さ)に下ろした点
+            Plane ground = new Plane(transform.up, transform.position);
+            Ray center = new Ray(eye, use.transform.forward);
+            if (ground.Raycast(center, out float enter)) targets.Add(center.GetPoint(enter) + Vector3.up * targetHeight);
+        }
+        float near2 = nearMode ? nearDistance * nearDistance : -1f;
+
+        float now = Time.unscaledTime;
         foreach (Item it in items)
         {
             if (it.root == null || !it.root.gameObject.activeInHierarchy) continue;
             bool hit = false;
+            if (near2 > 0f)
+                foreach (Renderer r in it.renderers)
+                    if (r != null && r.enabled && r.bounds.SqrDistance(eye) < near2) { hit = true; break; }
+            if (!hit)
             foreach (Vector3 target in targets)
             {
                 Vector3 d = target - eye;

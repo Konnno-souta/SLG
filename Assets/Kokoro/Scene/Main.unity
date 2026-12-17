@@ -5204,6 +5204,16 @@ MonoBehaviour:
     after: 
   bgmRules: []
   bgmFadeTime: 1
+  useReactionSe: 1
+  reactionSes:
+  - reactionId: Rea1
+    se: exclaim
+  - reactionId: Rea2
+    se: question
+  - reactionId: Rea3
+    se: cheer
+  - reactionId: Rea4
+    se: sparkle
   clearCharactersAtStart: 1
   placeCardAsNarration: 1
   autoShowSpeakers: 1
@@ -5211,6 +5221,7 @@ MonoBehaviour:
   playOnStart: 0
   startKind: 0
   startStageId: 1
+  showStoryTestButtons: 0
   showTestButtons: 0
   testButtonScale: 1.5
   onFinished:
@@ -7124,15 +7135,43 @@ MonoBehaviour:
   sparkleColor: {r: 1, g: 0.85, b: 0.35, a: 1}
   sparkleArea: {x: 1300, y: 520}
   sparkleSizeRange: {x: 24, y: 64}
-  character: {fileID: 21300000, guid: a6d7dd687247cc04f8a0aa5471b60f74, type: 3}
+  character: {fileID: 0}
   characterPosition: {x: -470, y: -210}
-  characterHeight: 480
+  characterHeight: 700
   characterFlipX: 0
+  autoCharacter: 1
+  characterImages:
+  - name: "\u30AF\u30E9\u30F3"
+    sprite: {fileID: 21300000, guid: cea48a7a8d476254ab7739a81495e104, type: 3}
+    flipX: 0
+  - name: "\u30DF\u30EA\u30A2\u30EB\u30C9"
+    sprite: {fileID: 21300000, guid: 6d9e2f09593533f42b266cc0ed93491d, type: 3}
+    flipX: 0
+  - name: "\u30D3\u30C3\u30C8"
+    sprite: {fileID: 21300000, guid: a86dbe5f4dc79c8439a242d604a62f6c, type: 3}
+    flipX: 0
+  - name: "\u30EA\u30AA\u30F3"
+    sprite: {fileID: 21300000, guid: 091c5b7fb5ac142449313320551b7d91, type: 3}
+    flipX: 0
+  - name: "\u30A8\u30A2"
+    sprite: {fileID: 21300000, guid: f339e41e1d26a8c43b67fe4846d0dc7f, type: 3}
+    flipX: 0
+  - name: "\u30EC\u30A4"
+    sprite: {fileID: 21300000, guid: 609f7eaa3231da84fbaed0fa682ecc32, type: 3}
+    flipX: 0
+  - name: "\u30AB\u30EB\u30DE"
+    sprite: {fileID: 21300000, guid: f942c6c29517a71489236e1d7331e933, type: 3}
+    flipX: 0
+  - name: "\u30B0\u30EC\u30A4\u30B9"
+    sprite: {fileID: 21300000, guid: 34399531a35f7654299f02e8096669d3, type: 3}
+    flipX: 0
+  useConversationPortrait: 1
+  characterDatabase: {fileID: 11400000, guid: a817b81d4ef3ded4692a8f98f67fc3b8, type: 2}
+  portraitExpression: 
   rows:
-  - label: MVP
-    value: "\u30A4\u30B7\u30E5\u30DE\u30FC\u30EB"
   - label: TURN
     value: 6
+  rowsVersion: 1
   rowsPosition: {x: -150, y: -158}
   rowWidth: 720
   rowSpacing: 122
@@ -9109,6 +9148,16 @@ MonoBehaviour:
     after: 
   bgmRules: []
   bgmFadeTime: 1
+  useReactionSe: 1
+  reactionSes:
+  - reactionId: Rea1
+    se: exclaim
+  - reactionId: Rea2
+    se: question
+  - reactionId: Rea3
+    se: cheer
+  - reactionId: Rea4
+    se: sparkle
   clearCharactersAtStart: 1
   placeCardAsNarration: 1
   autoShowSpeakers: 1
@@ -9116,6 +9165,7 @@ MonoBehaviour:
   playOnStart: 0
   startKind: 1
   startStageId: 1
+  showStoryTestButtons: 0
   showTestButtons: 1
   testButtonScale: 1.5
   onFinished:
@@ -9566,15 +9616,43 @@ MonoBehaviour:
   sparkleColor: {r: 1, g: 0.85, b: 0.35, a: 1}
   sparkleArea: {x: 1300, y: 520}
   sparkleSizeRange: {x: 24, y: 64}
-  character: {fileID: 21300000, guid: 1aaf34edb4e51104ab287786287ae8e5, type: 3}
+  character: {fileID: 0}
   characterPosition: {x: -470, y: -210}
   characterHeight: 480
   characterFlipX: 0
+  autoCharacter: 1
+  characterImages:
+  - name: "\u30AF\u30E9\u30F3"
+    sprite: {fileID: 21300000, guid: cea48a7a8d476254ab7739a81495e104, type: 3}
+    flipX: 0
+  - name: "\u30DF\u30EA\u30A2\u30EB\u30C9"
+    sprite: {fileID: 21300000, guid: 6d9e2f09593533f42b266cc0ed93491d, type: 3}
+    flipX: 0
+  - name: "\u30D3\u30C3\u30C8"
+    sprite: {fileID: 21300000, guid: a86dbe5f4dc79c8439a242d604a62f6c, type: 3}
+    flipX: 0
+  - name: "\u30EA\u30AA\u30F3"
+    sprite: {fileID: 21300000, guid: 091c5b7fb5ac142449313320551b7d91, type: 3}
+    flipX: 0
+  - name: "\u30A8\u30A2"
+    sprite: {fileID: 21300000, guid: f339e41e1d26a8c43b67fe4846d0dc7f, type: 3}
+    flipX: 0
+  - name: "\u30EC\u30A4"
+    sprite: {fileID: 21300000, guid: 609f7eaa3231da84fbaed0fa682ecc32, type: 3}
+    flipX: 0
+  - name: "\u30AB\u30EB\u30DE"
+    sprite: {fileID: 21300000, guid: f942c6c29517a71489236e1d7331e933, type: 3}
+    flipX: 0
+  - name: "\u30B0\u30EC\u30A4\u30B9"
+    sprite: {fileID: 21300000, guid: 34399531a35f7654299f02e8096669d3, type: 3}
+    flipX: 0
+  useConversationPortrait: 1
+  characterDatabase: {fileID: 0}
+  portraitExpression: 
   rows:
-  - label: MVP
-    value: "\u30A4\u30B7\u30E5\u30DE\u30FC\u30EB"
   - label: TURN
     value: 6
+  rowsVersion: 1
   rowsPosition: {x: -150, y: -158}
   rowWidth: 720
   rowSpacing: 122
@@ -9938,7 +10016,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::BattleStageLoader
   stageConfigCsv: {fileID: 4900000, guid: a69f430f55d696e4297428ad85603f01, type: 3}
   stageCharaLayoutCsv: {fileID: 4900000, guid: 01e73bc49a473ca48ad88c23ee490a9a, type: 3}
-  stageId: 1
+  stageId: 7
   grid: {fileID: 555877683}
   spawner: {fileID: 1610487110}
 --- !u!4 &1651776097

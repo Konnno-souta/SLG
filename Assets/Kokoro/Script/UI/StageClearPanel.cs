@@ -810,6 +810,8 @@ public class StageClearPanel : MonoBehaviour
         var data = BattleLastDefeatTracker.LastDefeaterData;
         if (data == null)
         {
+            // F8 の強制クリアなど、攻撃で倒していないとき: 生きている味方からランダムに1人選ぶ
+            if (PickRandomAllyCharacter()) return;
             Debug.Log("[StageClearPanel] 最後に敵を倒したキャラが分からないので、Character の画像を出します", this);
             return;
         }
@@ -822,6 +824,24 @@ public class StageClearPanel : MonoBehaviour
         {
             Debug.LogWarning($"[StageClearPanel] 「{data.Name}」の画像がありません。Character Images に入れてください", this);
         }
+    }
+
+    /// <summary>生きている味方(画像のあるキャラ)からランダムに選んで画像にする。選べたら true</summary>
+    bool PickRandomAllyCharacter()
+    {
+        var candidates = new List<(Sprite sprite, bool flip)>();
+        foreach (var u in FindObjectsByType<UnitView>(FindObjectsSortMode.None))
+        {
+            if (!u || u.State == null || u.MasterData == null) continue;
+            if (u.State.Team != UnitTeam.Ally || !BattleUnitLife.IsAlive(u)) continue;
+            if (FindCharacterSprite(u.MasterData.Name, u.MasterData.Id, out var sp, out bool fl) && sp)
+                candidates.Add((sp, fl));
+        }
+        if (candidates.Count == 0) return false;
+        var pick = candidates[UnityEngine.Random.Range(0, candidates.Count)];
+        character = pick.sprite;
+        characterFlipAuto = pick.flip;
+        return true;
     }
 
     bool FindCharacterSprite(string name, string id, out Sprite sprite, out bool flip)

@@ -29,6 +29,10 @@ MonoBehaviour:
     memo: "森"
     clip: {fileID: 8300000, guid: 7af91c34edf5b8142aa39944062ef794, type: 3}
     volume: 0.8
+  - fieldName: 3D14
+    memo: "\u6575\u57CE\u306E\u7389\u5EA7\u306E\u9593\u5468\u8FBA"
+    clip: {fileID: 8300000, guid: dd10c5c9283ad834d92e7809d5b274cd, type: 3}
+    volume: 0.8
   stages:
   - stageId: 61
     memo: "城内中枢・ボス戦"

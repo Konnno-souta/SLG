@@ -144,7 +144,9 @@ namespace Conversation
         public int startStageId = 1;
 
         [Header("確認用（画面左下にボタンを出す）")]
-        public bool showTestButtons = true;
+        [Tooltip("オンにすると画面左下に Stage < > / Intro / After の確認用ボタンを出す（ふだんはオフ）")]
+        public bool showStoryTestButtons = false;
+        [HideInInspector] public bool showTestButtons = false; // 古い設定（使わない）
         public float testButtonScale = 1.5f;
 
         [Header("イベント")]
@@ -332,7 +334,7 @@ namespace Conversation
 
         void OnGUI()
         {
-            if (!showTestButtons) return;
+            if (!showStoryTestButtons) return;
             var old = GUI.matrix;
             float s = testButtonScale;
             GUI.matrix = Matrix4x4.Scale(new Vector3(s, s, 1f));

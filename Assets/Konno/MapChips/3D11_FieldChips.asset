@@ -23,7 +23,11 @@ MonoBehaviour:
     - {fileID: 1114403673176107432, guid: 8cc52c76769304d4da4814e8ba6932ee, type: 3}
     randomRotate: 1
     scale: {x: 1, y: 1, z: 1}
-    scaleJitter: 0.06
+    scaleJitter: 0
+    fitToCell: 1
+    fitFootprint: 0.95
+    fitHeight: 1.4
+    rotationY: 0
     bigPrefab: {fileID: 0}
     bigSize: 2
     bigScale: {x: 1, y: 1, z: 1}
@@ -40,6 +44,48 @@ MonoBehaviour:
     randomRotate: 1
     scale: {x: 0.8199998, y: 0.8199998, z: 0.8199998}
     scaleJitter: 0.08
+    fitToCell: 1
+    fitFootprint: 1.0
+    fitHeight: 0
+    rotationY: 0
+    bigPrefab: {fileID: 0}
+    bigSize: 2
+    bigScale: {x: 1, y: 1, z: 1}
+    bigRandomRotate: 0
+    hideOnBoardEdge: 0
+    edgePrefabs: []
+    edgePostPrefab: {fileID: 0}
+    edgePostEvery: 5
+  - value: 4
+    note: "\u6A3D"
+    prefab: {fileID: 3023208594733274627, guid: 8b71353f6326ba948af30182cda637fc, type: 3}
+    variants: []
+    randomRotate: 1
+    scale: {x: 0.8199998, y: 0.8199998, z: 0.8199998}
+    scaleJitter: 0.08
+    fitToCell: 1
+    fitFootprint: 0.95
+    fitHeight: 0
+    rotationY: 0
+    bigPrefab: {fileID: 0}
+    bigSize: 2
+    bigScale: {x: 1, y: 1, z: 1}
+    bigRandomRotate: 0
+    hideOnBoardEdge: 0
+    edgePrefabs: []
+    edgePostPrefab: {fileID: 0}
+    edgePostEvery: 5
+  - value: 5
+    note: "\u6728\u7BB1"
+    prefab: {fileID: 9106408349891849962, guid: c5f533182b2c65349bbd3d3947c23311, type: 3}
+    variants: []
+    randomRotate: 1
+    scale: {x: 0.8199998, y: 0.8199998, z: 0.8199998}
+    scaleJitter: 0.08
+    fitToCell: 1
+    fitFootprint: 1.05
+    fitHeight: 0
+    rotationY: 0
     bigPrefab: {fileID: 0}
     bigSize: 2
     bigScale: {x: 1, y: 1, z: 1}

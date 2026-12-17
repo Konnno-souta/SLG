@@ -2019,7 +2019,11 @@ public sealed class FieldStageGenerator : EditorWindow
 	private void ConfigureSeeThrough(StageOccluderFader f)
 	{
 		Vector2 max = new Vector2(gridWidth * cellSize, gridHeight * cellSize);
-		if (type == FieldType.Town) f.Configure(Vector2.zero, max, "Houses", "Lamps", "EndWall_North", "EndWall_South");
+		if (type == FieldType.Town)
+		{
+			f.Configure(Vector2.zero, max, "Houses", "Lamps", "EndWall_North", "EndWall_South");
+			f.SetMode(StageOccluderFader.Mode.さえぎる物とカメラの近くの物); // 屋根がカメラの前に来ても透かす
+		}
 		else f.Configure(Vector2.zero, max, "Trees");
 	}
 

@@ -284,7 +284,20 @@ public sealed class StageEditorWindow : EditorWindow
             for (int x = 0; x < width; x++) t2[x, y] = tiles[y * width + x];
         try
         {
-            previewChips = ap.BuildPreview(t2, BaseField(Path.GetFileNameWithoutExtension(prefabPath)), g, instance.transform);
+            string field = BaseField(Path.GetFileNameWithoutExtension(prefabPath));
+            if (instance.GetComponent<StageTileMapApplier>() == ap)
+            {
+                // ステージ別プレハブ: CSVどおりの壁・障害物をプレハブの中に並べる(Ctrl+S でプレハブに保存される)
+                ap.BakeTiles(t2, field, g, instance.transform);
+                EditorUtility.SetDirty(instance);
+                PrefabStage st = PrefabStageUtility.GetCurrentPrefabStage();
+                if (st != null && st.prefabContentsRoot == instance)
+                    UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(st.scene);
+            }
+            else
+            {
+                previewChips = ap.BuildPreview(t2, field, g, instance.transform);
+            }
         }
         catch (System.Exception ex)
         {
@@ -298,7 +311,8 @@ public sealed class StageEditorWindow : EditorWindow
     {
         EditorGUILayout.Space(6);
         EditorGUILayout.LabelField("壁・障害物の見た目の調整", EditorStyles.boldLabel);
-        bool show = EditorGUILayout.ToggleLeft("壁・障害物をシーンに表示する(プレビュー・保存されません)", showChips);
+        bool own = instance != null && instance.GetComponent<StageTileMapApplier>() != null;
+        bool show = EditorGUILayout.ToggleLeft(own ? "壁・障害物をCSVどおりに並べる(プレハブに保存されます)" : "壁・障害物をシーンに表示する(プレビュー・保存されません)", showChips);
         if (show != showChips) { showChips = show; RebuildChipPreview(); }
         if (!showChips) return;
 
@@ -480,8 +494,8 @@ public sealed class StageEditorWindow : EditorWindow
     private void TileGUI()
     {
         EditorGUILayout.HelpBox("Scene ビューで、マスを左クリック/ドラッグして塗ります。右クリックで「通行可(0)」に戻します。Alt+ドラッグでカメラを回せます。", MessageType.None);
-        brush = GUILayout.Toolbar(brush, new[] { "0 通行可", "1 壁", "2 障害物", "3 柱(城)", "4 樽(城)", "5 木箱(城)" });
-        EditorGUILayout.LabelField("3 柱・4 樽・5 木箱 は城のステージ用です(チップセットに無いフィールドでは仮の箱になります)。", EditorStyles.miniLabel);
+        brush = GUILayout.SelectionGrid(brush, new[] { "0 通行可", "1 壁", "2 障害物", "3 柱", "4 樽", "5 木箱", "6 木", "7 岩" }, 4);
+        EditorGUILayout.LabelField("3 柱=城 / 4 樽・5 木箱=城・市街地 / 6 木・7 岩=平原・森(チップセットに無い値は仮の箱になります)", EditorStyles.miniLabel);
         using (new EditorGUILayout.HorizontalScope())
         {
             if (GUILayout.Button("外周を壁にする")) { Rec("外周を壁にする"); for (int x = 0; x < width; x++) { Set(x, 0, 1); Set(x, height - 1, 1); } for (int y = 0; y < height; y++) { Set(0, y, 1); Set(width - 1, y, 1); } RebuildChipPreview(); }
@@ -489,7 +503,7 @@ public sealed class StageEditorWindow : EditorWindow
         }
         int w1 = 0, w2 = 0;
         foreach (int v in tiles) { if (v == 1) w1++; else if (v >= 2) w2++; }
-        EditorGUILayout.LabelField($"壁 {w1} マス / 障害物・柱・樽・木箱 {w2} マス");
+        EditorGUILayout.LabelField($"壁 {w1} マス / 障害物など {w2} マス");
     }
 
     private void UnitGUI()
@@ -557,12 +571,14 @@ public sealed class StageEditorWindow : EditorWindow
             Color c3 = new Color(0.6f, 0.4f, 1f, overlayAlpha);
             Color c4 = new Color(0.55f, 0.3f, 0.1f, overlayAlpha);
             Color c5 = new Color(0.95f, 0.8f, 0.45f, overlayAlpha);
+            Color c6 = new Color(0.2f, 0.75f, 0.3f, overlayAlpha);
+            Color c7 = new Color(0.6f, 0.6f, 0.65f, overlayAlpha);
             for (int y = 0; y < height; y++)
                 for (int x = 0; x < width; x++)
                 {
                     int v = GetTile(x, y);
                     if (v == 0) continue;
-                    Handles.DrawSolidRectangleWithOutline(Quad(x, y, 0.04f), v == 2 ? c2 : v == 3 ? c3 : v == 4 ? c4 : v == 5 ? c5 : c1, Color.clear);
+                    Handles.DrawSolidRectangleWithOutline(Quad(x, y, 0.04f), v == 2 ? c2 : v == 3 ? c3 : v == 4 ? c4 : v == 5 ? c5 : v == 6 ? c6 : v == 7 ? c7 : c1, Color.clear);
                 }
             Handles.color = new Color(1f, 1f, 1f, 0.35f);
             for (int x = 0; x <= width; x++) Handles.DrawLine(new Vector3(x * Cell, overlayHeight, 0f), new Vector3(x * Cell, overlayHeight, height * Cell));
