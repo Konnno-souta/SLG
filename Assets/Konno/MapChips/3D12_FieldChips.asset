@@ -21,7 +21,11 @@ MonoBehaviour:
     variants: []
     randomRotate: 1
     scale: {x: 1.2, y: 2.4892623, z: 1.2}
-    scaleJitter: 0.1
+    scaleJitter: 0
+    fitToCell: 1
+    fitFootprint: 0.95
+    fitHeight: 1.3
+    rotationY: 0
     bigPrefab: {fileID: 2033042594564242737, guid: 4ac675d55f1c7094790ba7ed4b393ddf, type: 3}
     bigSize: 2
     bigScale: {x: 2.3, y: 3.9304144, z: 2.3}
@@ -32,15 +36,57 @@ MonoBehaviour:
     edgePostEvery: 5
   - value: 2
     note: "\u969C\u5BB3\u7269(\u6728)"
-    prefab: {fileID: 7695452236310468076, guid: c9ae7a97e4456a64da4b57459e9b183a, type: 3}
+    prefab: {fileID: 4025988222033845712, guid: 1f9036ec905b920479091aca9ba81305, type: 3}
     variants: []
     randomRotate: 1
     scale: {x: 1.4, y: 1.7999995, z: 1.4}
     scaleJitter: 0.12
+    fitToCell: 1
+    fitFootprint: 2.0
+    fitHeight: 8.5
+    rotationY: 0
     bigPrefab: {fileID: 0}
     bigSize: 2
     bigScale: {x: 1, y: 1, z: 1}
     bigRandomRotate: 0
+    hideOnBoardEdge: 0
+    edgePrefabs: []
+    edgePostPrefab: {fileID: 0}
+    edgePostEvery: 5
+  - value: 6
+    note: "\u6728"
+    prefab: {fileID: 4025988222033845712, guid: 1f9036ec905b920479091aca9ba81305, type: 3}
+    variants: []
+    randomRotate: 1
+    scale: {x: 1.4, y: 1.7999995, z: 1.4}
+    scaleJitter: 0.12
+    fitToCell: 1
+    fitFootprint: 2.0
+    fitHeight: 8.5
+    rotationY: 0
+    bigPrefab: {fileID: 0}
+    bigSize: 2
+    bigScale: {x: 1, y: 1, z: 1}
+    bigRandomRotate: 0
+    hideOnBoardEdge: 0
+    edgePrefabs: []
+    edgePostPrefab: {fileID: 0}
+    edgePostEvery: 5
+  - value: 7
+    note: "\u5CA9"
+    prefab: {fileID: 2033042594564242737, guid: 4ac675d55f1c7094790ba7ed4b393ddf, type: 3}
+    variants: []
+    randomRotate: 1
+    scale: {x: 1.2, y: 2.4892623, z: 1.2}
+    scaleJitter: 0.1
+    fitToCell: 1
+    fitFootprint: 1.15
+    fitHeight: 1.5
+    rotationY: 0
+    bigPrefab: {fileID: 0}
+    bigSize: 2
+    bigScale: {x: 2.3, y: 3.9304144, z: 2.3}
+    bigRandomRotate: 1
     hideOnBoardEdge: 0
     edgePrefabs: []
     edgePostPrefab: {fileID: 0}

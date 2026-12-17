@@ -1,0 +1,127 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 110c07c793fa19b40a477b0c66cc77c6, type: 3}
+  m_Name: 3D14_TileChips
+  m_EditorClassIdentifier: Assembly-CSharp::TileChipSet
+  fieldName: 3D14
+  chipCellSize: 1
+  chips:
+  - value: 1
+    note: "\u901A\u884C\u4E0D\u53EF(\u58C1)"
+    prefab: {fileID: 2437766108534811735, guid: 1bb5ceb2b763a384891d57e3fc809b77, type: 3}
+    variants: []
+    randomRotate: 0
+    scale: {x: 1, y: 1, z: 1}
+    scaleJitter: 0
+    fitToCell: 1
+    fitFootprint: 1
+    fitHeight: 2
+    rotationY: 0
+    onlyNextToFloor: 1
+    innerPrefab: {fileID: 3662218462680384740, guid: 84a156eb1c1f2ba4f9f38b97420e9951, type: 3}
+    innerHeight: 0.35
+    bigPrefab: {fileID: 0}
+    bigSize: 2
+    bigScale: {x: 1, y: 1, z: 1}
+    bigRandomRotate: 0
+    hideOnBoardEdge: 0
+    edgePrefabs: []
+    edgePostPrefab: {fileID: 0}
+    edgePostEvery: 5
+  - value: 2
+    note: "\u969C\u5BB3\u7269(\u4F4E\u3044\u77F3\u57A3)"
+    prefab: {fileID: 451543611991526923, guid: 947eb3aaaeb90574096a2aad2821778b, type: 3}
+    variants: []
+    randomRotate: 0
+    scale: {x: 1, y: 1, z: 1}
+    scaleJitter: 0
+    fitToCell: 0
+    fitFootprint: 0.8
+    fitHeight: 0
+    rotationY: 0
+    onlyNextToFloor: 0
+    innerPrefab: {fileID: 0}
+    innerHeight: 0.06
+    bigPrefab: {fileID: 0}
+    bigSize: 2
+    bigScale: {x: 1, y: 1, z: 1}
+    bigRandomRotate: 0
+    hideOnBoardEdge: 0
+    edgePrefabs: []
+    edgePostPrefab: {fileID: 0}
+    edgePostEvery: 5
+  - value: 3
+    note: "\u67F1"
+    prefab: {fileID: 118458008299423567, guid: 1211a8a70ccbf8941b4f049e54df814a, type: 3}
+    variants: []
+    randomRotate: 0
+    scale: {x: 1, y: 1, z: 1}
+    scaleJitter: 0
+    fitToCell: 1
+    fitFootprint: 1.2
+    fitHeight: 4
+    rotationY: 0
+    onlyNextToFloor: 0
+    innerPrefab: {fileID: 0}
+    innerHeight: 0.06
+    bigPrefab: {fileID: 0}
+    bigSize: 2
+    bigScale: {x: 1, y: 1, z: 1}
+    bigRandomRotate: 0
+    hideOnBoardEdge: 0
+    edgePrefabs: []
+    edgePostPrefab: {fileID: 0}
+    edgePostEvery: 5
+  - value: 4
+    note: "\u6A3D"
+    prefab: {fileID: 4317754338596647914, guid: 03503096d706b1b4c8ecc3aaa9eb3681, type: 3}
+    variants: []
+    randomRotate: 1
+    scale: {x: 1.5, y: 1.5, z: 1.5}
+    scaleJitter: 0.25
+    fitToCell: 1
+    fitFootprint: 1.194
+    fitHeight: 0
+    rotationY: 0
+    onlyNextToFloor: 0
+    innerPrefab: {fileID: 0}
+    innerHeight: 0.06
+    bigPrefab: {fileID: 0}
+    bigSize: 2
+    bigScale: {x: 1, y: 1, z: 1}
+    bigRandomRotate: 0
+    hideOnBoardEdge: 0
+    edgePrefabs: []
+    edgePostPrefab: {fileID: 0}
+    edgePostEvery: 5
+  - value: 5
+    note: "\u6728\u7BB1"
+    prefab: {fileID: 9106408349891849962, guid: c5f533182b2c65349bbd3d3947c23311, type: 3}
+    variants: []
+    randomRotate: 1
+    scale: {x: 1.5, y: 1.5, z: 1.5}
+    scaleJitter: 0.5
+    fitToCell: 1
+    fitFootprint: 1.305
+    fitHeight: 0
+    rotationY: 0
+    onlyNextToFloor: 0
+    innerPrefab: {fileID: 0}
+    innerHeight: 0.06
+    bigPrefab: {fileID: 0}
+    bigSize: 2
+    bigScale: {x: 1, y: 1, z: 1}
+    bigRandomRotate: 0
+    hideOnBoardEdge: 0
+    edgePrefabs: []
+    edgePostPrefab: {fileID: 0}
+    edgePostEvery: 5

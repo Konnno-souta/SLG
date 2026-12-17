@@ -22,9 +22,9 @@ MonoBehaviour:
     randomRotate: 0
     scale: {x: 1, y: 1, z: 1}
     scaleJitter: 0
-    fitToCell: 0
-    fitFootprint: 0.8
-    fitHeight: 0
+    fitToCell: 1
+    fitFootprint: 1.0
+    fitHeight: 1.6
     rotationY: 0
     bigPrefab: {fileID: 0}
     bigSize: 2
@@ -61,8 +61,8 @@ MonoBehaviour:
     scale: {x: 1, y: 1, z: 1}
     scaleJitter: 0
     fitToCell: 1
-    fitFootprint: 0.9
-    fitHeight: 13
+    fitFootprint: 1.4
+    fitHeight: 8
     rotationY: 0
     bigPrefab: {fileID: 0}
     bigSize: 2

@@ -17,12 +17,16 @@ MonoBehaviour:
   chips:
   - value: 1
     note: "\u901A\u884C\u4E0D\u53EF(\u6728\u306E\u5BC6\u96C6)"
-    prefab: {fileID: 7695452236310468076, guid: c9ae7a97e4456a64da4b57459e9b183a, type: 3}
+    prefab: {fileID: 4025988222033845712, guid: 1f9036ec905b920479091aca9ba81305, type: 3}
     variants: []
     randomRotate: 1
     scale: {x: 1.6, y: 2.3999996, z: 1.6}
-    scaleJitter: 0.15
-    bigPrefab: {fileID: 7695452236310468076, guid: c9ae7a97e4456a64da4b57459e9b183a, type: 3}
+    scaleJitter: 0
+    fitToCell: 1
+    fitFootprint: 1.4
+    fitHeight: 6
+    rotationY: 0
+    bigPrefab: {fileID: 4025988222033845712, guid: 1f9036ec905b920479091aca9ba81305, type: 3}
     bigSize: 2
     bigScale: {x: 2.8, y: 3.799999, z: 2.8}
     bigRandomRotate: 1
@@ -37,6 +41,48 @@ MonoBehaviour:
     randomRotate: 1
     scale: {x: 1, y: 1.8341933, z: 1}
     scaleJitter: 0.1
+    fitToCell: 1
+    fitFootprint: 0.8
+    fitHeight: 0.9
+    rotationY: 0
+    bigPrefab: {fileID: 0}
+    bigSize: 2
+    bigScale: {x: 1, y: 1, z: 1}
+    bigRandomRotate: 0
+    hideOnBoardEdge: 1
+    edgePrefabs: []
+    edgePostPrefab: {fileID: 0}
+    edgePostEvery: 5
+  - value: 6
+    note: "\u6728"
+    prefab: {fileID: 4025988222033845712, guid: 1f9036ec905b920479091aca9ba81305, type: 3}
+    variants: []
+    randomRotate: 1
+    scale: {x: 1.6, y: 2.3999996, z: 1.6}
+    scaleJitter: 0.15
+    fitToCell: 1
+    fitFootprint: 2.0
+    fitHeight: 8.5
+    rotationY: 0
+    bigPrefab: {fileID: 0}
+    bigSize: 2
+    bigScale: {x: 2.8, y: 3.799999, z: 2.8}
+    bigRandomRotate: 1
+    hideOnBoardEdge: 1
+    edgePrefabs: []
+    edgePostPrefab: {fileID: 0}
+    edgePostEvery: 5
+  - value: 7
+    note: "\u5CA9"
+    prefab: {fileID: 2033042594564242737, guid: 4ac675d55f1c7094790ba7ed4b393ddf, type: 3}
+    variants: []
+    randomRotate: 1
+    scale: {x: 1, y: 1.8341933, z: 1}
+    scaleJitter: 0.1
+    fitToCell: 1
+    fitFootprint: 0.8
+    fitHeight: 0.9
+    rotationY: 0
     bigPrefab: {fileID: 0}
     bigSize: 2
     bigScale: {x: 1, y: 1, z: 1}

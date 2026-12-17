@@ -169,8 +169,27 @@ public sealed class StageTileMapApplier : MonoBehaviour
             }
         }
         Debug.Log($"タイル配置: {csv.name} を適用(通行不可 {blocked} マス)", this);
+        ApplyVisuals(fieldName, fieldRoot);
+        return true;
+    }
 
-        if (buildVisuals) BuildChips(fieldName, fieldRoot);
+    private void ApplyVisuals(string fieldName, Transform fieldRoot)
+    {
+        if (buildVisuals)
+        {
+            // プレハブに焼き込み済み(同じCSV・同じフィールド)なら、それをそのまま使う
+            Transform baked = FindBaked(fieldRoot);
+            string want = BakedPrefix + TilesHash(Tiles, fieldName);
+            if (baked != null && baked.name == want)
+            {
+                Debug.Log("タイル配置: プレハブに焼き込み済みの壁・障害物を使います。", this);
+            }
+            else
+            {
+                if (baked != null) Kill(baked.gameObject); // CSVが変わっていたら作り直す
+                BuildChips(fieldName, fieldRoot);
+            }
+        }
         if (hideFieldPillars) HideFieldPillars(fieldRoot);
         if (UsesFieldPillars(fieldRoot))
         {
@@ -178,8 +197,72 @@ public sealed class StageTileMapApplier : MonoBehaviour
             Debug.Log($"タイル配置: 地形プレハブの柱を {n} か所に並べ直しました。", this);
         }
         else if (hideDecorOnBlocked) HideDecorOnBlocked(fieldRoot);
-        if (hideGridTilesOnBlocked && isActiveAndEnabled) StartCoroutine(HideGridTilesNextFrame());
+        if (hideGridTilesOnBlocked && Application.isPlaying && isActiveAndEnabled) StartCoroutine(HideGridTilesNextFrame());
+    }
+
+    // ================================================================ 焼き込み(エディタでプレハブに壁・障害物を置いておく)
+
+    public const string BakedPrefix = "TileChips_Baked_";
+
+    private static Transform FindBaked(Transform fieldRoot)
+    {
+        if (fieldRoot == null) return null;
+        foreach (Transform c in fieldRoot)
+            if (c.name.StartsWith(BakedPrefix, StringComparison.Ordinal)) return c;
+        return null;
+    }
+
+    /// <summary>タイル配置とフィールド名から作る目印(CSVが変わったかどうかの判定用)</summary>
+    public static string TilesHash(int[,] tiles, string fieldName)
+    {
+        unchecked
+        {
+            uint h = 2166136261;
+            foreach (char ch in fieldName ?? "") { h ^= ch; h *= 16777619; }
+            if (tiles != null)
+                foreach (int v in tiles) { h ^= (uint)v; h *= 16777619; }
+            return h.ToString("x8");
+        }
+    }
+
+    /// <summary>
+    /// エディタ用: CSVどおりの壁・障害物をプレハブの中に作って残す(焼き込み)。
+    /// ゲーム中は、CSVが同じならこれをそのまま使い、変わっていれば作り直す。
+    /// </summary>
+    public bool Bake(string stageId, string fieldName, BattleGrid g, Transform fieldRoot)
+    {
+        Transform old = FindBaked(fieldRoot);
+        if (old != null) Kill(old.gameObject);
+        if (!Apply(stageId, fieldName, g, fieldRoot)) return false;
+        FinishBake(fieldName, fieldRoot);
         return true;
+    }
+
+    /// <summary>エディタ用: 編集中のタイル配列で焼き込む(ステージエディタで塗ったとき)</summary>
+    public void BakeTiles(int[,] tiles, string fieldName, BattleGrid g, Transform fieldRoot)
+    {
+        Transform old = FindBaked(fieldRoot);
+        if (old != null) Kill(old.gameObject);
+        chipObjects.Clear();
+        chipRoot = null;
+        grid = g;
+        Tiles = tiles;
+        for (int x = 0; x < g.Width; x++)
+            for (int y = 0; y < g.Height; y++)
+                g.SetWalkable(new Vector2Int(x, y), walkableValues.Contains(tiles[x, y]));
+        ApplyVisuals(fieldName, fieldRoot);
+        FinishBake(fieldName, fieldRoot);
+    }
+
+    private void FinishBake(string fieldName, Transform fieldRoot)
+    {
+        if (chipRoot != null)
+        {
+            chipRoot.SetParent(fieldRoot, true);
+            chipRoot.name = BakedPrefix + TilesHash(Tiles, fieldName);
+        }
+        chipRoot = null;          // 次の Apply で消さない
+        chipObjects.Clear();
     }
 
     /// <summary>
@@ -284,6 +367,7 @@ public sealed class StageTileMapApplier : MonoBehaviour
         float scale = set != null ? grid.CellSize / set.ChipCellSize : 1f;
         System.Random rng = new System.Random((fieldName ?? "").GetHashCode());
         var culled = new List<Vector2Int>();
+        innerCells.Clear();
         bool usesPillars = UsesFieldPillars(fieldRoot);
 
         // 1) 同じ値が N×N で固まっている所に大きなプレハブ(家・大木など)を置く
@@ -305,6 +389,7 @@ public sealed class StageTileMapApplier : MonoBehaviour
                     Vector3 a = grid.CellToWorld(new Vector2Int(x, y));
                     Vector3 b = grid.CellToWorld(new Vector2Int(x + n - 1, y + n - 1));
                     big.transform.position = (a + b) * 0.5f;
+                    if (chip.fitToCell) FitToCell(big, chip, (a + b) * 0.5f, n);
                     for (int dx = 0; dx < n; dx++)
                     for (int dy = 0; dy < n; dy++)
                         chipObjects[new Vector2Int(x + dx, y + dy)] = big;
@@ -326,6 +411,20 @@ public sealed class StageTileMapApplier : MonoBehaviour
             TileChipSet.Chip chip = set != null ? set.Find(v) : null;
             List<GameObject> candidates = chip != null ? chip.Candidates() : null;
             GameObject go;
+            if (chip != null && chip.onlyNextToFloor && !NextToFloor(p))
+            {
+                // 壁の奥: 壁は置かず、暗い板など(あれば)を床の高さに敷く
+                if (chip.innerPrefab != null)
+                {
+                    go = Instantiate(chip.innerPrefab, chipRoot);
+                    go.name = $"Inner_{x}_{y}_{v}";
+                    go.transform.position = grid.CellToWorld(p);
+                    FitFill(go, grid.CellToWorld(p), chip.innerHeight);
+                    chipObjects[p] = go;
+                }
+                innerCells.Add(p);
+                continue;
+            }
             if ((hideAllBoardEdgeChips || (chip != null && chip.hideOnBoardEdge)) && IsBoardEdge(p))
                 continue; // ふちは見た目なし(通行不可のまま)
             if (chip != null && chip.HasEdge && IsBoardEdge(p))
@@ -389,7 +488,7 @@ public sealed class StageTileMapApplier : MonoBehaviour
                     Vector2Int p = new Vector2Int(x, y);
                     if (grid.IsInside(p)) grid.SetWalkable(p, walkableValues.Contains(Tiles[x, y]));
                 }
-                if (!reuseFieldPillars) Destroy(ob); // 隠したあとで通行不可にしないように
+                if (!reuseFieldPillars) Kill(ob); // 隠したあとで通行不可にしないように
             }
             decor.gameObject.SetActive(false);
             hidden++;
@@ -464,7 +563,7 @@ public sealed class StageTileMapApplier : MonoBehaviour
     }
 
     // マスに合わせて大きさ・位置をそろえる(TileChipSet の fitToCell)
-    private void FitToCell(GameObject go, TileChipSet.Chip chip, Vector3 cellCenter)
+    private void FitToCell(GameObject go, TileChipSet.Chip chip, Vector3 cellCenter, int cells = 1)
     {
         Renderer[] rs = go.GetComponentsInChildren<Renderer>();
         if (rs.Length == 0) return;
@@ -472,7 +571,7 @@ public sealed class StageTileMapApplier : MonoBehaviour
         foreach (Renderer r in rs) b.Encapsulate(r.bounds);
         float foot = Mathf.Max(b.size.x, b.size.z);
         if (foot < 0.0001f) return;
-        float k = grid.CellSize * chip.fitFootprint / foot;
+        float k = grid.CellSize * cells * chip.fitFootprint / foot;
         Vector3 ls = go.transform.localScale * k;
         if (chip.fitHeight > 0f && b.size.y > 0.0001f)
             ls.y = go.transform.localScale.y * chip.fitHeight / b.size.y;
@@ -536,9 +635,41 @@ public sealed class StageTileMapApplier : MonoBehaviour
         return true;
     }
 
+    private readonly HashSet<Vector2Int> innerCells = new HashSet<Vector2Int>();
+
+    // 8方向のとなりに通れるマスがあるか
+    private bool NextToFloor(Vector2Int p)
+    {
+        for (int dx = -1; dx <= 1; dx++)
+            for (int dy = -1; dy <= 1; dy++)
+            {
+                if (dx == 0 && dy == 0) continue;
+                var q = new Vector2Int(p.x + dx, p.y + dy);
+                if (grid.IsInside(q) && walkableValues.Contains(Tiles[q.x, q.y])) return true;
+            }
+        return false;
+    }
+
+    // 奥のマスの板: 1マスちょうどの広さ、指定の高さにして、底を床にそろえる
+    private void FitFill(GameObject go, Vector3 center, float height)
+    {
+        Renderer[] rs = go.GetComponentsInChildren<Renderer>();
+        if (rs.Length == 0) return;
+        Bounds b = rs[0].bounds;
+        foreach (Renderer r in rs) b.Encapsulate(r.bounds);
+        Vector3 ls = go.transform.localScale;
+        if (b.size.x > 0.0001f) ls.x *= grid.CellSize / b.size.x;
+        if (b.size.z > 0.0001f) ls.z *= grid.CellSize / b.size.z;
+        if (b.size.y > 0.0001f) ls.y *= height / b.size.y;
+        go.transform.localScale = ls;
+        b = rs[0].bounds;
+        foreach (Renderer r in rs) b.Encapsulate(r.bounds);
+        go.transform.position += new Vector3(center.x - b.center.x, center.y - b.min.y, center.z - b.center.z);
+    }
+
     private void HideFaceIfSame(Transform chip, Vector2Int neighbor, int value, string faceName)
     {
-        if (GetTile(neighbor) != value || !chipObjects.ContainsKey(neighbor)) return;
+        if (GetTile(neighbor) != value || !chipObjects.ContainsKey(neighbor) || innerCells.Contains(neighbor)) return;
         Transform face = FindDeep(chip, faceName);
         if (face != null) face.gameObject.SetActive(false);
     }
@@ -588,7 +719,7 @@ public sealed class StageTileMapApplier : MonoBehaviour
         var keys = new List<Vector2Int>();
         foreach (var kv in chipObjects) if (kv.Value == go) keys.Add(kv.Key);
         foreach (Vector2Int k in keys) chipObjects.Remove(k);
-        if (go != null) Destroy(go);
+        if (go != null) Kill(go);
         if (Tiles != null) Tiles[p.x, p.y] = walkableValues.Count > 0 ? walkableValues[0] : 0;
     }
 
@@ -608,7 +739,7 @@ public sealed class StageTileMapApplier : MonoBehaviour
     private void Clear()
     {
         chipObjects.Clear();
-        if (chipRoot != null) Destroy(chipRoot.gameObject);
+        if (chipRoot != null) Kill(chipRoot.gameObject);
         chipRoot = null;
     }
 
