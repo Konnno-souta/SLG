@@ -38,6 +38,19 @@ public sealed class TileChipSet : ScriptableObject
         [Tooltip("大きさのばらつき(0.15 なら ±15%)")]
         [Range(0f, 0.5f)] public float scaleJitter;
 
+        [Header("マスに合わせる(柱・宝箱など大きさの分からないモデル向け)")]
+        [Tooltip("オン: 見た目の幅が「マス × fitFootprint」になるように大きさを自動で合わせ、底を地面に、中心をマスの中心にそろえる")]
+        public bool fitToCell;
+
+        [Tooltip("幅(マスに対する割合)")]
+        [Range(0.1f, 2f)] public float fitFootprint = 0.8f;
+
+        [Tooltip("高さ(m)。0なら幅に合わせた比率のまま")]
+        [Min(0f)] public float fitHeight;
+
+        [Tooltip("置くときの向き(Y回転・度)。randomRotate がオフのとき")]
+        public float rotationY;
+
         [Header("固まりに置く大きなプレハブ(任意)")]
         [Tooltip("同じ値が bigSize×bigSize で固まっている所に、1つだけ置く(家・大木など)")]
         public GameObject bigPrefab;

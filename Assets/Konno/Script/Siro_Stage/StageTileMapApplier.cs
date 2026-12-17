@@ -46,6 +46,29 @@ public sealed class StageTileMapApplier : MonoBehaviour
     [Tooltip("地形プレハブの飾り(GridDecor の付いた柱など)が、通行不可のマスと重なったら隠す")]
     [SerializeField] private bool hideDecorOnBlocked = true;
 
+    [Header("柱(地形プレハブにある柱をCSVの位置へ並べ直す)")]
+    [Tooltip("オン: 地形プレハブの柱(GridDecor の付いたもの)を、CSVで「柱の値」のマスへ並べ直す。足りなければ複製し、余った柱は隠す。\n" +
+             "「今ある柱を使う」がオフなら、柱は全部隠してマップチップで置く")]
+    [SerializeField] private bool hideFieldPillars = false;
+
+    [Tooltip("今ある柱(地形プレハブの柱)を使う")]
+    [SerializeField] private bool reuseFieldPillars = true;
+
+    [Tooltip("柱にするCSVの値(城は3)")]
+    [SerializeField] private int pillarValue = 3;
+
+    [Tooltip("柱の太さ(マス)。0なら今の太さのまま")]
+    [SerializeField, Min(0f)] private float pillarWidthCells = 0f;
+
+    [Tooltip("柱の高さ(m)。0なら今の高さのまま")]
+    [SerializeField, Min(0f)] private float pillarHeight = 0f;
+
+    [Tooltip("柱をマスの中心からずらす量(マス。X=横、Y=奥)")]
+    [SerializeField] private Vector2 pillarOffsetCells = Vector2.zero;
+
+    [Tooltip("柱の底の高さ(m)。0=盤面の高さ。床に埋めたいときはマイナス")]
+    [SerializeField] private float pillarYOffset = 0f;
+
     [Tooltip("チップをまとめて描画して軽くする(Static Batching)")]
     [SerializeField] private bool combineMeshes = true;
 
@@ -68,6 +91,25 @@ public sealed class StageTileMapApplier : MonoBehaviour
 
     /// <summary>今のステージのタイル値 [x, y](内部座標)。CSVが無ければ null。</summary>
     public int[,] Tiles { get; private set; }
+
+    /// <summary>地形プレハブの柱を全部隠すか(デバッグシーンがステージ別プレハブの設定をまねる用)</summary>
+    public bool HideFieldPillarsSetting { get => hideFieldPillars; set => hideFieldPillars = value; }
+
+    /// <summary>柱の設定をほかの StageTileMapApplier からまねる(デバッグシーン用)</summary>
+    public void CopyPillarSettingsFrom(StageTileMapApplier other)
+    {
+        hideFieldPillars = other != null && other.hideFieldPillars;
+        if (other == null) return;
+        reuseFieldPillars = other.reuseFieldPillars;
+        pillarValue = other.pillarValue;
+        pillarWidthCells = other.pillarWidthCells;
+        pillarHeight = other.pillarHeight;
+        pillarOffsetCells = other.pillarOffsetCells;
+        pillarYOffset = other.pillarYOffset;
+    }
+
+    private bool UsesFieldPillars(Transform fieldRoot) =>
+        hideFieldPillars && reuseFieldPillars && fieldRoot != null && fieldRoot.GetComponentInChildren<GridDecor>(true) != null;
 
     /// <summary>マスのタイル値。範囲外やCSVなしは -1。</summary>
     public int GetTile(Vector2Int p) =>
@@ -129,7 +171,13 @@ public sealed class StageTileMapApplier : MonoBehaviour
         Debug.Log($"タイル配置: {csv.name} を適用(通行不可 {blocked} マス)", this);
 
         if (buildVisuals) BuildChips(fieldName, fieldRoot);
-        if (hideDecorOnBlocked) HideDecorOnBlocked(fieldRoot);
+        if (hideFieldPillars) HideFieldPillars(fieldRoot);
+        if (UsesFieldPillars(fieldRoot))
+        {
+            int n = ArrangePillars(fieldRoot, (x, y) => Tiles[x, y], grid.Width, grid.Height, grid.CellSize);
+            Debug.Log($"タイル配置: 地形プレハブの柱を {n} か所に並べ直しました。", this);
+        }
+        else if (hideDecorOnBlocked) HideDecorOnBlocked(fieldRoot);
         if (hideGridTilesOnBlocked && isActiveAndEnabled) StartCoroutine(HideGridTilesNextFrame());
         return true;
     }
@@ -182,6 +230,46 @@ public sealed class StageTileMapApplier : MonoBehaviour
 
     // ================================================================ 見た目
 
+    private static void Kill(UnityEngine.Object o)
+    {
+        if (o == null) return;
+        if (Application.isPlaying) Destroy(o); else DestroyImmediate(o);
+    }
+
+    /// <summary>このフィールドに使うチップセット(BuildChips と同じ選び方)</summary>
+    public TileChipSet ChipSetFor(string fieldName) => chipSets.Find(s => s != null && s.FieldName == fieldName);
+
+    /// <summary>チップセットを持っていないとき(ステージエディタのプレビュー用)に設定する</summary>
+    public void SetChipSetsIfEmpty(List<TileChipSet> sets)
+    {
+        if (chipSets.Exists(c => c != null)) return;
+        chipSets = new List<TileChipSet>(sets);
+    }
+
+    /// <summary>
+    /// ステージエディタ用: 編集中のタイル配列から、壁・障害物の見た目(マップチップ)をその場で作る。
+    /// 作ったものはシーン直下に置き、保存されないようにする。戻り値=プレビューのルート(消すときは DestroyImmediate)
+    /// </summary>
+    public GameObject BuildPreview(int[,] tiles, string fieldName, BattleGrid previewGrid, Transform fieldRoot)
+    {
+        grid = previewGrid;
+        Tiles = tiles;
+        chipObjects.Clear();
+        chipRoot = null;
+        BuildChips(fieldName, fieldRoot);
+        GameObject root = chipRoot != null ? chipRoot.gameObject : null;
+        if (root != null)
+        {
+            root.transform.SetParent(null, true);
+            root.name = "TileChips_Preview(保存されません)";
+            foreach (Transform t in root.GetComponentsInChildren<Transform>(true))
+                t.gameObject.hideFlags = HideFlags.DontSave;
+        }
+        chipObjects.Clear();
+        chipRoot = null;
+        return root;
+    }
+
     private void BuildChips(string fieldName, Transform fieldRoot)
     {
         TileChipSet set = chipSets.Find(s => s != null && s.FieldName == fieldName);
@@ -196,6 +284,7 @@ public sealed class StageTileMapApplier : MonoBehaviour
         float scale = set != null ? grid.CellSize / set.ChipCellSize : 1f;
         System.Random rng = new System.Random((fieldName ?? "").GetHashCode());
         var culled = new List<Vector2Int>();
+        bool usesPillars = UsesFieldPillars(fieldRoot);
 
         // 1) 同じ値が N×N で固まっている所に大きなプレハブ(家・大木など)を置く
         if (set != null)
@@ -232,6 +321,7 @@ public sealed class StageTileMapApplier : MonoBehaviour
 
             Vector2Int p = new Vector2Int(x, y);
             if (chipObjects.ContainsKey(p)) continue; // 大きなプレハブで埋まっている
+            if (usesPillars && v == pillarValue) continue; // 今ある柱を並べ直して使う
 
             TileChipSet.Chip chip = set != null ? set.Find(v) : null;
             List<GameObject> candidates = chip != null ? chip.Candidates() : null;
@@ -253,6 +343,8 @@ public sealed class StageTileMapApplier : MonoBehaviour
                 go.transform.localScale = Vector3.Scale(prefab.transform.localScale, chip.scale) * (scale * jitter);
                 if (chip.randomRotate)
                     go.transform.rotation = Quaternion.Euler(0f, rng.Next(4) * 90f, 0f);
+                else if (chip.rotationY != 0f)
+                    go.transform.rotation = Quaternion.Euler(0f, chip.rotationY, 0f);
                 else
                     culled.Add(p);
             }
@@ -263,6 +355,8 @@ public sealed class StageTileMapApplier : MonoBehaviour
             }
             go.name = $"Chip_{x}_{y}_{v}";
             go.transform.position = grid.CellToWorld(p);
+            if (chip != null && chip.fitToCell && candidates != null && candidates.Count > 0)
+                FitToCell(go, chip, grid.CellToWorld(p));
             chipObjects[p] = go;
         }
 
@@ -277,7 +371,116 @@ public sealed class StageTileMapApplier : MonoBehaviour
             HideFaceIfSame(t, p + Vector2Int.left, v, "Face_W");
         }
 
-        if (combineMeshes) StaticBatchingUtility.Combine(rootGo);
+        if (combineMeshes && Application.isPlaying) StaticBatchingUtility.Combine(rootGo);
+    }
+
+    // 地形プレハブの柱を全部隠し、柱が通行不可にしていたマスをCSVどおりに戻す
+    private void HideFieldPillars(Transform fieldRoot)
+    {
+        if (fieldRoot == null) return;
+        int hidden = 0;
+        foreach (GridDecor decor in fieldRoot.GetComponentsInChildren<GridDecor>(true))
+        {
+            foreach (GridObstacle ob in decor.GetComponentsInChildren<GridObstacle>(true))
+            {
+                for (int x = ob.Cell.x; x < ob.Cell.x + ob.Size.x; x++)
+                for (int y = ob.Cell.y; y < ob.Cell.y + ob.Size.y; y++)
+                {
+                    Vector2Int p = new Vector2Int(x, y);
+                    if (grid.IsInside(p)) grid.SetWalkable(p, walkableValues.Contains(Tiles[x, y]));
+                }
+                if (!reuseFieldPillars) Destroy(ob); // 隠したあとで通行不可にしないように
+            }
+            decor.gameObject.SetActive(false);
+            hidden++;
+        }
+        if (hidden > 0 && !reuseFieldPillars) Debug.Log($"タイル配置: 地形プレハブの柱を {hidden} 本隠しました(柱はマップチップで置きます)。", this);
+    }
+
+    /// <summary>
+    /// 地形プレハブの柱を、タイルが pillarValue のマスへ並べ直す(ゲーム中とステージエディタのプレビューの両方で使う)。
+    /// 足りない分は1本目を複製し、余った柱は隠す。太さ・高さ・ずれは設定どおりにそろえる。戻り値=並べた本数
+    /// </summary>
+    public int ArrangePillars(Transform fieldRoot, System.Func<int, int, int> tileAt, int width, int height, float cellSize)
+    {
+        if (fieldRoot == null) return 0;
+        var pillars = new List<GridDecor>(fieldRoot.GetComponentsInChildren<GridDecor>(true));
+        if (pillars.Count == 0) return 0;
+        GridDecor template = pillars[0];
+
+        var cells = new List<Vector2Int>();
+        for (int y = 0; y < height; y++)
+        for (int x = 0; x < width; x++)
+            if (tileAt(x, y) == pillarValue) cells.Add(new Vector2Int(x, y));
+
+        for (int i = 0; i < Mathf.Max(cells.Count, pillars.Count); i++)
+        {
+            if (i >= cells.Count) { pillars[i].gameObject.SetActive(false); continue; }
+            GridDecor d;
+            if (i < pillars.Count) d = pillars[i];
+            else
+            {
+                d = Instantiate(template, template.transform.parent);
+                d.name = template.name;
+                pillars.Add(d);
+            }
+            d.gameObject.SetActive(true);
+            Vector2Int c = cells[i];
+            d.Configure(c, Vector2Int.one);
+            GridObstacle ob = d.GetComponent<GridObstacle>();
+            if (ob != null) ob.Configure(c, Vector2Int.one);
+            PlacePillar(d.transform, fieldRoot, c, cellSize);
+        }
+        return cells.Count;
+    }
+
+    private void PlacePillar(Transform t, Transform fieldRoot, Vector2Int c, float cellSize)
+    {
+        Renderer[] rs = t.GetComponentsInChildren<Renderer>(true);
+        if (rs.Length == 0) return;
+        Bounds b = Encapsulate(rs);
+        Vector3 ls = t.localScale;
+        float foot = Mathf.Max(b.size.x, b.size.z);
+        if (pillarWidthCells > 0f && foot > 0.0001f)
+        {
+            float k = pillarWidthCells * cellSize / foot;
+            ls.x *= k; ls.z *= k;
+        }
+        if (pillarHeight > 0f && b.size.y > 0.0001f) ls.y *= pillarHeight / b.size.y;
+        t.localScale = ls;
+
+        Vector3 center = fieldRoot.position + new Vector3(
+            (c.x + 0.5f + pillarOffsetCells.x) * cellSize, 0f, (c.y + 0.5f + pillarOffsetCells.y) * cellSize);
+        b = Encapsulate(rs);
+        float bottom = fieldRoot.position.y + pillarYOffset; // 柱の底 = 盤面の高さ + ずれ
+        t.position += new Vector3(center.x - b.center.x, bottom - b.min.y, center.z - b.center.z);
+    }
+
+    private static Bounds Encapsulate(Renderer[] rs)
+    {
+        Bounds b = rs[0].bounds;
+        foreach (Renderer r in rs) b.Encapsulate(r.bounds);
+        return b;
+    }
+
+    // マスに合わせて大きさ・位置をそろえる(TileChipSet の fitToCell)
+    private void FitToCell(GameObject go, TileChipSet.Chip chip, Vector3 cellCenter)
+    {
+        Renderer[] rs = go.GetComponentsInChildren<Renderer>();
+        if (rs.Length == 0) return;
+        Bounds b = rs[0].bounds;
+        foreach (Renderer r in rs) b.Encapsulate(r.bounds);
+        float foot = Mathf.Max(b.size.x, b.size.z);
+        if (foot < 0.0001f) return;
+        float k = grid.CellSize * chip.fitFootprint / foot;
+        Vector3 ls = go.transform.localScale * k;
+        if (chip.fitHeight > 0f && b.size.y > 0.0001f)
+            ls.y = go.transform.localScale.y * chip.fitHeight / b.size.y;
+        go.transform.localScale = ls;
+
+        b = rs[0].bounds;
+        foreach (Renderer r in rs) b.Encapsulate(r.bounds);
+        go.transform.position += new Vector3(cellCenter.x - b.center.x, cellCenter.y - b.min.y, cellCenter.z - b.center.z);
     }
 
     // 地形プレハブの飾りのうち、通行不可マス(壁・障害物)と重なるものを隠す
@@ -358,7 +561,7 @@ public sealed class StageTileMapApplier : MonoBehaviour
         float h = value == 1 ? 1.6f * cs : 0.7f * cs;
         GameObject holder = new GameObject();
         GameObject box = GameObject.CreatePrimitive(PrimitiveType.Cube);
-        Destroy(box.GetComponent<Collider>());
+        Kill(box.GetComponent<Collider>());
         box.transform.SetParent(holder.transform, false);
         box.transform.localPosition = new Vector3(0f, h * 0.5f - 0.03f, 0f);
         box.transform.localScale = new Vector3(cs * 0.98f, h, cs * 0.98f);
