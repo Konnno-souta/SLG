@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -207,6 +207,7 @@ namespace Twilight.BattleUI
                     string.IsNullOrEmpty(entries[i].RuntimeId)
                         ? Muted
                         : Ivory;
+                UpdateCount(i);
             }
 
             skillPanel.SetActive(true);
@@ -232,6 +233,11 @@ namespace Twilight.BattleUI
                 ? "戦技データを読み込めません"
                 : "説明のみ";
 
+            if (owner != null && BattleSkillLimits.Empty(owner.State, id))
+            {
+                reason = "残り回数なし";
+                return false;
+            }
             var manager = SkillManager.Instance;
 
             if (string.IsNullOrEmpty(id) ||
@@ -640,6 +646,52 @@ namespace Twilight.BattleUI
         // ========================================
         // UIサイズ・配置調整
         // ========================================
+
+        [SerializeField, Min(40f)] float countWidth = 76f;
+        [SerializeField, Min(10f)] float countFontSize = 23f;
+        TMP_Text[] counters;
+
+        void UpdateCount(int index)
+        {
+            if (counters == null) counters = new TMP_Text[titles.Length];
+            var title = titles[index];
+            var counter = counters[index];
+            if (!counter)
+            {
+                var go = new GameObject("SkillRemaining", typeof(RectTransform));
+                go.layer = title.gameObject.layer;
+                var rect = (RectTransform)go.transform;
+                rect.SetParent(title.transform, false);
+                rect.anchorMin = new Vector2(1f, 0f);
+                rect.anchorMax = Vector2.one;
+                rect.pivot = new Vector2(1f, 0.5f);
+                rect.anchoredPosition = Vector2.zero;
+                counter = go.AddComponent<TextMeshProUGUI>();
+                counters[index] = counter;
+                counter.font = title.font;
+                counter.fontSharedMaterial = title.fontSharedMaterial;
+                counter.alignment = TextAlignmentOptions.Right;
+                counter.raycastTarget = false;
+                counter.textWrappingMode = TextWrappingModes.NoWrap;
+                counter.enableAutoSizing = true;
+                counter.fontSizeMin = 10f;
+                title.enableAutoSizing = true;
+                title.fontSizeMax = title.fontSize;
+                title.fontSizeMin = Mathf.Min(14f, title.fontSize);
+                title.textWrappingMode = TextWrappingModes.NoWrap;
+                title.overflowMode = TextOverflowModes.Ellipsis;
+            }
+            var entry = entries[index];
+            string label = BattleSkillLimits.Label(owner?.State, entry.LimitKey);
+            counter.text = label.Replace("残り ", "").Replace(" 回", "");
+            counter.rectTransform.sizeDelta = new Vector2(countWidth, 0f);
+            counter.fontSizeMax = countFontSize;
+            counter.color = BattleSkillLimits.Empty(owner?.State, entry.RuntimeId)
+                ? new Color(1f, 0.47f, 0.42f) : Gold;
+            var margin = title.margin;
+            margin.z = label.Length == 0 ? 0f : countWidth + 5f;
+            title.margin = margin;
+        }
 
         void ApplyLayout()
         {

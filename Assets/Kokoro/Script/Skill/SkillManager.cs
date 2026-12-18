@@ -1,23 +1,23 @@
-using System;
+ï»¿using System;
 using System.Collections.Generic;
 using UnityEngine;
 
 public sealed class SkillManager : MonoBehaviour
 {
     // ========================================
-    // InspectorQÆ
+    // Inspectorå‚ç…§
     // ========================================
 
-    [Header("ƒ}ƒbƒvQÆ")]
+    [Header("ãƒãƒƒãƒ—å‚ç…§")]
     [SerializeField]
     private BattleGrid grid;
 
-    [Header("ƒ^[ƒ“ŠÇ—")]
+    [Header("ã‚¿ãƒ¼ãƒ³ç®¡ç†")]
     [SerializeField]
     private TurnManager turnManager;
 
     // ========================================
-    // ƒCƒ“ƒXƒ^ƒ“ƒXŠÇ—
+    // ã‚¤ãƒ³ã‚¹ã‚¿ãƒ³ã‚¹ç®¡ç†
     // ========================================
 
     public static SkillManager Instance
@@ -27,14 +27,14 @@ public sealed class SkillManager : MonoBehaviour
     }
 
     // ========================================
-    // ƒXƒLƒ‹“o˜^î•ñ
+    // ã‚¹ã‚­ãƒ«ç™»éŒ²æƒ…å ±
     // ========================================
 
     private readonly Dictionary<string, SkillData>
         skills = new Dictionary<string, SkillData>();
 
     // ========================================
-    // ‹¤’Êî•ñ
+    // å…±é€šæƒ…å ±
     // ========================================
 
     public BattleGrid Grid => grid;
@@ -49,50 +49,50 @@ public sealed class SkillManager : MonoBehaviour
         turnManager.CurrentPhase;
 
     // ========================================
-    // í“¬ƒCƒxƒ“ƒg
+    // æˆ¦é—˜ã‚¤ãƒ™ãƒ³ãƒˆ
     // ========================================
 
-    // UŒ‚ŒvZ‘O
+    // æ”»æ’ƒè¨ˆç®—å‰
     public event Action<SkillAttackContext>
         AttackPreparing;
 
-    // ƒ_ƒ[ƒW“K—p‘O
+    // ãƒ€ãƒ¡ãƒ¼ã‚¸é©ç”¨å‰
     public event Action<SkillAttackContext>
         DamagePreparing;
 
-    // UŒ‚Š®—¹Œã
+    // æ”»æ’ƒå®Œäº†å¾Œ
     public event Action<
         SkillAttackContext,
         BattleAttackPreview>
         AttackResolved;
 
-    // ƒ†ƒjƒbƒg‚Ìs“®I—¹
+    // ãƒ¦ãƒ‹ãƒƒãƒˆã®è¡Œå‹•çµ‚äº†æ™‚
     public event Action<UnitView>
         ActionCompleted;
 
-    // ƒtƒF[ƒYŠJn
+    // ãƒ•ã‚§ãƒ¼ã‚ºé–‹å§‹æ™‚
     public event Action<BattlePhase, int>
         PhaseStarted;
 
-    // V‚µ‚¢ƒ^[ƒ“‚ÌŠJn
+    // æ–°ã—ã„ã‚¿ãƒ¼ãƒ³ã®é–‹å§‹æ™‚
     public event Action<int>
         BattleTurnStarted;
 
-    // ƒZ[ƒuƒf[ƒ^•œŒ³
+    // ã‚»ãƒ¼ãƒ–ãƒ‡ãƒ¼ã‚¿å¾©å…ƒæ™‚
     public event Action<int>
         BattleRestored;
 
     // ========================================
-    // ‰Šú‰»
+    // åˆæœŸåŒ–
     // ========================================
 
     private void Awake()
     {
-        // d•¡–h~
+        // é‡è¤‡é˜²æ­¢
         if (Instance != null && Instance != this)
         {
             Debug.LogError(
-                "SkillManager‚ªd•¡‚µ‚Ä‚¢‚Ü‚·B",
+                "SkillManagerãŒé‡è¤‡ã—ã¦ã„ã¾ã™ã€‚",
                 this
             );
 
@@ -101,11 +101,11 @@ public sealed class SkillManager : MonoBehaviour
             return;
         }
 
-        // InspectorQÆŠm”F
+        // Inspectorå‚ç…§ç¢ºèª
         if (grid == null || turnManager == null)
         {
             Debug.LogError(
-                "SkillManager‚ÌQÆ‚ª•s‘«‚µ‚Ä‚¢‚Ü‚·B",
+                "SkillManagerã®å‚ç…§ãŒä¸è¶³ã—ã¦ã„ã¾ã™ã€‚",
                 this
             );
 
@@ -118,7 +118,7 @@ public sealed class SkillManager : MonoBehaviour
     }
 
     // ========================================
-    // ”jŠüˆ—
+    // ç ´æ£„å‡¦ç†
     // ========================================
 
     private void OnDestroy()
@@ -130,12 +130,12 @@ public sealed class SkillManager : MonoBehaviour
     }
 
     // ========================================
-    // ƒXƒLƒ‹“o˜^
+    // ã‚¹ã‚­ãƒ«ç™»éŒ²
     // ========================================
 
     /// <summary>
-    /// ŒÂ•ÊƒXƒLƒ‹‚ğ‹¤’ÊƒVƒXƒeƒ€‚É“o˜^‚·‚éB
-    /// “¯‚¶ID‚Ìd•¡“o˜^‚Í‹Ö~B
+    /// å€‹åˆ¥ã‚¹ã‚­ãƒ«ã‚’å…±é€šã‚·ã‚¹ãƒ†ãƒ ã«ç™»éŒ²ã™ã‚‹ã€‚
+    /// åŒã˜IDã®é‡è¤‡ç™»éŒ²ã¯ç¦æ­¢ã€‚
     /// </summary>
     public bool Register(SkillData data)
     {
@@ -151,7 +151,7 @@ public sealed class SkillManager : MonoBehaviour
     }
 
     // ========================================
-    // ƒXƒLƒ‹“o˜^‰ğœ
+    // ã‚¹ã‚­ãƒ«ç™»éŒ²è§£é™¤
     // ========================================
 
     public bool Unregister(string id)
@@ -161,12 +161,12 @@ public sealed class SkillManager : MonoBehaviour
     }
 
     // ========================================
-    // Š—LƒXƒLƒ‹æ“¾
+    // æ‰€æœ‰ã‚¹ã‚­ãƒ«å–å¾—
     // ========================================
 
     /// <summary>
-    /// w’è‚µ‚½ƒ†ƒjƒbƒg‚ªŠ—L‚·‚é
-    /// ŒÅ—LƒXƒLƒ‹EƒNƒ‰ƒXƒXƒLƒ‹‚ğæ“¾‚·‚éB
+    /// æŒ‡å®šã—ãŸãƒ¦ãƒ‹ãƒƒãƒˆãŒæ‰€æœ‰ã™ã‚‹
+    /// å›ºæœ‰ã‚¹ã‚­ãƒ«ãƒ»ã‚¯ãƒ©ã‚¹ã‚¹ã‚­ãƒ«ã‚’å–å¾—ã™ã‚‹ã€‚
     /// </summary>
     public List<SkillData> GetSkills(
         UnitView user)
@@ -191,7 +191,7 @@ public sealed class SkillManager : MonoBehaviour
     }
 
     // ========================================
-    // ƒXƒLƒ‹g—p‰Â”\”»’è
+    // ã‚¹ã‚­ãƒ«ä½¿ç”¨å¯èƒ½åˆ¤å®š
     // ========================================
 
     public bool CanUse(
@@ -211,6 +211,7 @@ public sealed class SkillManager : MonoBehaviour
                 id,
                 out SkillData data) ||
             !data.IsActive ||
+            BattleSkillLimits.Empty(context.User.State, id) ||
             !data.IsAvailable(context.User))
         {
             return false;
@@ -219,7 +220,7 @@ public sealed class SkillManager : MonoBehaviour
         UnitTeam team =
             context.User.State.Team;
 
-        // Œ»İ‚ÌƒtƒF[ƒY‚ÆŠ‘®‚ğŠm”F
+        // ç¾åœ¨ã®ãƒ•ã‚§ãƒ¼ã‚ºã¨æ‰€å±ã‚’ç¢ºèª
         if ((Phase == BattlePhase.Player &&
              team != UnitTeam.Ally) ||
             (Phase == BattlePhase.Enemy &&
@@ -229,20 +230,20 @@ public sealed class SkillManager : MonoBehaviour
             return false;
         }
 
-        // ŒÂ•ÊƒXƒLƒ‹‚Ìg—pğŒ‚ğŠm”F
+        // å€‹åˆ¥ã‚¹ã‚­ãƒ«ã®ä½¿ç”¨æ¡ä»¶ã‚’ç¢ºèª
         return data.CanUse == null ||
                data.CanUse(context);
     }
 
     // ========================================
-    // ƒXƒLƒ‹Às
+    // ã‚¹ã‚­ãƒ«å®Ÿè¡Œ
     // ========================================
 
     /// <summary>
-    /// w’è‚µ‚½ƒXƒLƒ‹‚ğÀs‚·‚éB
+    /// æŒ‡å®šã—ãŸã‚¹ã‚­ãƒ«ã‚’å®Ÿè¡Œã™ã‚‹ã€‚
     ///
-    /// ‘ÎÛ‘I‘ğE‰‰oEs“®I—¹‚Í
-    /// ŒÄ‚Ño‚µ‘¤‚ÅŠÇ—‚·‚éB
+    /// å¯¾è±¡é¸æŠãƒ»æ¼”å‡ºãƒ»è¡Œå‹•çµ‚äº†ã¯
+    /// å‘¼ã³å‡ºã—å´ã§ç®¡ç†ã™ã‚‹ã€‚
     /// </summary>
     public bool TryUse(
         string id,
@@ -253,11 +254,14 @@ public sealed class SkillManager : MonoBehaviour
             return false;
         }
 
-        return skills[id].Execute(context);
+        var limitOwner = context.User.State;
+        if (!skills[id].Execute(context)) return false;
+        BattleSkillLimits.Spend(limitOwner, id);
+        return true;
     }
 
     // ========================================
-    // UŒ‚ŒvZ‘O’Ê’m
+    // æ”»æ’ƒè¨ˆç®—å‰é€šçŸ¥
     // ========================================
 
     internal void NotifyAttackPreparing(
@@ -267,7 +271,7 @@ public sealed class SkillManager : MonoBehaviour
     }
 
     // ========================================
-    // ƒ_ƒ[ƒW“K—p‘O’Ê’m
+    // ãƒ€ãƒ¡ãƒ¼ã‚¸é©ç”¨å‰é€šçŸ¥
     // ========================================
 
     internal void NotifyDamagePreparing(
@@ -277,7 +281,7 @@ public sealed class SkillManager : MonoBehaviour
     }
 
     // ========================================
-    // UŒ‚Š®—¹’Ê’m
+    // æ”»æ’ƒå®Œäº†é€šçŸ¥
     // ========================================
 
     internal void NotifyAttackResolved(
@@ -291,7 +295,7 @@ public sealed class SkillManager : MonoBehaviour
     }
 
     // ========================================
-    // s“®I—¹’Ê’m
+    // è¡Œå‹•çµ‚äº†é€šçŸ¥
     // ========================================
 
     internal void NotifyActionCompleted(
@@ -301,18 +305,18 @@ public sealed class SkillManager : MonoBehaviour
     }
 
     // ========================================
-    // ƒtƒF[ƒYŠJn’Ê’m
+    // ãƒ•ã‚§ãƒ¼ã‚ºé–‹å§‹é€šçŸ¥
     // ========================================
 
     internal void NotifyPhaseStarted(
         BattlePhase phase,
         int turn)
     {
-        // V‚µ‚¢ƒ^[ƒ“‚ÌŠJn‚É
-        // ƒXƒLƒ‹‚ÌŒø‰ÊŠÔ‚ğXV‚·‚éB
+        // æ–°ã—ã„ã‚¿ãƒ¼ãƒ³ã®é–‹å§‹æ™‚ã«
+        // ã‚¹ã‚­ãƒ«ã®åŠ¹æœæ™‚é–“ã‚’æ›´æ–°ã™ã‚‹ã€‚
         //
-        // PLAYER PHASE‚Ì‚İ‚ÅXV‚·‚é‚±‚Æ‚Å
-        // 1ƒ^[ƒ“‚É2‰ñXV‚³‚ê‚é‚±‚Æ‚ğ–h‚®B
+        // PLAYER PHASEã®ã¿ã§æ›´æ–°ã™ã‚‹ã“ã¨ã§
+        // 1ã‚¿ãƒ¼ãƒ³ã«2å›æ›´æ–°ã•ã‚Œã‚‹ã“ã¨ã‚’é˜²ãã€‚
         if (phase == BattlePhase.Player)
         {
             foreach (UnitView unit in AllUnits)
@@ -338,11 +342,11 @@ public sealed class SkillManager : MonoBehaviour
     }
 
     // ========================================
-    // ƒ[ƒhŠ®—¹’Ê’m
+    // ãƒ­ãƒ¼ãƒ‰å®Œäº†é€šçŸ¥
     // ========================================
 
-    // ’Êí‚Ìƒ^[ƒ“ŠJn‚Æ‚Í‹æ•Ê‚·‚éB
-    // ƒ[ƒh‚µ‚½‚¾‚¯‚ÅŒø‰ÊŠÔ‚ğŒ¸‚ç‚³‚È‚¢B
+    // é€šå¸¸ã®ã‚¿ãƒ¼ãƒ³é–‹å§‹ã¨ã¯åŒºåˆ¥ã™ã‚‹ã€‚
+    // ãƒ­ãƒ¼ãƒ‰ã—ãŸã ã‘ã§åŠ¹æœæ™‚é–“ã‚’æ¸›ã‚‰ã•ãªã„ã€‚
     internal void NotifyBattleRestored(
         int turn)
     {

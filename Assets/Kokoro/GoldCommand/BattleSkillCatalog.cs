@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Text.RegularExpressions;
 using UnityEngine;
@@ -13,12 +13,14 @@ namespace Twilight.BattleUI
             public readonly string Name;
             public readonly string Explanation;
             public readonly string RuntimeId;
+            public readonly string LimitKey;
 
-            public Entry(string name, string explanation, string runtimeId)
+            public Entry(string name, string explanation, string runtimeId, string limitKey = null)
             {
                 Name = name;
                 Explanation = explanation;
                 RuntimeId = runtimeId;
+                LimitKey = limitKey;
             }
         }
 
@@ -67,7 +69,8 @@ namespace Twilight.BattleUI
                 string description = link?.Get("CurrentExplanation");
                 if (string.IsNullOrEmpty(description)) description = row.Get("Explanation");
 
-                var entry = new Entry(title, Format(description), link?.Get("RuntimeId") ?? "");
+                var entry = new Entry(title, Format(description), link?.Get("RuntimeId") ?? "", key);
+                BattleSkillLimits.Bind(key, entry.RuntimeId);
                 if (isClass)
                 {
                     if (!byClass.TryGetValue(owner, out var list))
@@ -104,3 +107,4 @@ namespace Twilight.BattleUI
         }
     }
 }
+
