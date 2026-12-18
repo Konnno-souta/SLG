@@ -1,0 +1,8 @@
+Key,RuntimeId,CurrentExplanation
+C1,clan.saihai,
+C2,millard.charge,次の攻撃のダメージを[2倍]にする。n/効果は発動ターンを含めて[2ターン]。
+C3,bit.heal,自身を中心とした[3×3]の範囲内にいる味方のHPを[10]回復する。
+C4,rion.rengeki,
+C5,air.carry,
+C6,ray.debuff,指定したマスを中心に[3×3]の範囲内にいる敵の攻撃力を[2ターン]の間、[3]下げる。
+C7,karma.block,[3マス]以内の敵1体を選ぶ。n/対象は[1ターン]移動できない。
