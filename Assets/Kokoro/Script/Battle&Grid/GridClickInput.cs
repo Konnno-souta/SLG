@@ -604,21 +604,12 @@ public sealed class GridClickInput : MonoBehaviour
 
     private void HandleConfirmInput()
     {
-        bool confirmPressed = false;
-
-        Gamepad gamepad = Gamepad.current;
-
-        if (gamepad != null &&
-            gamepad.buttonSouth.wasPressedThisFrame)
-        {
-            confirmPressed = true;
-        }
+        bool confirmPressed = GameInput.SubmitPressed;
 
         Keyboard keyboard = Keyboard.current;
 
         if (keyboard != null &&
-            (keyboard.enterKey.wasPressedThisFrame ||
-             keyboard.numpadEnterKey.wasPressedThisFrame))
+            keyboard.numpadEnterKey.wasPressedThisFrame)
         {
             confirmPressed = true;
         }

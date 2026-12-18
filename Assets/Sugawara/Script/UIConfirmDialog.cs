@@ -82,7 +82,7 @@ public class UIConfirmDialog : MonoBehaviour
 
         var k = Keyboard.current;
         var g = Gamepad.current;
-        if ((k != null && k.escapeKey.wasPressedThisFrame) || (g != null && g.buttonEast.wasPressedThisFrame))
+        if ((k != null && k.escapeKey.wasPressedThisFrame) || (g != null && g.buttonSouth.wasPressedThisFrame))
             No();
     }
 }

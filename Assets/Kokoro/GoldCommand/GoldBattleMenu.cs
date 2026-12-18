@@ -101,16 +101,16 @@ namespace Twilight.BattleUI
 
             SetHint(
                 confirmHint,
-                "A",
+                "B",
                 "決定",
-                new Color32(132, 241, 186, 255)
+                new Color32(255, 163, 154, 255)
             );
 
             SetHint(
                 backHint,
-                "B",
+                "A",
                 "戻る",
-                new Color32(255, 163, 154, 255)
+                new Color32(132, 241, 186, 255)
             );
 
             open.onClick.AddListener(OpenSkills);
@@ -449,7 +449,7 @@ namespace Twilight.BattleUI
                 (Mouse.current?.rightButton
                     .wasPressedThisFrame ?? false) ||
 
-                (Gamepad.current?.buttonEast
+                (Gamepad.current?.buttonSouth
                     .wasPressedThisFrame ?? false);
         }
 

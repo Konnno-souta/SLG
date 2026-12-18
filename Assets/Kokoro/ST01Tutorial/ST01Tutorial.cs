@@ -149,7 +149,6 @@ namespace Twilight.Training
             int keySlot = BattleLaunchSession.Mode == BattleLaunchMode.Direct &&
                           string.IsNullOrEmpty(BattleLaunchSession.StageId) ? 0 : BattleLaunchSession.CurrentSlot;
             progressKey = Key(keySlot);
-            if (!test && PlayerPrefs.GetInt(progressKey,0) == 1) return;
             if (!input || !selection || !grid || !tiles || !map || !battleUI || !font ||
                 !combatCamera || !effectPlayer || !hudTemplate || !commandRoot ||
                 commandRows==null || commandRows.Length!=3 || !commandRows[0] || !commandRows[1] || !commandRows[2] ||

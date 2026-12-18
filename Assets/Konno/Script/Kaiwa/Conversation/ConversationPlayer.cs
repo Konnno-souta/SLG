@@ -223,11 +223,11 @@ namespace Conversation
 
         [Header("コントローラー（Xbox）")]
         [Tooltip("文字送り")]
-        public XboxButton padAdvance = XboxButton.A;
+        public XboxButton padAdvance = XboxButton.B;
         [Tooltip("ログを開く・閉じる")]
         public XboxButton padLog = XboxButton.LT;
         [Tooltip("ログを閉じる")]
-        public XboxButton padLogClose = XboxButton.B;
+        public XboxButton padLogClose = XboxButton.A;
         [Tooltip("ストーリースキップ（長押し）")]
         public XboxButton padStorySkip = XboxButton.Menu;
 
@@ -352,6 +352,20 @@ namespace Conversation
         void Awake()
         {
             SetDefaultBindings(false);
+            padAdvance = XboxButton.B;
+            padLogClose = XboxButton.A;
+#if ENABLE_INPUT_SYSTEM
+            for (int i = 0; i < advanceAction.bindings.Count; i++)
+            {
+                if (advanceAction.bindings[i].effectivePath == "<Gamepad>/buttonSouth")
+                    advanceAction.ApplyBindingOverride(i, "<Gamepad>/buttonEast");
+            }
+            for (int i = 0; i < logCloseAction.bindings.Count; i++)
+            {
+                if (logCloseAction.bindings[i].effectivePath == "<Gamepad>/buttonEast")
+                    logCloseAction.ApplyBindingOverride(i, "<Gamepad>/buttonSouth");
+            }
+#endif
             if (!audioPlayer && !TryGetComponent(out audioPlayer))
                 audioPlayer = gameObject.AddComponent<ConversationAudio>();
         }
@@ -2344,7 +2358,7 @@ namespace Conversation
             if (force || advanceAction == null || advanceAction.bindings.Count == 0)
             {
                 advanceAction = new InputAction("Advance", InputActionType.Button);
-                advanceAction.AddBinding("<Gamepad>/buttonSouth");
+                advanceAction.AddBinding("<Gamepad>/buttonEast");
                 advanceAction.AddBinding("<Keyboard>/space");
                 advanceAction.AddBinding("<Keyboard>/enter");
             }
@@ -2363,7 +2377,7 @@ namespace Conversation
             if (force || logCloseAction == null || logCloseAction.bindings.Count == 0)
             {
                 logCloseAction = new InputAction("LogClose", InputActionType.Button);
-                logCloseAction.AddBinding("<Gamepad>/buttonEast");
+                logCloseAction.AddBinding("<Gamepad>/buttonSouth");
                 logCloseAction.AddBinding("<Keyboard>/backspace");
                 logCloseAction.AddBinding("<Mouse>/rightButton");
             }

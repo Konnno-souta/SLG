@@ -640,7 +640,7 @@ namespace StaffRoll
             fastForward =
                 (kb != null && (kb.spaceKey.isPressed || kb.enterKey.isPressed)) ||
                 (mouse != null && mouse.leftButton.isPressed) ||
-                (gp != null && gp.buttonSouth.isPressed);
+                (gp != null && gp.buttonEast.isPressed);
             skipHeld =
                 (kb != null && kb.escapeKey.isPressed) ||
                 (gp != null && gp.startButton.isPressed);

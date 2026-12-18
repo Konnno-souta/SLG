@@ -238,7 +238,7 @@ public class StageClearPanel : MonoBehaviour
     public bool showNextButton = true;
     public string nextSceneName = "";
     public string nextLabel = "閉じる";
-    public string nextKeyLabel = "A";
+    public string nextKeyLabel = "B";
     public Sprite nextButtonIcon;
     public float nextButtonDelay = 0.2f;
     public bool clickOnlyOnButton = true;
@@ -1126,7 +1126,7 @@ public class StageClearPanel : MonoBehaviour
 
         foreach (var pad in Gamepad.all)
         {
-            if (pad.buttonSouth.wasPressedThisFrame)
+            if (pad.buttonEast.wasPressedThisFrame)
                 return true;
         }
 
@@ -1135,7 +1135,7 @@ public class StageClearPanel : MonoBehaviour
         return Input.GetKeyDown(KeyCode.Return) ||
                Input.GetKeyDown(KeyCode.Space) ||
                Input.GetKeyDown(KeyCode.Z) ||
-               Input.GetKeyDown(KeyCode.JoystickButton0);
+               Input.GetKeyDown(KeyCode.JoystickButton1);
 #endif
     }
 
@@ -1676,7 +1676,7 @@ public class StageClearPanel : MonoBehaviour
 
         nextKeyText.gameObject.SetActive(!nextButtonIcon);
 
-        nextKeyText.text = "<b>" + nextKeyLabel + "</b>";
+        nextKeyText.text = "<b>B</b>";
 
         nextKeyText.fontSize = bs * 0.42f;
 

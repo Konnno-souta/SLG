@@ -50,7 +50,7 @@ namespace Twilight.Training
                 {
                     if (label.name!="Key" || (label.text!="A" && label.text!="B")) continue;
                     Save(label);
-                    label.text=label.text=="A" ? "B" : "A";
+                    // 操作ガイドはB決定・Aキャンセルに統一済み。
                 }
         }
 

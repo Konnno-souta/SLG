@@ -896,5 +896,5 @@ public sealed class SkillSelectionController : MonoBehaviour
     private static bool CancelPressed() =>
         (Keyboard.current?.escapeKey.wasPressedThisFrame ?? false) ||
         (Mouse.current?.rightButton.wasPressedThisFrame ?? false) ||
-        (Gamepad.current?.buttonEast.wasPressedThisFrame ?? false);
+        (Gamepad.current?.buttonSouth.wasPressedThisFrame ?? false);
 }

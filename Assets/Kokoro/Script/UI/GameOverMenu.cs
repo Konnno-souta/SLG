@@ -205,7 +205,7 @@ public class GameOverMenu : MonoBehaviour
         {
             if (pad.dpad.up.wasPressedThisFrame) move = -1;
             if (pad.dpad.down.wasPressedThisFrame) move = 1;
-            if (pad.buttonSouth.wasPressedThisFrame) decide = true;
+            if (pad.buttonEast.wasPressedThisFrame) decide = true;
             float y = pad.leftStick.ReadValue().y;
             if (Mathf.Abs(y) > Mathf.Abs(vertical)) vertical = y;
         }
@@ -226,7 +226,7 @@ public class GameOverMenu : MonoBehaviour
         if (Input.GetKeyDown(KeyCode.UpArrow) || Input.GetKeyDown(KeyCode.W)) move = -1;
         if (Input.GetKeyDown(KeyCode.DownArrow) || Input.GetKeyDown(KeyCode.S)) move = 1;
         if (Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.Space) ||
-            Input.GetKeyDown(KeyCode.Z) || Input.GetKeyDown(KeyCode.JoystickButton0)) decide = true;
+            Input.GetKeyDown(KeyCode.Z) || Input.GetKeyDown(KeyCode.JoystickButton1)) decide = true;
         float vertical = Input.GetAxisRaw("Vertical");
         if (vertical > 0.5f && prevVertical <= 0.5f) move = -1;
         if (vertical < -0.5f && prevVertical >= -0.5f) move = 1;
