@@ -258,6 +258,7 @@ public sealed class MeshyPropSetup : EditorWindow
     {
         if (!(AssetImporter.GetAtPath(path) is TextureImporter ti)) return;
         ti.textureType = type;
+        ti.textureShape = TextureImporterShape.Texture2D;   // キューブマップで読み込まれていると色が入らず真っ白になる
         ti.sRGBTexture = type == TextureImporterType.NormalMap || srgb;
         ti.maxTextureSize = maxTextureSize;
         ti.alphaSource = TextureImporterAlphaSource.FromInput;
@@ -298,7 +299,18 @@ public sealed class MeshyPropSetup : EditorWindow
         return t;
     }
 
-    private static Texture2D Load(string path) => path != null ? AssetDatabase.LoadAssetAtPath<Texture2D>(path) : null;
+    // 設定を変えて読み込み直した直後は、まだ取れないことがある(色が入らず真っ白になる原因)。
+    // そのときは同期で読み込み直してから取り直し、それでも無理なら警告を出す。
+    private static Texture2D Load(string path)
+    {
+        if (path == null) return null;
+        Texture2D t = AssetDatabase.LoadAssetAtPath<Texture2D>(path);
+        if (t != null) return t;
+        AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceSynchronousImport | ImportAssetOptions.ForceUpdate);
+        t = AssetDatabase.LoadAssetAtPath<Texture2D>(path);
+        if (t == null) Debug.LogWarning($"テクスチャを読み込めませんでした(マテリアルに入りません): {path}");
+        return t;
+    }
 
     private static void SetTex(Material m, Texture t, params string[] props)
     {

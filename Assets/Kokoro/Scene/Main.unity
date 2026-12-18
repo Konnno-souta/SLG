@@ -4478,6 +4478,7 @@ GameObject:
   - component: {fileID: 431209989}
   - component: {fileID: 431209990}
   - component: {fileID: 431209991}
+  - component: {fileID: 431209992}
   m_Layer: 0
   m_Name: Main Camera
   m_TagString: MainCamera
@@ -4691,6 +4692,38 @@ MonoBehaviour:
   followEnemy: 1
   enemyFollowSmoothTime: 0.1
   snapToOffscreenEnemy: 1
+--- !u!114 &431209992
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 431209984}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5d5f8e746874f244b91ab8d630f8242e, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::StageWallFader
+  roomMin: {x: 0, y: 0}
+  roomMax: {x: 0, y: 0}
+  fadeWest: 1
+  fadeEast: 1
+  fadeNorth: 1
+  fadeSouth: 0
+  insideBand: 1.2
+  outsideMargin: 0.3
+  fadeAlpha: 0.2
+  hideCompletely: 1
+  hidePillarsBlockingUnits: 1
+  pillarGroup: Pillars
+  pillarHideCompletely: 0
+  targetChildren:
+  - Walls
+  - InteriorDecor
+  - Props
+  - Outer
+  - Pillars
+  - Furniture
 --- !u!1 &437216629
 GameObject:
   m_ObjectHideFlags: 0
@@ -9442,6 +9475,12 @@ MonoBehaviour:
   backdropDepth: 14
   backdropWidth: 40
   backdropHeight: 10
+  backdropExcludeNames:
+  - gate
+  - door
+  - "\u6249"
+  - "\u9580"
+  backdropTileOverlap: 0.02
   previewAllyCell: {x: 2, y: 12}
   previewEnemyCell: {x: 3, y: 12}
 --- !u!4 &924381939
@@ -14081,6 +14120,9 @@ MonoBehaviour:
   dimColor: {r: 0.12, g: 0.08, b: 0.03, a: 0.55}
   smoke: 1
   smokeColor: {r: 0.25, g: 0.2, b: 0.08, a: 0.7}
+  useStageBackground: 1
+  stageBackground: {fileID: 0}
+  stageBackgroundColor: {r: 1, g: 1, b: 1, a: 1}
   title: STAGE CLEAR
   titlePosition: {x: 0, y: 250}
   titleSize: 120
@@ -18156,6 +18198,9 @@ MonoBehaviour:
   dimColor: {r: 0.12, g: 0.08, b: 0.03, a: 0.55}
   smoke: 1
   smokeColor: {r: 0.25, g: 0.2, b: 0.08, a: 0.7}
+  useStageBackground: 1
+  stageBackground: {fileID: 0}
+  stageBackgroundColor: {r: 1, g: 1, b: 1, a: 1}
   title: STAGE CLEAR
   titlePosition: {x: 0, y: 250}
   titleSize: 120
@@ -20217,7 +20262,7 @@ MonoBehaviour:
   m_charWidthMaxAdj: 0
   m_TextWrappingMode: 1
   m_wordWrappingRatios: 0.4
-  m_overflowMode: 1
+  m_overflowMode: 3
   m_linkedTextComponent: {fileID: 0}
   parentLinkedComponent: {fileID: 0}
   m_enableKerning: 0

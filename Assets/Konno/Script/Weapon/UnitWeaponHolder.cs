@@ -20,11 +20,18 @@ public sealed class UnitWeaponHolder : MonoBehaviour
     [SerializeField] private Transform leftHand;
 
     [Header("手のボーンが無いモデル(カプセルなど)で武器を置く位置")]
-    [SerializeField] private Vector3 fallbackRight = new Vector3(0.45f, 0.9f, 0.1f);
-    [SerializeField] private Vector3 fallbackLeft = new Vector3(-0.45f, 0.9f, 0.1f);
+    [SerializeField] private Vector3 fallbackRight = new Vector3(0.6f, 0.9f, 0.15f);
+    [SerializeField] private Vector3 fallbackLeft = new Vector3(-0.6f, 0.9f, 0.15f);
 
     [Tooltip("武器のコライダーを外す(マスのクリックを邪魔しないように)")]
     [SerializeField] private bool removeWeaponColliders = true;
+
+    [Header("向き")]
+    [Tooltip("マップ上で、いちばん近い相手のユニットの方を向く(武器もその向きになる)。\n" +
+             "ユニットは向きを持たないので、これが無いと敵も味方も同じ向き(北)で武器を構えてしまう")]
+    [SerializeField] private bool faceNearestOpponent = true;
+    [Tooltip("振り向く速さ(度/秒)")]
+    [SerializeField, Min(0f)] private float turnSpeed = 540f;
 
     [Tooltip("確認用: クラスが決まる前・エディタでのプレビューで持たせる種類(例: Braver)")]
     [SerializeField] private string previewRangeType = "Braver";
@@ -36,6 +43,12 @@ public sealed class UnitWeaponHolder : MonoBehaviour
     private bool hidden;
     private GameObject rightObj;
     private GameObject leftObj;
+    private Vector3 faceDir;
+    private float nextFaceCheck;
+
+    // 戦場のユニット一覧(全員で共有。ときどき集め直す)
+    private static UnitView[] allUnits = new UnitView[0];
+    private static float allUnitsTime = -999f;
 
     public WeaponSet WeaponSet => weaponSet;
     public string CurrentRangeType => currentKey;
@@ -54,6 +67,8 @@ public sealed class UnitWeaponHolder : MonoBehaviour
 
     private void LateUpdate()
     {
+        if (faceNearestOpponent && Application.isPlaying) UpdateFacing();
+
         // クラス(昼夜)が変わったら持ち替える。文字列の比較だけなので軽い
         string key = ResolveKey();
         if (key != currentKey) Refresh(true);
@@ -67,6 +82,44 @@ public sealed class UnitWeaponHolder : MonoBehaviour
             SetVisible(rightObj, !dead);
             SetVisible(leftObj, !dead);
         }
+    }
+
+    // いちばん近い相手(別のチームで生きているユニット)の方へ、なめらかに振り向く
+    private void UpdateFacing()
+    {
+        if (unit == null || unit.State == null) return;
+        if (Time.time >= nextFaceCheck)
+        {
+            nextFaceCheck = Time.time + 0.25f;
+            if (Time.time - allUnitsTime > 1f)
+            {
+                allUnits = FindObjectsByType<UnitView>(FindObjectsSortMode.None);
+                allUnitsTime = Time.time;
+            }
+            UnitView best = null;
+            float bestD = float.MaxValue;
+            foreach (UnitView u in allUnits)
+            {
+                if (u == null || u == unit || u.State == null || !u.isActiveAndEnabled) continue;
+                if (u.State.Team == unit.State.Team) continue;
+                if (u.State.CombatStats != null && u.State.CombatStats.CurrentHP <= 0) continue;
+                float d = (u.transform.position - transform.position).sqrMagnitude;
+                if (d < bestD) { bestD = d; best = u; }
+            }
+            if (best != null)
+            {
+                Vector3 d = best.transform.position - transform.position;
+                d.y = 0f;
+                if (d.sqrMagnitude > 1e-4f) faceDir = d.normalized;
+            }
+            else if (faceDir == Vector3.zero)
+            {
+                faceDir = unit.State.Team == UnitTeam.Enemy ? Vector3.back : Vector3.forward;
+            }
+        }
+        if (faceDir != Vector3.zero)
+            transform.rotation = Quaternion.RotateTowards(
+                transform.rotation, Quaternion.LookRotation(faceDir, Vector3.up), turnSpeed * Time.deltaTime);
     }
 
     /// <summary>デバッグ用: 武器セットとプレビューの種類を変えて持ち直す(UnitView の無い仮のキャラで使う)。</summary>

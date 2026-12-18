@@ -21535,7 +21535,7 @@ MonoBehaviour:
   insideBand: 1.2
   outsideMargin: 0.3
   fadeAlpha: 0.2
-  hideCompletely: 0
+  hideCompletely: 1
   targetChildren:
   - Walls
   - InteriorDecor

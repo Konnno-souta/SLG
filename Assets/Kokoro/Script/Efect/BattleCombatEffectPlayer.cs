@@ -306,6 +306,15 @@ public sealed class BattleCombatEffectPlayer : MonoBehaviour
             );
         }
 
+        // •Ší‚ğ‚Á‚Ä‚¢‚ê‚ÎAUŒ‚‚É‡‚í‚¹‚Ä“®‚©‚·(Konno: WeaponAttackMotion)
+        WeaponAttackMotion.Play(
+            attacker,
+            attackTransform,
+            targetTransform,
+            delay,
+            rule.attack == AttackVisual.Arrow
+        );
+
         if (showLogs)
         {
             Debug.Log(

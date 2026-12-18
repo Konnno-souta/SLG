@@ -33,7 +33,15 @@ public sealed class StageWallFader : MonoBehaviour
     [Header("透かし方")]
     [SerializeField, Range(0f, 1f)] private float fadeAlpha = 0.2f;
     [Tooltip("オン: 半透明ではなく完全に消す")]
-    [SerializeField] private bool hideCompletely = false;
+    [SerializeField] private bool hideCompletely = true;
+
+    [Header("柱")]
+    [Tooltip("カメラからユニットが柱に隠れたら、その柱を消す(開始時に StageOccluderFader を自動で付ける)")]
+    [SerializeField] private bool hidePillarsBlockingUnits = true;
+    [Tooltip("柱が入っている子オブジェクトの名前")]
+    [SerializeField] private string pillarGroup = "Pillars";
+    [Tooltip("オン: 柱を完全に消す / オフ: 半透明にする")]
+    [SerializeField] private bool pillarHideCompletely = true;
 
     [Header("対象にする子オブジェクトの名前")]
     [SerializeField] private List<string> targetChildren = new List<string> { "Walls", "InteriorDecor", "Props", "Outer", "Pillars", "Furniture" };
@@ -60,6 +68,9 @@ public sealed class StageWallFader : MonoBehaviour
     private void Start()
     {
         Classify();
+        // 柱は「Pillars」の中(部屋の角)と、マップチップで置いた柱(TileChips の中)の両方にある
+        if (hidePillarsBlockingUnits && GetComponent<StageOccluderFader>() == null)
+            gameObject.AddComponent<StageOccluderFader>().SetupForPillars(roomMin, roomMax, pillarHideCompletely, pillarGroup);
     }
 
     // 対象の Renderer を、位置から左右奥手前に分ける(部屋の内側の物は対象外)

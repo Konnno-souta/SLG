@@ -42,6 +42,14 @@ public sealed class BattleDuelEnvironment : MonoBehaviour
     [SerializeField, Min(1f)]
     private float backdropHeight = 10f;
 
+    [Tooltip("背景の壁に使わない物の名前（一部が合えば除外。扉・門は並べると不自然なので除く）")]
+    [SerializeField]
+    private string[] backdropExcludeNames = { "gate", "door", "扉", "門" };
+
+    [Tooltip("壁を並べる時に少し重ねる割合（継ぎ目のすき間を消す）")]
+    [SerializeField, Range(0f, 0.1f)]
+    private float backdropTileOverlap = 0.02f;
+
     [Header("確認用の戦闘座標")]
     [SerializeField]
     private Vector2Int previewAllyCell = new Vector2Int(2, 12);
@@ -584,6 +592,12 @@ public sealed class BattleDuelEnvironment : MonoBehaviour
                 continue;
             }
 
+            // 扉・門は背景の壁に使わない（並べるとドアがいくつも並んでしまう）
+            if (HasExcludedName(part.Filter.transform))
+            {
+                continue;
+            }
+
             if (!TryGetWallShape(
                 part,
                 out Quaternion alignRotation,
@@ -667,11 +681,14 @@ public sealed class BattleDuelEnvironment : MonoBehaviour
         wallRenderer.shadowCastingMode =
             UnityEngine.Rendering.ShadowCastingMode.Off;
 
+        // 少し重ねて並べ、壁と壁の継ぎ目にすき間が出ないようにする
         float tileWidth =
-            Mathf.Max(0.1f, wallBounds.size.x);
+            Mathf.Max(0.1f, wallBounds.size.x)
+            * (1f - backdropTileOverlap);
 
         float tileHeight =
-            Mathf.Max(0.1f, wallBounds.size.y);
+            Mathf.Max(0.1f, wallBounds.size.y)
+            * (1f - backdropTileOverlap);
 
         int columns = Mathf.Clamp(
             Mathf.CeilToInt(backdropWidth / tileWidth),
@@ -819,6 +836,7 @@ public sealed class BattleDuelEnvironment : MonoBehaviour
             alignedBounds.size;
 
         // 横長・縦長で、奥行きの薄い形を壁と判定。
+        // （城の石壁は厚みがあるので、厚みは短い辺の 45% まで許す）
         return alignedSize.x >= 2f &&
                alignedSize.y >= 1.7f &&
                alignedSize.z <= Mathf.Max(
@@ -826,8 +844,35 @@ public sealed class BattleDuelEnvironment : MonoBehaviour
                    Mathf.Min(
                        alignedSize.x,
                        alignedSize.y
-                   ) * 0.35f
+                   ) * 0.45f
                );
+    }
+
+    private bool HasExcludedName(Transform node)
+    {
+        if (backdropExcludeNames == null)
+        {
+            return false;
+        }
+
+        while (node != null)
+        {
+            string objectName =
+                node.name.ToLowerInvariant();
+
+            foreach (string word in backdropExcludeNames)
+            {
+                if (!string.IsNullOrWhiteSpace(word) &&
+                    objectName.Contains(word.Trim().ToLowerInvariant()))
+                {
+                    return true;
+                }
+            }
+
+            node = node.parent;
+        }
+
+        return false;
     }
 
     private bool HasWallName(Transform node)
