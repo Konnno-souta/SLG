@@ -2009,6 +2009,7 @@ GameObject:
   - component: {fileID: 211503581}
   - component: {fileID: 211503580}
   - component: {fileID: 211503579}
+  - component: {fileID: 211503582}
   m_Layer: 0
   m_Name: EventSystem
   m_TagString: Untagged
@@ -2077,6 +2078,18 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &211503582
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 211503578}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: cdcda8d855d2bfb45bab8dcda79d9a47, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GameInputUISetup
 --- !u!1 &211868194
 GameObject:
   m_ObjectHideFlags: 0
@@ -14297,14 +14310,14 @@ MonoBehaviour:
     85\n\u56DE\u907F 12\n\u5C04\u7A0B 1\uFF5E2"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 194a4c8eadf0f564ba21df03c315ff00, type: 2}
-  m_sharedMaterial: {fileID: 2100000, guid: 52fead7e2abcd5d4bbebf6e2f3d727fb, type: 2}
+  m_sharedMaterial: {fileID: 2100000, guid: 40b92b3693690614dad16da49b775d04, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4283644708
-  m_fontColor: {r: 0.14117648, g: 0.23137255, b: 0.3254902, a: 1}
+    rgba: 4294967295
+  m_fontColor: {r: 1, g: 1, b: 1, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -14919,7 +14932,7 @@ MonoBehaviour:
   m_text: New Text
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 194a4c8eadf0f564ba21df03c315ff00, type: 2}
-  m_sharedMaterial: {fileID: 2100000, guid: b30d86b52403dbc49b06a21f100b4ad3, type: 2}
+  m_sharedMaterial: {fileID: 2100000, guid: f03480d05582fa445b9c897be4f89324, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
@@ -18945,7 +18958,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::BattleStageLoader
   stageConfigCsv: {fileID: 4900000, guid: a69f430f55d696e4297428ad85603f01, type: 3}
   stageCharaLayoutCsv: {fileID: 4900000, guid: 01e73bc49a473ca48ad88c23ee490a9a, type: 3}
-  stageId: 1
+  stageId: 4
   grid: {fileID: 555877683}
   spawner: {fileID: 1610487110}
 --- !u!4 &1651776097

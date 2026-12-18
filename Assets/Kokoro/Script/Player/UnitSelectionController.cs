@@ -307,28 +307,12 @@ public sealed class UnitSelectionController : MonoBehaviour
 
     private void HandleCancelInput()
     {
-        bool cancel = false;
-
-        Keyboard keyboard = Keyboard.current;
-
-        if (keyboard != null &&
-            keyboard.escapeKey.wasPressedThisFrame)
-        {
-            cancel = true;
-        }
+        bool cancel = GameInput.CancelPressed;
 
         Mouse mouse = Mouse.current;
 
         if (mouse != null &&
             mouse.rightButton.wasPressedThisFrame)
-        {
-            cancel = true;
-        }
-
-        Gamepad gamepad = Gamepad.current;
-
-        if (gamepad != null &&
-            gamepad.buttonSouth.wasPressedThisFrame)
         {
             cancel = true;
         }

@@ -656,9 +656,8 @@ public sealed class DayNightWheelUI : MonoBehaviour
                 );
             }
         );
-
         // ====================================
-        // 2. 重みのある半回転
+        // 2. 引っ掛かりから一気に半回転
         // ====================================
 
         PlaySE(rotateSE);
@@ -667,12 +666,47 @@ public sealed class DayNightWheelUI : MonoBehaviour
             Mathf.Max(0.01f, rotateDuration),
             progress =>
             {
-                // 最初は非常にゆっくり動き、
-                // 徐々に加速していく。
-                float t = Mathf.Pow(progress, 2.4f);
+                float t;
+
+                if (progress < 0.55f)
+                {
+                    // ギギギ……と少しずつ動く。
+                    float p = progress / 0.55f;
+
+                    float resistance =
+                        Mathf.Sin(p * Mathf.PI * 6f)
+                        * 0.008f
+                        * Mathf.Sin(p * Mathf.PI);
+
+                    t = p * 0.05f + resistance;
+                }
+                else if (progress < 0.78f)
+                {
+                    // ガコン！と一気に回転する。
+                    float p =
+                        (progress - 0.55f) / 0.23f;
+
+                    t = Mathf.Lerp(
+                        0.05f,
+                        1.03f,
+                        Mathf.Pow(p, 1.6f)
+                    );
+                }
+                else
+                {
+                    // ギッ……と小さく反動して固定。
+                    float p =
+                        (progress - 0.78f) / 0.22f;
+
+                    float recoil =
+                        Mathf.Cos(p * Mathf.PI * 3f)
+                        * Mathf.Pow(1f - p, 2f);
+
+                    t = 1f + recoil * 0.03f;
+                }
 
                 ApplyRotation(
-                    Mathf.Lerp(
+                    Mathf.LerpUnclamped(
                         startAngle,
                         endAngle,
                         t
@@ -681,9 +715,7 @@ public sealed class DayNightWheelUI : MonoBehaviour
             }
         );
 
-        // 重い歯車が固定されるように急停止。
         ApplyRotation(targetAngle);
-
 
         // ====================================
         // 3. 重い衝撃と停止時の反動
