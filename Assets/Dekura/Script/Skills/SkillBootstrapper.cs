@@ -21,6 +21,8 @@ public sealed class SkillBootstrapper : MonoBehaviour
 
         // 追加：前の戦闘の運搬情報を初期化する
         AirSkill.Reset();
+        ClassSkillSupport.Reset();
+        SkillAttackScope.End();
 
         // スキル登録(新しいスキルはここに1行足す)
         ClanSkill.Register(mgr);
@@ -31,10 +33,18 @@ public sealed class SkillBootstrapper : MonoBehaviour
         KarmaSkill.Register(mgr);
         AirSkill.Register(mgr);
 
+        ClassSkills.Register(mgr);
+
         // イベント購読
         mgr.AttackPreparing += MillardSkill.OnAttackPreparing;
         mgr.AttackResolved += MillardSkill.OnAttackResolved;
         mgr.BattleTurnStarted += MillardSkill.OnTurnStarted;
+
+        mgr.AttackPreparing += SkillAttackScope.OnAttackPreparing;
+        mgr.DamagePreparing += ClassSkillSupport.OnDamagePreparing;
+        mgr.AttackResolved += ClassSkillSupport.OnAttackResolved;
+        mgr.ActionCompleted += ClassSkillSupport.OnActionCompleted;
+        mgr.BattleTurnStarted += ClassSkillSupport.OnTurnStarted;
     }
 
     private void OnDestroy()
@@ -45,5 +55,11 @@ public sealed class SkillBootstrapper : MonoBehaviour
         mgr.AttackPreparing -= MillardSkill.OnAttackPreparing;
         mgr.AttackResolved -= MillardSkill.OnAttackResolved;
         mgr.BattleTurnStarted -= MillardSkill.OnTurnStarted;
+
+        mgr.AttackPreparing -= SkillAttackScope.OnAttackPreparing;
+        mgr.DamagePreparing -= ClassSkillSupport.OnDamagePreparing;
+        mgr.AttackResolved -= ClassSkillSupport.OnAttackResolved;
+        mgr.ActionCompleted -= ClassSkillSupport.OnActionCompleted;
+        mgr.BattleTurnStarted -= ClassSkillSupport.OnTurnStarted;
     }
 }

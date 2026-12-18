@@ -290,9 +290,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 9204cc8dd17606b4fb523160c78c237f, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::UnitCursorStatusPanel
-  gridInput: {fileID: 1607386811}
-  panelRoot: {fileID: 1040332379}
-  statusText: {fileID: 1228553776}
 --- !u!1 &211503578
 GameObject:
   m_ObjectHideFlags: 0
@@ -403,6 +400,11 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::AttackRangeOverlay
   grid: {fileID: 555877683}
   outlineColor: {r: 1, g: 0.15, b: 0.15, a: 1}
+  enemyMovementColor: {r: 1, g: 0.65, b: 0.65, a: 0.9}
+  enemyAfterMoveAttackColor: {r: 0.92, g: 0.32, b: 0.32, a: 1}
+  enemyDirectAttackColor: {r: 0.72, g: 0.06, b: 0.08, a: 1}
+  attackTargetColor: {r: 1, g: 0.65, b: 0.15, a: 1}
+  attackTargetInnerColor: {r: 1, g: 0.9, b: 0.55, a: 1}
   lineWidth: 0.07
   heightOffset: 0.15
   customMaterial: {fileID: 0}
@@ -450,6 +452,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3e2fecf8a2f2bf9469fbbb9af63abfe6, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BattleCombatEffectPlayer
+  combatCamera: {fileID: 0}
   atkKesa: {fileID: 5930517942032891304, guid: 1795b57fa1e373046982dfd2cc8f6538, type: 3}
   atkThrust: {fileID: 8861805321578869943, guid: fc856a4d75bf2c1458ab8fb1347f73be, type: 3}
   atkSweep: {fileID: 4993738248401598846, guid: f4a63db3927c2024b8509284ef2b752e, type: 3}
@@ -889,6 +892,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::BattleCombatCameraController
   targetCamera: {fileID: 431209986}
   temporarilyDisabledScripts: []
+  useDuelStage: 1
+  duelActors: {fileID: 0}
+  duelCameraPoint: {fileID: 0}
   backDistance: 3.5
   sideDistance: 1.3
   cameraHeight: 2.8
@@ -898,7 +904,18 @@ MonoBehaviour:
   combatOrthographicSize: 2.8
   enterDuration: 0.4
   exitDuration: 0.4
+  holdBeforeAttack: 1
+  enableMeleeApproach: 1
+  approachSpeed: 15
+  meleeStopDistance: 1.35
+  hitPauseBeforeRetreat: 0.12
+  retreatDistance: 1
+  retreatSpeed: 9
   holdAfterHit: 0.45
+  minimumStrikeHold: 0.45
+  counterReadyPause: 0.15
+  maximumEffectWait: 6
+  duelHud: {fileID: 0}
 --- !u!1 &475331836
 GameObject:
   m_ObjectHideFlags: 0
@@ -1946,6 +1963,11 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::AttackRangeOverlay
   grid: {fileID: 555877683}
   outlineColor: {r: 1, g: 0.15, b: 0.15, a: 1}
+  enemyMovementColor: {r: 1, g: 0.65, b: 0.65, a: 0.9}
+  enemyAfterMoveAttackColor: {r: 0.92, g: 0.32, b: 0.32, a: 1}
+  enemyDirectAttackColor: {r: 0.72, g: 0.06, b: 0.08, a: 1}
+  attackTargetColor: {r: 1, g: 0.65, b: 0.15, a: 1}
+  attackTargetInnerColor: {r: 1, g: 0.9, b: 0.55, a: 1}
   lineWidth: 0.035
   heightOffset: 0.8
   customMaterial: {fileID: 0}
@@ -2122,6 +2144,98 @@ MonoBehaviour:
     chara: 
     commands: 
     showText: 0
+  useBackgrounds: 1
+  stageBackgrounds:
+  - stageId: 1
+    intro: castle
+    after: castle
+  - stageId: 2
+    intro: forest
+    after: town
+  - stageId: 3
+    intro: castle
+    after: castle
+  - stageId: 4
+    intro: forest
+    after: forest
+  - stageId: 5
+    intro: town
+    after: town
+  - stageId: 6
+    intro: town
+    after: castle
+  - stageId: 7
+    intro: forest
+    after: forest
+  backgroundRules:
+  - match: "\uFF5E\u57CE\u5185\uFF5E"
+    background: castle
+  - match: "\uFF5E\u5B9D\u7269\u5EAB\u306B\u3066\uFF5E"
+    background: castle
+  - match: "\u30D6\u30EB\u30FC\u30CE\u5E02\u8857\u5730"
+    background: town
+  - match: "\uFF5E\u95D8\u6280\u5834\uFF5E"
+    background: arena
+  - match: "\u5E02\u8857\u5730\u3078"
+    background: town
+  - match: "\uFF5E\u25CB\u25CB\u306E\u68EE\uFF5E"
+    background: forest
+  - match: "\uFF5E\u5E1D\u56FD\u9818\u5185\uFF5E"
+    background: town
+  - match: "\uFF5E\u30A8\u30B9\u30E1\u30E9\u30EB\u30C0\u57CE\uFF5E"
+    background: castle
+  - match: "\uFF5E\u68EE\u306E\u5DDD\u8FBA\uFF5E"
+    background: forest
+  backgroundFadeTime: 0.6
+  useBgm: 1
+  backgroundBgms:
+  - background: castle
+    bgm: castle
+  - background: town
+    bgm: town
+  - background: forest
+    bgm: forest
+  - background: arena
+    bgm: arena
+  stageBgms:
+  - stageId: 1
+    intro: 
+    after: 
+  - stageId: 2
+    intro: 
+    after: 
+  - stageId: 3
+    intro: 
+    after: 
+  - stageId: 4
+    intro: 
+    after: 
+  - stageId: 5
+    intro: 
+    after: 
+  - stageId: 6
+    intro: 
+    after: 
+  - stageId: 7
+    intro: 
+    after: 
+  bgmRules: []
+  bgmFadeTime: 1
+  useReactionSe: 1
+  reactionSeVolume: 1
+  reactionSes:
+  - reactionId: Rea1
+    se: exclaim
+    volume: 1
+  - reactionId: Rea2
+    se: question
+    volume: 1
+  - reactionId: Rea3
+    se: cheer
+    volume: 1
+  - reactionId: Rea4
+    se: sparkle
+    volume: 1
   clearCharactersAtStart: 1
   placeCardAsNarration: 1
   autoShowSpeakers: 1
@@ -2129,6 +2243,7 @@ MonoBehaviour:
   playOnStart: 0
   startKind: 0
   startStageId: 1
+  showStoryTestButtons: 0
   showTestButtons: 1
   testButtonScale: 1.5
   onFinished:
@@ -2233,6 +2348,9 @@ MonoBehaviour:
   shakeStrength: 18
   emoteSize: 90
   emoteColor: {r: 1, g: 0.82, b: 0.2, a: 1}
+  emoteImageHeight: 150
+  emoteHoldTime: 0.9
+  defaultEmoteAnchor: {x: 0.72, y: 0.85}
   backgroundFadeTime: 0.5
   defaultScreenFadeTime: 0.6
   screenFadeColor: {r: 0, g: 0, b: 0, a: 1}
@@ -3090,7 +3208,10 @@ MonoBehaviour:
   stageClearPanel: {fileID: 0}
   gameOverPanel: {fileID: 880656992}
   stageClearPresentation: {fileID: 1222821563}
+  battleStartIntro: {fileID: 0}
   combatCamera: {fileID: 431209990}
+  dayNightWheelUI: {fileID: 0}
+  phaseTransitionUI: {fileID: 0}
 --- !u!4 &1169402819
 Transform:
   m_ObjectHideFlags: 0
@@ -3315,11 +3436,39 @@ MonoBehaviour:
   characterPosition: {x: -470, y: -210}
   characterHeight: 480
   characterFlipX: 0
+  autoCharacter: 1
+  characterImages:
+  - name: "\u30AF\u30E9\u30F3"
+    sprite: {fileID: 0}
+    flipX: 0
+  - name: "\u30DF\u30EA\u30A2\u30EB\u30C9"
+    sprite: {fileID: 0}
+    flipX: 0
+  - name: "\u30D3\u30C3\u30C8"
+    sprite: {fileID: 0}
+    flipX: 0
+  - name: "\u30EA\u30AA\u30F3"
+    sprite: {fileID: 0}
+    flipX: 0
+  - name: "\u30A8\u30A2"
+    sprite: {fileID: 0}
+    flipX: 0
+  - name: "\u30EC\u30A4"
+    sprite: {fileID: 0}
+    flipX: 0
+  - name: "\u30AB\u30EB\u30DE"
+    sprite: {fileID: 0}
+    flipX: 0
+  - name: "\u30B0\u30EC\u30A4\u30B9"
+    sprite: {fileID: 0}
+    flipX: 0
+  useConversationPortrait: 1
+  characterDatabase: {fileID: 0}
+  portraitExpression: 
   rows:
-  - label: MVP
-    value: "\u30A4\u30B7\u30E5\u30DE\u30FC\u30EB"
   - label: TURN
     value: 6
+  rowsVersion: 1
   rowsPosition: {x: -150, y: -158}
   rowWidth: 720
   rowSpacing: 122
@@ -3383,6 +3532,7 @@ MonoBehaviour:
   onConversationFinished:
     m_PersistentCalls:
       m_Calls: []
+  stageLoader: {fileID: 0}
 --- !u!4 &1222821564
 Transform:
   m_ObjectHideFlags: 0
@@ -4125,6 +4275,98 @@ MonoBehaviour:
     chara: 
     commands: 
     showText: 0
+  useBackgrounds: 1
+  stageBackgrounds:
+  - stageId: 1
+    intro: castle
+    after: castle
+  - stageId: 2
+    intro: forest
+    after: town
+  - stageId: 3
+    intro: castle
+    after: castle
+  - stageId: 4
+    intro: forest
+    after: forest
+  - stageId: 5
+    intro: town
+    after: town
+  - stageId: 6
+    intro: town
+    after: castle
+  - stageId: 7
+    intro: forest
+    after: forest
+  backgroundRules:
+  - match: "\uFF5E\u57CE\u5185\uFF5E"
+    background: castle
+  - match: "\uFF5E\u5B9D\u7269\u5EAB\u306B\u3066\uFF5E"
+    background: castle
+  - match: "\u30D6\u30EB\u30FC\u30CE\u5E02\u8857\u5730"
+    background: town
+  - match: "\uFF5E\u95D8\u6280\u5834\uFF5E"
+    background: arena
+  - match: "\u5E02\u8857\u5730\u3078"
+    background: town
+  - match: "\uFF5E\u25CB\u25CB\u306E\u68EE\uFF5E"
+    background: forest
+  - match: "\uFF5E\u5E1D\u56FD\u9818\u5185\uFF5E"
+    background: town
+  - match: "\uFF5E\u30A8\u30B9\u30E1\u30E9\u30EB\u30C0\u57CE\uFF5E"
+    background: castle
+  - match: "\uFF5E\u68EE\u306E\u5DDD\u8FBA\uFF5E"
+    background: forest
+  backgroundFadeTime: 0.6
+  useBgm: 1
+  backgroundBgms:
+  - background: castle
+    bgm: castle
+  - background: town
+    bgm: town
+  - background: forest
+    bgm: forest
+  - background: arena
+    bgm: arena
+  stageBgms:
+  - stageId: 1
+    intro: 
+    after: 
+  - stageId: 2
+    intro: 
+    after: 
+  - stageId: 3
+    intro: 
+    after: 
+  - stageId: 4
+    intro: 
+    after: 
+  - stageId: 5
+    intro: 
+    after: 
+  - stageId: 6
+    intro: 
+    after: 
+  - stageId: 7
+    intro: 
+    after: 
+  bgmRules: []
+  bgmFadeTime: 1
+  useReactionSe: 1
+  reactionSeVolume: 1
+  reactionSes:
+  - reactionId: Rea1
+    se: exclaim
+    volume: 1
+  - reactionId: Rea2
+    se: question
+    volume: 1
+  - reactionId: Rea3
+    se: cheer
+    volume: 1
+  - reactionId: Rea4
+    se: sparkle
+    volume: 1
   clearCharactersAtStart: 1
   placeCardAsNarration: 1
   autoShowSpeakers: 1
@@ -4132,6 +4374,7 @@ MonoBehaviour:
   playOnStart: 0
   startKind: 1
   startStageId: 1
+  showStoryTestButtons: 0
   showTestButtons: 1
   testButtonScale: 1.5
   onFinished:
@@ -4236,6 +4479,9 @@ MonoBehaviour:
   shakeStrength: 18
   emoteSize: 90
   emoteColor: {r: 1, g: 0.82, b: 0.2, a: 1}
+  emoteImageHeight: 150
+  emoteHoldTime: 0.9
+  defaultEmoteAnchor: {x: 0.72, y: 0.85}
   backgroundFadeTime: 0.5
   defaultScreenFadeTime: 0.6
   screenFadeColor: {r: 0, g: 0, b: 0, a: 1}
@@ -4583,11 +4829,39 @@ MonoBehaviour:
   characterPosition: {x: -470, y: -210}
   characterHeight: 480
   characterFlipX: 0
+  autoCharacter: 1
+  characterImages:
+  - name: "\u30AF\u30E9\u30F3"
+    sprite: {fileID: 0}
+    flipX: 0
+  - name: "\u30DF\u30EA\u30A2\u30EB\u30C9"
+    sprite: {fileID: 0}
+    flipX: 0
+  - name: "\u30D3\u30C3\u30C8"
+    sprite: {fileID: 0}
+    flipX: 0
+  - name: "\u30EA\u30AA\u30F3"
+    sprite: {fileID: 0}
+    flipX: 0
+  - name: "\u30A8\u30A2"
+    sprite: {fileID: 0}
+    flipX: 0
+  - name: "\u30EC\u30A4"
+    sprite: {fileID: 0}
+    flipX: 0
+  - name: "\u30AB\u30EB\u30DE"
+    sprite: {fileID: 0}
+    flipX: 0
+  - name: "\u30B0\u30EC\u30A4\u30B9"
+    sprite: {fileID: 0}
+    flipX: 0
+  useConversationPortrait: 1
+  characterDatabase: {fileID: 0}
+  portraitExpression: 
   rows:
-  - label: MVP
-    value: "\u30A4\u30B7\u30E5\u30DE\u30FC\u30EB"
   - label: TURN
     value: 6
+  rowsVersion: 1
   rowsPosition: {x: -150, y: -158}
   rowWidth: 720
   rowSpacing: 122
@@ -4651,6 +4925,7 @@ MonoBehaviour:
   onConversationFinished:
     m_PersistentCalls:
       m_Calls: []
+  stageLoader: {fileID: 0}
 --- !u!1 &1607386810
 GameObject:
   m_ObjectHideFlags: 0
@@ -4845,7 +5120,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::BattleStageLoader
   stageConfigCsv: {fileID: 4900000, guid: a69f430f55d696e4297428ad85603f01, type: 3}
   stageCharaLayoutCsv: {fileID: 4900000, guid: 01e73bc49a473ca48ad88c23ee490a9a, type: 3}
-  stageId: 6
+  stageId: 1
   grid: {fileID: 555877683}
   spawner: {fileID: 1610487110}
 --- !u!4 &1651776097
@@ -5534,8 +5809,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d4da957830d15cd46886d7d0ad60bc8d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::AttackTargetPreviewPanel
-  panelRoot: {fileID: 1967232318}
-  informationText: {fileID: 1287031923}
 --- !u!1001 &2895832522668486952
 PrefabInstance:
   m_ObjectHideFlags: 0
