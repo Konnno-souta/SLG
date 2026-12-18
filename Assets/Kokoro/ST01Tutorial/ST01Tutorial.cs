@@ -78,6 +78,8 @@ namespace Twilight.Training
         public static int ValidateTable(TextAsset text, TextAsset flow) => ST01Lesson.Load(text,flow).Count;
 
         public bool IsTraining { get; private set; }
+        [NonSerialized] internal bool stage3IntroDone, stage3NightDone;
+        internal readonly HashSet<string> completedStoryStages = new HashSet<string>();
         public static string Key(int slot) => "Twilight.Training.ST01.v1." + (slot == 0 ? "preview" : "data"+slot);
 
         internal Sprite Portrait(Cue line)
@@ -371,3 +373,4 @@ namespace Twilight.Training
         }
     }
 }
+
