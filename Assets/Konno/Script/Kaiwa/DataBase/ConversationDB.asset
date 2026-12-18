@@ -18,9 +18,9 @@ MonoBehaviour:
     affiliation: 
     expressions:
     - name: normal
-      sprite: {fileID: 21300000, guid: 00b0d7b8cc6b33b459b8dd48a9693646, type: 3}
-      logIcon: {fileID: 21300000, guid: 00b0d7b8cc6b33b459b8dd48a9693646, type: 3}
-      logPortrait: {fileID: 21300000, guid: 00b0d7b8cc6b33b459b8dd48a9693646, type: 3}
+      sprite: {fileID: 21300000, guid: cea48a7a8d476254ab7739a81495e104, type: 3}
+      logIcon: {fileID: 21300000, guid: cea48a7a8d476254ab7739a81495e104, type: 3}
+      logPortrait: {fileID: 21300000, guid: cea48a7a8d476254ab7739a81495e104, type: 3}
     scale: 1
     offset: {x: 0, y: -300}
     emoteAnchor: {x: 0, y: 0}
@@ -31,9 +31,9 @@ MonoBehaviour:
     affiliation: 
     expressions:
     - name: nomaml
-      sprite: {fileID: 21300000, guid: 2fa4b246e7c5005448ea3ff3aef59987, type: 3}
-      logIcon: {fileID: 21300000, guid: 2fa4b246e7c5005448ea3ff3aef59987, type: 3}
-      logPortrait: {fileID: 21300000, guid: 2fa4b246e7c5005448ea3ff3aef59987, type: 3}
+      sprite: {fileID: 21300000, guid: 6d9e2f09593533f42b266cc0ed93491d, type: 3}
+      logIcon: {fileID: 21300000, guid: 6d9e2f09593533f42b266cc0ed93491d, type: 3}
+      logPortrait: {fileID: 21300000, guid: 6d9e2f09593533f42b266cc0ed93491d, type: 3}
     scale: 1
     offset: {x: 0, y: -300}
     emoteAnchor: {x: 0, y: 0}
@@ -44,9 +44,9 @@ MonoBehaviour:
     affiliation: 
     expressions:
     - name: normal
-      sprite: {fileID: 21300000, guid: 75cd35409e2d1e64c896f397f6731fab, type: 3}
-      logIcon: {fileID: 21300000, guid: 75cd35409e2d1e64c896f397f6731fab, type: 3}
-      logPortrait: {fileID: 21300000, guid: 75cd35409e2d1e64c896f397f6731fab, type: 3}
+      sprite: {fileID: 21300000, guid: 091c5b7fb5ac142449313320551b7d91, type: 3}
+      logIcon: {fileID: 21300000, guid: 091c5b7fb5ac142449313320551b7d91, type: 3}
+      logPortrait: {fileID: 21300000, guid: 091c5b7fb5ac142449313320551b7d91, type: 3}
     scale: 1
     offset: {x: 0, y: -300}
     emoteAnchor: {x: 0, y: 0}
@@ -57,9 +57,9 @@ MonoBehaviour:
     affiliation: 
     expressions:
     - name: normal
-      sprite: {fileID: 21300000, guid: dc4d2d27fb15236478c986236854292b, type: 3}
-      logIcon: {fileID: 21300000, guid: dc4d2d27fb15236478c986236854292b, type: 3}
-      logPortrait: {fileID: 21300000, guid: dc4d2d27fb15236478c986236854292b, type: 3}
+      sprite: {fileID: 21300000, guid: f339e41e1d26a8c43b67fe4846d0dc7f, type: 3}
+      logIcon: {fileID: 21300000, guid: f339e41e1d26a8c43b67fe4846d0dc7f, type: 3}
+      logPortrait: {fileID: 21300000, guid: f339e41e1d26a8c43b67fe4846d0dc7f, type: 3}
     scale: 1
     offset: {x: 0, y: -300}
     emoteAnchor: {x: 0, y: 0}
@@ -70,9 +70,9 @@ MonoBehaviour:
     affiliation: 
     expressions:
     - name: normal
-      sprite: {fileID: 21300000, guid: 14642a6a5a38443429e82a1b7029ac0d, type: 3}
-      logIcon: {fileID: 21300000, guid: 14642a6a5a38443429e82a1b7029ac0d, type: 3}
-      logPortrait: {fileID: 21300000, guid: 14642a6a5a38443429e82a1b7029ac0d, type: 3}
+      sprite: {fileID: 21300000, guid: 609f7eaa3231da84fbaed0fa682ecc32, type: 3}
+      logIcon: {fileID: 21300000, guid: 609f7eaa3231da84fbaed0fa682ecc32, type: 3}
+      logPortrait: {fileID: 21300000, guid: 609f7eaa3231da84fbaed0fa682ecc32, type: 3}
     scale: 1
     offset: {x: 0, y: -300}
     emoteAnchor: {x: 0, y: 0}
@@ -83,9 +83,9 @@ MonoBehaviour:
     affiliation: 
     expressions:
     - name: normal
-      sprite: {fileID: 21300000, guid: 195f2188ad3215443ba380e3dd1cccfa, type: 3}
-      logIcon: {fileID: 21300000, guid: 195f2188ad3215443ba380e3dd1cccfa, type: 3}
-      logPortrait: {fileID: 21300000, guid: 195f2188ad3215443ba380e3dd1cccfa, type: 3}
+      sprite: {fileID: 21300000, guid: 34399531a35f7654299f02e8096669d3, type: 3}
+      logIcon: {fileID: 21300000, guid: 34399531a35f7654299f02e8096669d3, type: 3}
+      logPortrait: {fileID: 21300000, guid: 34399531a35f7654299f02e8096669d3, type: 3}
     scale: 1
     offset: {x: 0, y: -300}
     emoteAnchor: {x: 0, y: 0}
@@ -96,9 +96,9 @@ MonoBehaviour:
     affiliation: 
     expressions:
     - name: normal
-      sprite: {fileID: 21300000, guid: b91ba7daa0e88f14db14c37d41dfcea1, type: 3}
-      logIcon: {fileID: 21300000, guid: b91ba7daa0e88f14db14c37d41dfcea1, type: 3}
-      logPortrait: {fileID: 21300000, guid: b91ba7daa0e88f14db14c37d41dfcea1, type: 3}
+      sprite: {fileID: 21300000, guid: a86dbe5f4dc79c8439a242d604a62f6c, type: 3}
+      logIcon: {fileID: 21300000, guid: a86dbe5f4dc79c8439a242d604a62f6c, type: 3}
+      logPortrait: {fileID: 21300000, guid: b2d452c6f23f07e478f5a29aaa847d8c, type: 3}
     scale: 1
     offset: {x: 0, y: -300}
     emoteAnchor: {x: 0, y: 0}
