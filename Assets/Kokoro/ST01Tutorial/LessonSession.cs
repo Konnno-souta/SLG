@@ -21,6 +21,8 @@ namespace Twilight.Training
         Vector2Int cursor, lastDirection;
         bool modal, auto, heldLock, exiting, restored, waitNeutral, playbackStarted, deferredSkip;
         Vector3 focus;
+        TutorialTipPanel skillTip;
+        bool skillTipWaiting, tipDirectionNeutral=true;
         public bool Skipped { get; private set; }
 
         public LessonSession(ST01Tutorial cfg, PracticeBoard board, TutorialHud ui, List<Cue> sequence,
@@ -111,6 +113,23 @@ namespace Twilight.Training
                 if (keys.neutral) waitNeutral = false;
                 keys = default;
             }
+            if (skillTip)
+            {
+                if (skillTipWaiting)
+                {
+                    if (skillTip.IsOpen) { skillTipWaiting=false; waitNeutral=true; }
+                    return false;
+                }
+                if (keys.back || tipDirectionNeutral && keys.direction.x<0) skillTip.Previous();
+                else if (keys.ok && skillTip.Advance())
+                {
+                    skillTip=null;
+                    Next();
+                }
+                else if (tipDirectionNeutral && keys.direction.x>0 && skillTip.PageIndex==0) skillTip.Advance();
+                tipDirectionNeutral=keys.direction.x==0;
+                return false;
+            }
             Vector2Int direction = Repeat(keys.direction,dt);
             if (logEnd > 0)
             {
@@ -152,7 +171,19 @@ namespace Twilight.Training
                 {
                     readSince += dt;
                     float pause = Mathf.Clamp(ui.Length*.055f + .85f, 1.45f, 5.5f);
-                    if (keys.ok || (auto && readSince >= pause)) Next();
+                    if (keys.ok || (auto && readSince >= pause))
+                    {
+                        if (cue.id==14)
+                        {
+                            skillTip=ui.Tips();
+                            skillTipWaiting=true;
+                            tipDirectionNeutral=true;
+                            waitNeutral=true;
+                            ui.StartHealTip(skillTip,board.counter);
+                            return false;
+                        }
+                        Next();
+                    }
                 }
             }
             else
@@ -277,3 +308,4 @@ namespace Twilight.Training
         }
     }
 }
+
