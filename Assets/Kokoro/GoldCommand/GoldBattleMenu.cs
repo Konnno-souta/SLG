@@ -442,14 +442,8 @@ namespace Twilight.BattleUI
 
         static bool CancelPressed()
         {
-            return
-                (Keyboard.current?.escapeKey
-                    .wasPressedThisFrame ?? false) ||
-
+            return GameInput.CancelPressed ||
                 (Mouse.current?.rightButton
-                    .wasPressedThisFrame ?? false) ||
-
-                (Gamepad.current?.buttonSouth
                     .wasPressedThisFrame ?? false);
         }
 
