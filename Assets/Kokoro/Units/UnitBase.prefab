@@ -225,7 +225,7 @@ MonoBehaviour:
   weaponSet: {fileID: 11400000, guid: 290b2c3ab5687eb45aa8b98970b756b4, type: 2}
   rightHand: {fileID: 0}
   leftHand: {fileID: 0}
-  fallbackRight: {x: 0.45, y: 0.9, z: 0.1}
-  fallbackLeft: {x: -0.45, y: 0.9, z: 0.1}
+  fallbackRight: {x: 0.6, y: 0.9, z: 0.15}
+  fallbackLeft: {x: -0.6, y: 0.9, z: 0.15}
   removeWeaponColliders: 1
   previewRangeType: Braver

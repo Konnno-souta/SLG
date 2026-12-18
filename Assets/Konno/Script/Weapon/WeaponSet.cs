@@ -11,6 +11,19 @@ using UnityEngine;
 [CreateAssetMenu(menuName = "SLG/武器セット", fileName = "WeaponSet")]
 public sealed class WeaponSet : ScriptableObject
 {
+    /// <summary>攻撃したときの武器の動き。Auto は武器の名前から決める。</summary>
+    public enum Motion
+    {
+        Auto,
+        Slash,   // 振りかぶって斬る(剣・斧)
+        Thrust,  // 引いて突く(槍)
+        Bow,     // 放った反動(弓)
+        Staff,   // 掲げて振る(杖)
+        Book,    // 浮き上がって回る(魔導書)
+        Shield,  // 前に押し出す(盾)
+        None,
+    }
+
     [Serializable]
     public sealed class Grip
     {
@@ -25,6 +38,12 @@ public sealed class WeaponSet : ScriptableObject
 
         [Tooltip("大きさ(倍率)")]
         public float scale = 1f;
+
+        [Tooltip("攻撃したときの動き。Auto なら武器の名前から決める")]
+        public Motion motion = Motion.Auto;
+
+        [Tooltip("攻撃の動きで回す中心(手の位置から見た位置。握っている所)")]
+        public Vector3 pivot;
     }
 
     [Serializable]

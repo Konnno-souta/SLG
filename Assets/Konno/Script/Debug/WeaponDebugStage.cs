@@ -295,6 +295,15 @@ public sealed class WeaponDebugStage : MonoBehaviour
         }
 
         GUILayout.Space(6);
+        GUILayout.Label("攻撃の動き(戦闘で攻撃したときの武器の動き)");
+        GUILayout.BeginHorizontal();
+        if (GUILayout.Button("このクラスで攻撃")) TestAttack(cur != null ? cur.rangeType : null);
+        if (GUILayout.Button("全員で攻撃")) TestAttack(null);
+        GUILayout.EndHorizontal();
+        if (grip != null && grip.prefab != null)
+            GUILayout.Label($"動き: {WeaponAttackMotion.Resolve(grip, grip.prefab.name)}(WeaponSet の motion で変更)");
+
+        GUILayout.Space(6);
         spin = GUILayout.Toggle(spin, "キャラを回して全方向から見る");
         GUILayout.BeginHorizontal();
         if (GUILayout.Button("向きを正面に戻す"))
@@ -312,6 +321,20 @@ public sealed class WeaponDebugStage : MonoBehaviour
         GUILayout.Label("F5: 自由カメラ(スペクターモード)");
         GUILayout.EndScrollView();
         GUI.DragWindow();
+    }
+
+    // 仮のキャラの前(2m先)に相手がいるつもりで、攻撃の動きを出す
+    private void TestAttack(string rangeType)
+    {
+        foreach (UnitWeaponHolder d in dummies)
+        {
+            if (d == null) continue;
+            if (rangeType != null && d.CurrentRangeType != rangeType) continue;
+            WeaponSet.Entry e = weaponSet != null ? weaponSet.Find(d.CurrentRangeType) : null;
+            bool ranged = e != null && (WeaponAttackMotion.Resolve(e.leftHand, "") == WeaponSet.Motion.Bow && e.leftHand.prefab != null ||
+                                        WeaponAttackMotion.Resolve(e.rightHand, "") == WeaponSet.Motion.Bow && e.rightHand.prefab != null);
+            WeaponAttackMotion.Play(d, d.transform, d.transform.position + d.transform.forward * 2f, 0.25f, ranged);
+        }
     }
 
     private static float Slider(string label, float v, float min, float max)

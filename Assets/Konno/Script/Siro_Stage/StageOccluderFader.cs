@@ -38,9 +38,13 @@ public sealed class StageOccluderFader : MonoBehaviour
     [SerializeField] private List<string> targetGroups = new List<string> { "Trees" };
     [Tooltip("盤面の中のマップチップ(TileChips)の木も透かす")]
     [SerializeField] private bool includeTileChips = false;
+    [Tooltip("マップチップはこの高さ(m)以上の物だけ対象にする(0 = すべて)。城の柱だけ透かしたいときは 1.5 など")]
+    [SerializeField, Min(0f)] private float tileChipMinHeight = 0f;
 
     [Header("透かし方")]
     [SerializeField, Range(0f, 1f)] private float fadeAlpha = 0.3f;
+    [Tooltip("オン: 半透明ではなく完全に消す(城の柱など)")]
+    [SerializeField] private bool hideCompletely = false;
     [Tooltip("調べる間隔(秒)")]
     [SerializeField, Min(0.02f)] private float interval = 0.1f;
     [Tooltip("さえぎらなくなってから元に戻すまでの時間(秒)")]
@@ -53,6 +57,8 @@ public sealed class StageOccluderFader : MonoBehaviour
     [SerializeField] private float targetHeight = 0.8f;
     [Tooltip("ユニットを見つけるタグ(登録されていないタグは無視)")]
     [SerializeField] private List<string> unitTags = new List<string> { "Player", "Enemy" };
+    [Tooltip("戦闘のユニット(UnitView)を探して見張り点にする(タグが付いていなくても見つかる)")]
+    [SerializeField] private bool watchUnits = false;
     [Tooltip("ほかに見えていてほしい物(手で追加)")]
     [SerializeField] private List<Transform> extraTargets = new List<Transform>();
 
@@ -77,8 +83,28 @@ public sealed class StageOccluderFader : MonoBehaviour
     private readonly Dictionary<Material, Material> fadedCache = new Dictionary<Material, Material>();
     private float nextCheck, nextCollect;
     private Camera cam;
+    private UnitView[] unitCache = new UnitView[0];
 
     public void SetMode(Mode m) => mode = m;
+
+    /// <summary>
+    /// 城の柱用: カメラからユニットへの視線をさえぎる柱を、まるごと消す(盤面の見張り点は使わない)。
+    /// StageWallFader が開始時に自動で付ける。
+    /// </summary>
+    public void SetupForPillars(Vector2 min, Vector2 max, bool hide, params string[] groups)
+    {
+        Configure(min, max, groups);
+        mode = Mode.さえぎる物とカメラの近くの物;
+        grid = 0;
+        watchUnits = true;
+        watchLookPoint = true;      // 画面の真ん中(カーソルのあたり)を隠す柱も
+        nearDistance = 3f;          // カメラの目の前の柱も
+        hideCompletely = hide;
+        includeTileChips = true;    // マップチップで置いた柱(Chip_○_○_3 など)も対象
+        tileChipMinHeight = 1.5f;   // 床・樽・木箱などの低い物は対象外
+        targetHeight = 1f;
+        if (isActiveAndEnabled) Collect();
+    }
 
     public void Configure(Vector2 min, Vector2 max)
     {
@@ -104,9 +130,10 @@ public sealed class StageOccluderFader : MonoBehaviour
         var groups = new List<Transform>();
         foreach (string n in targetGroups)
             if (!string.IsNullOrEmpty(n)) FindAll(transform, n, groups);
+        int namedCount = groups.Count;
         if (includeTileChips) FindPrefix(transform, "TileChips", groups); // 焼き込み(TileChips_Baked_…)も含む
-        foreach (Transform g in groups)
-            foreach (Transform child in g)
+        for (int gi = 0; gi < groups.Count; gi++)
+            foreach (Transform child in groups[gi])
             {
                 Renderer[] rs = child.GetComponentsInChildren<Renderer>(true);
                 var list = new List<Renderer>();
@@ -115,11 +142,13 @@ public sealed class StageOccluderFader : MonoBehaviour
                 if (list.Count == 0) continue;
                 Bounds bb = list[0].bounds;
                 foreach (Renderer r in list) bb.Encapsulate(r.bounds);
+                if (gi >= namedCount && bb.size.y < tileChipMinHeight) continue; // 低いマップチップは対象外
                 var it = new Item { root = child, renderers = list.ToArray(), local = transform.InverseTransformPoint(bb.center) };
                 it.original = new Material[it.renderers.Length][];
                 for (int i = 0; i < it.renderers.Length; i++) it.original[i] = it.renderers[i].sharedMaterials;
                 items.Add(it);
             }
+        unitCache = watchUnits ? FindObjectsByType<UnitView>(FindObjectsSortMode.None) : new UnitView[0];
         nextCollect = Time.unscaledTime + 3f;
     }
 
@@ -180,6 +209,8 @@ public sealed class StageOccluderFader : MonoBehaviour
             foreach (GameObject u in found) targets.Add(u.transform.position + Vector3.up * targetHeight);
         }
         foreach (Transform t in extraTargets) if (t != null) targets.Add(t.position + Vector3.up * targetHeight);
+        foreach (UnitView u in unitCache)
+            if (u != null && u.isActiveAndEnabled) targets.Add(u.transform.position + Vector3.up * targetHeight);
 
         Vector3 eye = use.transform.position;
         bool nearMode = mode == Mode.さえぎる物とカメラの近くの物;
@@ -253,6 +284,7 @@ public sealed class StageOccluderFader : MonoBehaviour
         {
             Renderer r = it.renderers[i];
             if (r == null) continue;
+            if (hideCompletely) { r.forceRenderingOff = on; continue; }   // 完全に消す(マテリアルはそのまま)
             if (!on) { r.sharedMaterials = it.original[i]; continue; }
             Material[] src = it.original[i];
             var mats = new Material[src.Length];
