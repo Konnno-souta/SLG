@@ -127,6 +127,7 @@ GameObject:
   - component: {fileID: 6840421057744293397}
   - component: {fileID: -4412364112899555987}
   - component: {fileID: 6360964940833576166}
+  - component: {fileID: 5166445591392318784}
   m_Layer: 0
   m_Name: UnitBase
   m_TagString: Untagged
@@ -209,3 +210,22 @@ MonoBehaviour:
   width: 0.075
   height: 0.06
   segments: 40
+--- !u!114 &5166445591392318784
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6136205668839972636}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 82a5d24989394ae0bfb33260107f062d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::UnitWeaponHolder
+  weaponSet: {fileID: 11400000, guid: 290b2c3ab5687eb45aa8b98970b756b4, type: 2}
+  rightHand: {fileID: 0}
+  leftHand: {fileID: 0}
+  fallbackRight: {x: 0.45, y: 0.9, z: 0.1}
+  fallbackLeft: {x: -0.45, y: 0.9, z: 0.1}
+  removeWeaponColliders: 1
+  previewRangeType: Braver
