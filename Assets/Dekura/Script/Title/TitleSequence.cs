@@ -1,5 +1,6 @@
 using DG.Tweening;
 using System.Collections;
+using System.Linq;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.Video;
@@ -68,7 +69,7 @@ namespace Title
                 }
             }
 
-            if (InputEnabled && Mouse.current.leftButton.wasPressedThisFrame)
+            if (InputEnabled && ConfirmPressed())
             {
                 idleTimeCount = 0f;
 
@@ -96,7 +97,7 @@ namespace Title
             if (state == State.WaitInput && !decided)
             {
                 idleTimeCount += Time.deltaTime;
-                if (idleTimeCount >= idleWaitTime && !ScreenFader.IsFading) ScreenFader.FadeOutIn(0.5f, 0.5f, () => ChangeState(State.IdleMovie));
+                //if (idleTimeCount >= idleWaitTime && !ScreenFader.IsFading) ScreenFader.FadeOutIn(0.5f, 0.5f, () => ChangeState(State.IdleMovie));
             }
         }
 
@@ -217,6 +218,15 @@ namespace Title
         {
             enabled = true;
             Restart();
+        }
+
+        static bool ConfirmPressed()
+        {
+            var mouse = Mouse.current;
+            var pad = Gamepad.current;
+
+            return (mouse != null && mouse.leftButton.wasPressedThisFrame)
+                || (pad != null && pad.allControls.OfType<UnityEngine.InputSystem.Controls.ButtonControl>().Any(b => b.wasPressedThisFrame)); 
         }
     }
 }

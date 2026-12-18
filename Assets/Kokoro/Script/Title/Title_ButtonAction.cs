@@ -29,8 +29,8 @@ namespace Title
 
     public class Title_ButtonAction : MonoBehaviour
     {
-        [SerializeField]
-        private List<Action> buttons = new();
+        [SerializeField] private Transform t;
+        [SerializeField] private List<Action> buttons = new();
 
         public bool isOpen
         {
@@ -55,6 +55,7 @@ namespace Title
         public void Open(Button btn)
         {
             if (isOpen) return;
+            gameObject.GetComponent<MenuDeploy>()?.Retract();
 
             foreach (var b in buttons)
             {
@@ -63,7 +64,7 @@ namespace Title
                 // Ç±Ç±ÇÕå≥ÇÃê∂ê¨èàóùÅB
                 openingWindow = Instantiate(
                     b.window,
-                    gameObject.GetComponent<Transform>()
+                    t
                 );
 
                 // Ç±Ç±Ç‡å≥ÇÃï¬Ç∂ÇÈèàóùÅB
@@ -94,6 +95,7 @@ namespace Title
                 // =================================
 
                 isOpen = true;
+
             }
         }
 
@@ -102,6 +104,7 @@ namespace Title
             if (!isOpen) return;
 
             Destroy(openingWindow);
+            gameObject.GetComponent<MenuDeploy>()?.Deploy();
             isOpen = false;
         }
     }

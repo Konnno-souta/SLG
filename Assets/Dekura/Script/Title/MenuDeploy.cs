@@ -58,6 +58,9 @@ public class MenuDeploy : MonoBehaviour
         sequence?.Kill();
         sequence = DOTween.Sequence();
 
+        gameObject.GetComponent<MenuPanel>()?.FirstInteractable();
+        gameObject.GetComponent<MenuSlider>()?.Show();
+
         int count = menuUis.Count;
         for (int i = 0; i < count; i++)
         {
