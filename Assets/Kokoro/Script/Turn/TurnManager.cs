@@ -200,7 +200,8 @@ public sealed class TurnManager : MonoBehaviour
     private void Update()
     {
         if (CurrentPhase == BattlePhase.None ||
-            isBattleFinished)
+            isBattleFinished ||
+            Twilight.Training.StageStoryTutorial.IsPresenting)
         {
             return;
         }
@@ -349,7 +350,11 @@ public sealed class TurnManager : MonoBehaviour
                 continue;
             }
 
-            return BattleUnitLife.IsAlive(unit);
+            // 運搬中は GameObject が非アクティブになり、通常の選択・占有判定
+            // から外れる。しかし HP は維持されており、戦闘不能ではない。
+            // 主人公の敗北判定のみ HP を基準にする。
+            return unit.State.CombatStats != null &&
+                   unit.State.CombatStats.CurrentHP > 0;
         }
 
         return false;
@@ -363,6 +368,11 @@ public sealed class TurnManager : MonoBehaviour
     {
         if (isBattleFinished)
             return true;
+
+        // 練習中の一時的なHP・非表示・配置変更で勝敗を確定しない。
+        // チュートリアル側の復元完了後、通常の判定に戻る。
+        if (Twilight.Training.StageStoryTutorial.IsPresenting)
+            return false;
 
         if (selectionController != null &&
             selectionController.IsSkillSelectionActive)
@@ -839,6 +849,10 @@ public sealed class TurnManager : MonoBehaviour
                 battleStartIntro.UnlockBattleUI();
             }
         }
+
+        // 通常ステージのチュートリアルとST03の実際の昼夜反転。入力解禁前に完了を待つ。
+        yield return Twilight.Training.StageStoryTutorial.SafePlay(this, firstPhase, isContinue);
+        if (isBattleFinished) yield break;
 
         SetPlayerControlEnabled(true);
 

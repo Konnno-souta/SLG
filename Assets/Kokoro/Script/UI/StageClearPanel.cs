@@ -76,6 +76,16 @@ public class StageClearPanel : MonoBehaviour
     public Color smokeColor =
         new Color(0.25f, 0.2f, 0.08f, 0.7f);
 
+    [Header("背景の絵（そのステージの場所）")]
+    [Tooltip("ステージの場所の絵（城・森・街など）を一番後ろに出す。オフなら今までどおりバトル画面が透けて見える")]
+    public bool useStageBackground = true;
+
+    [Tooltip("ここに絵を入れると、どのステージでもこの絵を出す。空なら自動で選ぶ（SlgStoryPlayer の Stage Backgrounds のクリア後の背景）")]
+    public Sprite stageBackground;
+
+    [Tooltip("背景の絵の色。灰色にすると暗くなる（上に Dim Color も重なる）")]
+    public Color stageBackgroundColor = Color.white;
+
     [Header("タイトル（STAGE CLEAR）")]
     public string title = "STAGE CLEAR";
 
@@ -238,7 +248,7 @@ public class StageClearPanel : MonoBehaviour
     public bool showNextButton = true;
     public string nextSceneName = "";
     public string nextLabel = "閉じる";
-    public string nextKeyLabel = "A";
+    public string nextKeyLabel = "B";
     public Sprite nextButtonIcon;
     public float nextButtonDelay = 0.2f;
     public bool clickOnlyOnButton = true;
@@ -321,6 +331,9 @@ public class StageClearPanel : MonoBehaviour
     private CanvasGroup rootGroup;
 
     private Image dim;
+    private Image stageBgImage;
+    private AspectRatioFitter stageBgFitter;
+    private Sprite currentStageBg;
     private Image smokeImage;
     private Image bandImage;
     private Image lineTop;
@@ -394,8 +407,12 @@ public class StageClearPanel : MonoBehaviour
         if (autoCharacter)
             PickDefeaterCharacter();
 
+        currentStageBg =
+            useStageBackground ? FindStageBackground() : null;
+
         Build();
         Apply();
+        ApplyStageBackground();
 
         root.gameObject.SetActive(true);
 
@@ -425,6 +442,75 @@ public class StageClearPanel : MonoBehaviour
             Time.timeScale = 0f;
 
         Pose();
+    }
+
+    /// <summary>
+    /// そのステージの場所の絵を探す。
+    ///   1. Stage Background に入っている絵
+    ///   2. SlgStoryPlayer の Stage Backgrounds の、そのステージのクリア後（After）の背景
+    ///      （空なら戦闘前（Intro）の背景）を、会話の Database の Backgrounds から探す
+    /// </summary>
+    private Sprite FindStageBackground()
+    {
+        if (stageBackground)
+            return stageBackground;
+
+        if (stageLoader == null)
+            stageLoader = FindFirstObjectByType<BattleStageLoader>();
+
+        int stageId = slgStageId;
+        if (stageLoader != null && stageLoader.CurrentStage != null)
+            stageId = stageLoader.CurrentStage.StoryId;
+
+        var story = slgStory
+            ? slgStory
+            : FindAnyObjectByType<SlgStoryPlayer>(FindObjectsInactive.Include);
+        if (!story || story.stageBackgrounds == null)
+            return null;
+
+        string bgName = "";
+        foreach (var b in story.stageBackgrounds)
+        {
+            if (b == null || b.stageId != stageId) continue;
+            bgName = !string.IsNullOrWhiteSpace(b.after) ? b.after : b.intro;
+            break;
+        }
+        if (string.IsNullOrWhiteSpace(bgName))
+        {
+            Debug.Log($"[StageClearPanel] Stage_ID {stageId} の背景が SlgStoryPlayer の Stage Backgrounds にないので、背景の絵は出しません", this);
+            return null;
+        }
+
+        ConversationDatabase db = null;
+        if (story.Player) db = story.Player.database;
+        if (!db && conversationPlayer) db = conversationPlayer.database;
+        if (!db || db.backgrounds == null)
+            return null;
+
+        foreach (var e in db.backgrounds)
+        {
+            if (e != null && e.sprite &&
+                string.Equals(e.name?.Trim(), bgName.Trim(), StringComparison.OrdinalIgnoreCase))
+                return e.sprite;
+        }
+
+        Debug.LogWarning($"[StageClearPanel] 背景「{bgName}」が ConversationDB の Backgrounds にありません", this);
+        return null;
+    }
+
+    private void ApplyStageBackground()
+    {
+        if (!stageBgImage)
+            return;
+
+        bool show = currentStageBg != null;
+        stageBgImage.enabled = show;
+        if (!show)
+            return;
+
+        stageBgImage.sprite = currentStageBg;
+        var r = currentStageBg.rect;
+        stageBgFitter.aspectRatio = r.height > 0f ? r.width / r.height : 16f / 9f;
     }
 
     private string GetNextBattleStageId()
@@ -1126,7 +1212,7 @@ public class StageClearPanel : MonoBehaviour
 
         foreach (var pad in Gamepad.all)
         {
-            if (pad.buttonSouth.wasPressedThisFrame)
+            if (pad.buttonEast.wasPressedThisFrame)
                 return true;
         }
 
@@ -1135,7 +1221,7 @@ public class StageClearPanel : MonoBehaviour
         return Input.GetKeyDown(KeyCode.Return) ||
                Input.GetKeyDown(KeyCode.Space) ||
                Input.GetKeyDown(KeyCode.Z) ||
-               Input.GetKeyDown(KeyCode.JoystickButton0);
+               Input.GetKeyDown(KeyCode.JoystickButton1);
 #endif
     }
 
@@ -1240,6 +1326,15 @@ public class StageClearPanel : MonoBehaviour
             dimColor.g,
             dimColor.b,
             dimColor.a * kd);
+
+        if (stageBgImage && stageBgImage.enabled)
+        {
+            stageBgImage.color = new Color(
+                stageBackgroundColor.r,
+                stageBackgroundColor.g,
+                stageBackgroundColor.b,
+                stageBackgroundColor.a * kd);
+        }
 
         if (smokeImage)
         {
@@ -1676,7 +1771,7 @@ public class StageClearPanel : MonoBehaviour
 
         nextKeyText.gameObject.SetActive(!nextButtonIcon);
 
-        nextKeyText.text = "<b>" + nextKeyLabel + "</b>";
+        nextKeyText.text = "<b>B</b>";
 
         nextKeyText.fontSize = bs * 0.42f;
 
@@ -1889,6 +1984,24 @@ public class StageClearPanel : MonoBehaviour
 
         rootGroup.blocksRaycasts = false;
         rootGroup.interactable = false;
+
+        // そのステージの場所の絵（一番後ろ。画面いっぱいに、縦横比はそのまま）
+        stageBgImage = NewImage(
+            "StageBackground", root,
+            Vector2.zero, Vector2.zero,
+            null, Color.clear);
+
+        stageBgImage.rectTransform.anchorMin =
+            stageBgImage.rectTransform.anchorMax =
+            new Vector2(0.5f, 0.5f);
+
+        stageBgFitter =
+            stageBgImage.gameObject.AddComponent<AspectRatioFitter>();
+
+        stageBgFitter.aspectMode =
+            AspectRatioFitter.AspectMode.EnvelopeParent;
+
+        stageBgImage.enabled = false;
 
         dim = NewImage(
             "Dim", root,

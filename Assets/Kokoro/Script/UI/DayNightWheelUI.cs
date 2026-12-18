@@ -4,21 +4,21 @@ using UnityEngine;
 using UnityEngine.UI;
 
 /// <summary>
-/// ’‹–éØ‚è‘Ö‚¦—p‚Ì‰ñ“]Œv”ÕB
-/// ’Êí‚Í‰æ–Ê‰º‚É”¼•ª‚¾‚¯•\¦‚·‚éB
-/// ’‹–é•ÏX‚ÍŠg‘åE‰ñ“]EU“®‰‰o‚ğs‚¤B
+/// æ˜¼å¤œåˆ‡ã‚Šæ›¿ãˆç”¨ã®å›è»¢æ™‚è¨ˆç›¤ã€‚
+/// é€šå¸¸æ™‚ã¯ç”»é¢ä¸‹ã«åŠåˆ†ã ã‘è¡¨ç¤ºã™ã‚‹ã€‚
+/// æ˜¼å¤œå¤‰æ›´æ™‚ã¯æ‹¡å¤§ãƒ»å›è»¢ãƒ»æŒ¯å‹•æ¼”å‡ºã‚’è¡Œã†ã€‚
 /// </summary>
 [DisallowMultipleComponent]
 public sealed class DayNightWheelUI : MonoBehaviour
 {
-    [Header("’‹–éEƒ^[ƒ“ŠÇ—")]
+    [Header("æ˜¼å¤œãƒ»ã‚¿ãƒ¼ãƒ³ç®¡ç†")]
     [SerializeField]
     private BattleTimeOfDayController timeController;
 
     [SerializeField]
     private TurnManager turnManager;
 
-    [Header("í“¬ó‘Ô‚ÌŠm”F")]
+    [Header("æˆ¦é—˜çŠ¶æ…‹ã®ç¢ºèª")]
     [SerializeField]
     private UnitSelectionController selectionController;
 
@@ -28,14 +28,25 @@ public sealed class DayNightWheelUI : MonoBehaviour
     [SerializeField]
     private BattleCombatCameraController combatCamera;
 
-    [Header("‰æ‘œ‘fŞ")]
+    [Header("ç”»åƒç´ æ")]
     [SerializeField] private Sprite sunSprite;
     [SerializeField] private Sprite moonSprite;
 
-    // –¢İ’è‚È‚çŒv”Õ‚ğ©“®¶¬‚·‚éB
+    // æœªè¨­å®šãªã‚‰æ™‚è¨ˆç›¤ã‚’è‡ªå‹•ç”Ÿæˆã™ã‚‹ã€‚
     [SerializeField] private Sprite dialSprite;
 
-    [Header("’Êí‚ÌƒTƒCƒY")]
+    [Header("è¡¨ç¤ºè¨­å®šï¼ˆæ˜¼å¤œåè»¢è‡ªä½“ã«ã¯å½±éŸ¿ã—ãªã„ï¼‰")]
+    [SerializeField] private bool showBeforeUnlock = false;
+    [SerializeField] private bool showAfterUnlock = true;
+
+    public void SetWheelVisibility(bool beforeUnlock, bool afterUnlock)
+    {
+        showBeforeUnlock = beforeUnlock;
+        showAfterUnlock = afterUnlock;
+        SetVisible(IsPlaying || ShouldShowNormal());
+    }
+
+    [Header("é€šå¸¸æ™‚ã®ã‚µã‚¤ã‚º")]
     [SerializeField, Min(100f)]
     private float wheelSize = 260f;
 
@@ -48,7 +59,7 @@ public sealed class DayNightWheelUI : MonoBehaviour
     [SerializeField]
     private float bottomOffset = 0f;
 
-    [Header("Ø‚è‘Ö‚¦‚ÌƒTƒCƒYEˆÊ’u")]
+    [Header("åˆ‡ã‚Šæ›¿ãˆæ™‚ã®ã‚µã‚¤ã‚ºãƒ»ä½ç½®")]
     [SerializeField, Min(1f)]
     private float expandedScale = 1.45f;
 
@@ -56,7 +67,7 @@ public sealed class DayNightWheelUI : MonoBehaviour
     [SerializeField, Min(0f)]
     private float liftHeight = 75f;
 
-    [Header("‰‰oŠÔ")]
+    [Header("æ¼”å‡ºæ™‚é–“")]
     [SerializeField, Min(0f)]
     private float expandDuration = 0.25f;
 
@@ -72,18 +83,18 @@ public sealed class DayNightWheelUI : MonoBehaviour
     [SerializeField, Min(0f)]
     private float returnDuration = 0.25f;
 
-    [Header("’â~‚ÌU“®")]
+    [Header("åœæ­¢æ™‚ã®æŒ¯å‹•")]
     [SerializeField, Min(0f)]
     private float impactShake = 8f;
 
     [SerializeField, Min(1f)]
     private float shakeFrequency = 2f;
 
-    [Header("‰ñ“]İ’è")]
+    [Header("å›è»¢è¨­å®š")]
     [SerializeField]
     private bool keepIconsUpright = true;
 
-    [Header("ƒAƒCƒRƒ“‚ÌŠp“x")]
+    [Header("ã‚¢ã‚¤ã‚³ãƒ³ã®è§’åº¦")]
     [SerializeField, Range(-180f, 180f)]
     private float sunIconRotation = 0f;
 
@@ -97,7 +108,7 @@ public sealed class DayNightWheelUI : MonoBehaviour
             1f, 1f
         );
 
-    [Header("Œv”Õ‚ÌF")]
+    [Header("æ™‚è¨ˆç›¤ã®è‰²")]
     [SerializeField]
     private Color dialColor =
         new Color32(25, 32, 45, 230);
@@ -106,11 +117,11 @@ public sealed class DayNightWheelUI : MonoBehaviour
     private Color goldColor =
         new Color32(210, 184, 125, 255);
 
-    [Header("ƒNƒ‰ƒXƒ`ƒFƒ“ƒW‰‰o")]
+    [Header("ã‚¯ãƒ©ã‚¹ãƒã‚§ãƒ³ã‚¸æ¼”å‡º")]
     [SerializeField]
     private ClassChangeEffectPlayer classChangeEffectPlayer;
 
-    [Header("SEi”CˆÓj")]
+    [Header("SEï¼ˆä»»æ„ï¼‰")]
     [SerializeField]
     private AudioSource audioSource;
 
@@ -124,7 +135,7 @@ public sealed class DayNightWheelUI : MonoBehaviour
     private float seVolume = 1f;
 
     // ========================================
-    // UIQÆ
+    // UIå‚ç…§
     // ========================================
 
     private RectTransform viewport;
@@ -137,14 +148,14 @@ public sealed class DayNightWheelUI : MonoBehaviour
     private CanvasGroup canvasGroup;
 
     // ========================================
-    // ©“®¶¬‘fŞ
+    // è‡ªå‹•ç”Ÿæˆç´ æ
     // ========================================
 
     private Texture2D generatedTexture;
     private Sprite generatedSprite;
 
     // ========================================
-    // ‰‰oŠÇ—
+    // æ¼”å‡ºç®¡ç†
     // ========================================
 
     private Coroutine transitionRoutine;
@@ -160,7 +171,7 @@ public sealed class DayNightWheelUI : MonoBehaviour
     }
 
     // ========================================
-    // ‰Šú‰»
+    // åˆæœŸåŒ–
     // ========================================
 
     private void Awake()
@@ -176,7 +187,7 @@ public sealed class DayNightWheelUI : MonoBehaviour
         {
             Debug.LogError(
                 "DayNightWheelUI: " +
-                "•K{QÆ‚Ü‚½‚ÍƒAƒCƒRƒ“‚ª•s‘«‚µ‚Ä‚¢‚Ü‚·B",
+                "å¿…é ˆå‚ç…§ã¾ãŸã¯ã‚¢ã‚¤ã‚³ãƒ³ãŒä¸è¶³ã—ã¦ã„ã¾ã™ã€‚",
                 this
             );
 
@@ -188,7 +199,7 @@ public sealed class DayNightWheelUI : MonoBehaviour
         if (GetComponentInParent<Canvas>() == null)
         {
             Debug.LogError(
-                "DayNightWheelUI‚ÍCanvas“à‚É”z’u‚µ‚Ä‚­‚¾‚³‚¢B",
+                "DayNightWheelUIã¯Canvaså†…ã«é…ç½®ã—ã¦ãã ã•ã„ã€‚",
                 this
             );
 
@@ -277,7 +288,7 @@ public sealed class DayNightWheelUI : MonoBehaviour
     }
 
     // ========================================
-    // –ˆƒtƒŒ[ƒ€ˆ—
+    // æ¯ãƒ•ãƒ¬ãƒ¼ãƒ å‡¦ç†
     // ========================================
 
     private void LateUpdate()
@@ -287,7 +298,7 @@ public sealed class DayNightWheelUI : MonoBehaviour
             return;
         }
 
-        // í“¬I—¹‚É‚ÍŒv”Õ‚ğÁ‚·B
+        // æˆ¦é—˜çµ‚äº†æ™‚ã«ã¯æ™‚è¨ˆç›¤ã‚’æ¶ˆã™ã€‚
         if (turnManager.IsBattleFinished)
         {
             if (IsPlaying)
@@ -300,7 +311,7 @@ public sealed class DayNightWheelUI : MonoBehaviour
             return;
         }
 
-        // ’‹–éØ‚è‘Ö‚¦‰‰o’†‚Íí‚É•\¦‚·‚éB
+        // æ˜¼å¤œåˆ‡ã‚Šæ›¿ãˆæ¼”å‡ºä¸­ã¯å¸¸ã«è¡¨ç¤ºã™ã‚‹ã€‚
         if (IsPlaying)
         {
             SetVisible(true);
@@ -312,7 +323,7 @@ public sealed class DayNightWheelUI : MonoBehaviour
     }
 
     // ========================================
-    // ’Êí‚Ì•\¦”»’è
+    // é€šå¸¸æ™‚ã®è¡¨ç¤ºåˆ¤å®š
     // ========================================
 
     private bool ShouldShowNormal()
@@ -325,47 +336,47 @@ public sealed class DayNightWheelUI : MonoBehaviour
             return false;
         }
 
-        // UŒ‚‰‰o’†‚Í”ñ•\¦B
+        // æ”»æ’ƒæ¼”å‡ºä¸­ã¯éè¡¨ç¤ºã€‚
         if (selectionController != null &&
             selectionController.IsAttacking)
         {
             return false;
         }
 
-        // ƒXƒLƒ‹‘I‘ğ’†‚Í”ñ•\¦B
+        // ã‚¹ã‚­ãƒ«é¸æŠä¸­ã¯éè¡¨ç¤ºã€‚
         if (selectionController != null &&
             selectionController.IsSkillSelectionActive)
         {
             return false;
         }
 
-        // í“¬Šm”FUI‚ªŠJ‚¢‚Ä‚¢‚éê‡‚Í”ñ•\¦B
+        // æˆ¦é—˜ç¢ºèªUIãŒé–‹ã„ã¦ã„ã‚‹å ´åˆã¯éè¡¨ç¤ºã€‚
         if (attackPreviewPanel != null &&
             attackPreviewPanel.IsOpen)
         {
             return false;
         }
 
-        // í“¬ƒJƒƒ‰‰‰o’†‚Í”ñ•\¦B
+        // æˆ¦é—˜ã‚«ãƒ¡ãƒ©æ¼”å‡ºä¸­ã¯éè¡¨ç¤ºã€‚
         if (combatCamera != null &&
             combatCamera.IsInCombat)
         {
             return false;
         }
 
-        // ƒvƒŒƒCƒ„[ƒtƒF[ƒY‚Ì
-        // ’Êí‘€ìEˆÚ“®æ‘I‘ğEƒRƒ}ƒ“ƒh‘I‘ğ‚Å‚Í•\¦B
+        // ãƒ—ãƒ¬ã‚¤ãƒ¤ãƒ¼ãƒ•ã‚§ãƒ¼ã‚ºã®
+        // é€šå¸¸æ“ä½œãƒ»ç§»å‹•å…ˆé¸æŠãƒ»ã‚³ãƒãƒ³ãƒ‰é¸æŠã§ã¯è¡¨ç¤ºã€‚
         return true;
     }
 
     // ========================================
-    // UI©“®¶¬
+    // UIè‡ªå‹•ç”Ÿæˆ
     // ========================================
 
     private void BuildUI()
     {
         // ====================================
-        // ‰æ–ÊŠO‚Ì•”•ª‚ğ‰B‚·—Ìˆæ
+        // ç”»é¢å¤–ã®éƒ¨åˆ†ã‚’éš ã™é ˜åŸŸ
         // ====================================
 
         viewport = CreateRect(
@@ -391,7 +402,7 @@ public sealed class DayNightWheelUI : MonoBehaviour
         canvasGroup.blocksRaycasts = false;
 
         // ====================================
-        // Šg‘åEˆÚ“®—p‚Ìe
+        // æ‹¡å¤§ãƒ»ç§»å‹•ç”¨ã®è¦ª
         // ====================================
 
         wheelRoot = CreateRect(
@@ -421,7 +432,7 @@ public sealed class DayNightWheelUI : MonoBehaviour
             );
 
         // ====================================
-        // ‰ñ“]—p‚Ìe
+        // å›è»¢ç”¨ã®è¦ª
         // ====================================
 
         wheel = CreateRect(
@@ -439,7 +450,7 @@ public sealed class DayNightWheelUI : MonoBehaviour
         wheel.offsetMax = Vector2.zero;
 
         // ====================================
-        // Œv”Õ
+        // æ™‚è¨ˆç›¤
         // ====================================
 
         Sprite backgroundSprite =
@@ -463,7 +474,7 @@ public sealed class DayNightWheelUI : MonoBehaviour
         dialRect.offsetMax = Vector2.zero;
 
         // ====================================
-        // ‘¾—zƒAƒCƒRƒ“
+        // å¤ªé™½ã‚¢ã‚¤ã‚³ãƒ³
         // ====================================
 
         Image sun = CreateImage(
@@ -483,7 +494,7 @@ public sealed class DayNightWheelUI : MonoBehaviour
         );
 
         // ====================================
-        // ŒƒAƒCƒRƒ“
+        // æœˆã‚¢ã‚¤ã‚³ãƒ³
         // ====================================
 
         Image moon = CreateImage(
@@ -503,11 +514,11 @@ public sealed class DayNightWheelUI : MonoBehaviour
         );
 
         // ====================================
-        // ŠÔ‘Ñ‚ğ¦‚·ŒÅ’èƒ}[ƒJ[
+        // æ™‚é–“å¸¯ã‚’ç¤ºã™å›ºå®šãƒãƒ¼ã‚«ãƒ¼
         // ====================================
 
-        // Wheel‚Å‚Í‚È‚­WheelRoot‚Ìq‚É‚·‚éB
-        // Šg‘åEˆÚ“®‚Í‚·‚é‚ª‰ñ“]‚Í‚µ‚È‚¢B
+        // Wheelã§ã¯ãªãWheelRootã®å­ã«ã™ã‚‹ã€‚
+        // æ‹¡å¤§ãƒ»ç§»å‹•ã¯ã™ã‚‹ãŒå›è»¢ã¯ã—ãªã„ã€‚
         Image pointer = CreateImage(
             "FixedPointer",
             wheelRoot,
@@ -544,7 +555,7 @@ public sealed class DayNightWheelUI : MonoBehaviour
     }
 
     // ========================================
-    // ’‹–é•ÏXƒCƒxƒ“ƒg
+    // æ˜¼å¤œå¤‰æ›´ã‚¤ãƒ™ãƒ³ãƒˆ
     // ========================================
 
     private void OnModeChanged(
@@ -556,8 +567,8 @@ public sealed class DayNightWheelUI : MonoBehaviour
             return;
         }
 
-        // ƒfƒoƒbƒO‘€ì‚È‚Ç‚Åí“¬’†‚ÉØ‚è‘Ö‚¦‚½ê‡‚Í
-        // ‰‰o‚ğd‚Ë‚¸AŠp“x‚¾‚¯XV‚·‚éB
+        // ãƒ‡ãƒãƒƒã‚°æ“ä½œãªã©ã§æˆ¦é—˜ä¸­ã«åˆ‡ã‚Šæ›¿ãˆãŸå ´åˆã¯
+        // æ¼”å‡ºã‚’é‡ã­ãšã€è§’åº¦ã ã‘æ›´æ–°ã™ã‚‹ã€‚
         if (turnManager.CurrentPhase !=
                 BattlePhase.Player ||
             selectionController.IsAttacking ||
@@ -581,7 +592,7 @@ public sealed class DayNightWheelUI : MonoBehaviour
     }
 
     // ========================================
-    // ’‹–éØ‚è‘Ö‚¦‰‰o
+    // æ˜¼å¤œåˆ‡ã‚Šæ›¿ãˆæ¼”å‡º
     // ========================================
 
     private IEnumerator TransitionRoutine(
@@ -599,7 +610,7 @@ public sealed class DayNightWheelUI : MonoBehaviour
         float startAngle =
             currentAngle;
 
-        // ’©¨–éA–é¨’©‚Ì‚Ç‚¿‚ç‚àŒv‰ñ‚èB
+        // æœâ†’å¤œã€å¤œâ†’æœã®ã©ã¡ã‚‰ã‚‚æ™‚è¨ˆå›ã‚Šã€‚
         float distance = Mathf.Repeat(
             startAngle - targetAngle,
             360f
@@ -614,7 +625,7 @@ public sealed class DayNightWheelUI : MonoBehaviour
             startAngle - distance;
 
         // ====================================
-        // 1. Šg‘å‚µ‚È‚ª‚ç‚¹‚èã‚ª‚é
+        // 1. æ‹¡å¤§ã—ãªãŒã‚‰ã›ã‚Šä¸ŠãŒã‚‹
         // ====================================
 
         float initialLift =
@@ -645,9 +656,8 @@ public sealed class DayNightWheelUI : MonoBehaviour
                 );
             }
         );
-
         // ====================================
-        // 2. d‚İ‚Ì‚ ‚é”¼‰ñ“]
+        // 2. å¼•ã£æ›ã‹ã‚Šã‹ã‚‰ä¸€æ°—ã«åŠå›è»¢
         // ====================================
 
         PlaySE(rotateSE);
@@ -656,12 +666,47 @@ public sealed class DayNightWheelUI : MonoBehaviour
             Mathf.Max(0.01f, rotateDuration),
             progress =>
             {
-                // Å‰‚Í”ñí‚É‚ä‚Á‚­‚è“®‚«A
-                // ™X‚É‰Á‘¬‚µ‚Ä‚¢‚­B
-                float t = Mathf.Pow(progress, 2.4f);
+                float t;
+
+                if (progress < 0.55f)
+                {
+                    // ã‚®ã‚®ã‚®â€¦â€¦ã¨å°‘ã—ãšã¤å‹•ãã€‚
+                    float p = progress / 0.55f;
+
+                    float resistance =
+                        Mathf.Sin(p * Mathf.PI * 6f)
+                        * 0.008f
+                        * Mathf.Sin(p * Mathf.PI);
+
+                    t = p * 0.05f + resistance;
+                }
+                else if (progress < 0.78f)
+                {
+                    // ã‚¬ã‚³ãƒ³ï¼ã¨ä¸€æ°—ã«å›è»¢ã™ã‚‹ã€‚
+                    float p =
+                        (progress - 0.55f) / 0.23f;
+
+                    t = Mathf.Lerp(
+                        0.05f,
+                        1.03f,
+                        Mathf.Pow(p, 1.6f)
+                    );
+                }
+                else
+                {
+                    // ã‚®ãƒƒâ€¦â€¦ã¨å°ã•ãåå‹•ã—ã¦å›ºå®šã€‚
+                    float p =
+                        (progress - 0.78f) / 0.22f;
+
+                    float recoil =
+                        Mathf.Cos(p * Mathf.PI * 3f)
+                        * Mathf.Pow(1f - p, 2f);
+
+                    t = 1f + recoil * 0.03f;
+                }
 
                 ApplyRotation(
-                    Mathf.Lerp(
+                    Mathf.LerpUnclamped(
                         startAngle,
                         endAngle,
                         t
@@ -670,17 +715,15 @@ public sealed class DayNightWheelUI : MonoBehaviour
             }
         );
 
-        // d‚¢•Ô‚ªŒÅ’è‚³‚ê‚é‚æ‚¤‚É‹}’â~B
         ApplyRotation(targetAngle);
 
-
         // ====================================
-        // 3. d‚¢ÕŒ‚‚Æ’â~‚Ì”½“®
+        // 3. é‡ã„è¡æ’ƒã¨åœæ­¢æ™‚ã®åå‹•
         // ====================================
 
         PlaySE(impactSE);
-        // Œv”Õ‚ª’â~‚µ‚½uŠÔ‚É
-        // ƒNƒ‰ƒXƒ`ƒFƒ“ƒWƒGƒtƒFƒNƒg‚ğÄ¶B
+        // æ™‚è¨ˆç›¤ãŒåœæ­¢ã—ãŸç¬é–“ã«
+        // ã‚¯ãƒ©ã‚¹ãƒã‚§ãƒ³ã‚¸ã‚¨ãƒ•ã‚§ã‚¯ãƒˆã‚’å†ç”Ÿã€‚
         if (classChangeEffectPlayer != null)
         {
             classChangeEffectPlayer.PlayForUnits(
@@ -693,11 +736,11 @@ public sealed class DayNightWheelUI : MonoBehaviour
             impactDuration,
             progress =>
             {
-                // U“®‚ğ™X‚ÉŒ¸Š‚³‚¹‚éB
+                // æŒ¯å‹•ã‚’å¾ã€…ã«æ¸›è¡°ã•ã›ã‚‹ã€‚
                 float decay =
                     Mathf.Pow(1f - progress, 2f);
 
-                // ¶‰E‚Ö‚ÌU“®B
+                // å·¦å³ã¸ã®æŒ¯å‹•ã€‚
                 float shakeX =
                     Mathf.Sin(
                         progress *
@@ -706,13 +749,13 @@ public sealed class DayNightWheelUI : MonoBehaviour
                         shakeFrequency
                     ) * impactShake * decay;
 
-                // ÕŒ‚‚ÅŒv”Õ‚ª‰º‚Ö’¾‚ŞB
+                // è¡æ’ƒã§æ™‚è¨ˆç›¤ãŒä¸‹ã¸æ²ˆã‚€ã€‚
                 float impactY =
                     -Mathf.Sin(
                         progress * Mathf.PI
                     ) * 12f * decay;
 
-                // ’â~‚É­‚µ‹t‰ñ“]‚·‚é”½“®B
+                // åœæ­¢æ™‚ã«å°‘ã—é€†å›è»¢ã™ã‚‹åå‹•ã€‚
                 float recoil =
                     Mathf.Sin(
                         progress * Mathf.PI
@@ -730,7 +773,7 @@ public sealed class DayNightWheelUI : MonoBehaviour
             }
         );
 
-        // Š®‘S‚ÉŒÅ’è‚·‚éB
+        // å®Œå…¨ã«å›ºå®šã™ã‚‹ã€‚
         ApplyRotation(targetAngle);
 
         ApplyPose(
@@ -739,7 +782,7 @@ public sealed class DayNightWheelUI : MonoBehaviour
         );
 
         // ====================================
-        // 4. V‚µ‚¢ŠÔ‘Ñ‚ğŒ©‚¹‚é
+        // 4. æ–°ã—ã„æ™‚é–“å¸¯ã‚’è¦‹ã›ã‚‹
         // ====================================
 
         if (holdDuration > 0f)
@@ -750,7 +793,7 @@ public sealed class DayNightWheelUI : MonoBehaviour
         }
 
         // ====================================
-        // 5. Œ³‚ÌˆÊ’u‚Ö–ß‚é
+        // 5. å…ƒã®ä½ç½®ã¸æˆ»ã‚‹
         // ====================================
 
         yield return Animate(
@@ -779,8 +822,8 @@ public sealed class DayNightWheelUI : MonoBehaviour
 
         ApplyRotation(targetAngle);
 
-        // Œv”Õ‚ªŒ³‚ÌˆÊ’u‚É–ß‚Á‚½Œã‚àA
-        // ƒNƒ‰ƒXƒ`ƒFƒ“ƒWƒGƒtƒFƒNƒg‚ªI‚í‚é‚Ü‚Å‘Ò‚ÂB
+        // æ™‚è¨ˆç›¤ãŒå…ƒã®ä½ç½®ã«æˆ»ã£ãŸå¾Œã‚‚ã€
+        // ã‚¯ãƒ©ã‚¹ãƒã‚§ãƒ³ã‚¸ã‚¨ãƒ•ã‚§ã‚¯ãƒˆãŒçµ‚ã‚ã‚‹ã¾ã§å¾…ã¤ã€‚
         while (classChangeEffectPlayer != null &&
                classChangeEffectPlayer.IsPlaying &&
                !turnManager.IsBattleFinished)
@@ -796,7 +839,7 @@ public sealed class DayNightWheelUI : MonoBehaviour
     }
 
     // ========================================
-    // ‹¤’ÊƒAƒjƒ[ƒVƒ‡ƒ“ˆ—
+    // å…±é€šã‚¢ãƒ‹ãƒ¡ãƒ¼ã‚·ãƒ§ãƒ³å‡¦ç†
     // ========================================
 
     private IEnumerator Animate(
@@ -831,7 +874,7 @@ public sealed class DayNightWheelUI : MonoBehaviour
     }
 
     // ========================================
-    // Œv”Õ‚ÌˆÊ’uEŠg‘å—¦
+    // æ™‚è¨ˆç›¤ã®ä½ç½®ãƒ»æ‹¡å¤§ç‡
     // ========================================
 
     private void ApplyPose(
@@ -853,7 +896,7 @@ public sealed class DayNightWheelUI : MonoBehaviour
     }
 
     // ========================================
-    // Œv”Õ‚Ì‰ñ“]
+    // æ™‚è¨ˆç›¤ã®å›è»¢
     // ========================================
 
     private void ApplyRotation(float angle)
@@ -868,7 +911,7 @@ public sealed class DayNightWheelUI : MonoBehaviour
         float correction =
             keepIconsUpright ? -angle : 0f;
 
-        // ‘¾—zƒAƒCƒRƒ“‚ÌŠp“x
+        // å¤ªé™½ã‚¢ã‚¤ã‚³ãƒ³ã®è§’åº¦
         sunIcon.localRotation =
             Quaternion.Euler(
                 0f,
@@ -876,7 +919,7 @@ public sealed class DayNightWheelUI : MonoBehaviour
                 correction + sunIconRotation
             );
 
-        // ŒƒAƒCƒRƒ“‚ÌŠp“x
+        // æœˆã‚¢ã‚¤ã‚³ãƒ³ã®è§’åº¦
         moonIcon.localRotation =
             Quaternion.Euler(
                 0f,
@@ -886,7 +929,7 @@ public sealed class DayNightWheelUI : MonoBehaviour
     }
 
     // ========================================
-    // Œ»İ‚Ì’‹–é‚É‘¦À‚É‡‚í‚¹‚é
+    // ç¾åœ¨ã®æ˜¼å¤œã«å³åº§ã«åˆã‚ã›ã‚‹
     // ========================================
 
     public void SnapToCurrentMode()
@@ -913,7 +956,7 @@ public sealed class DayNightWheelUI : MonoBehaviour
     }
 
     // ========================================
-    // •\¦E”ñ•\¦
+    // è¡¨ç¤ºãƒ»éè¡¨ç¤º
     // ========================================
 
     private void SetVisible(bool visible)
@@ -923,6 +966,9 @@ public sealed class DayNightWheelUI : MonoBehaviour
             return;
         }
 
+        // æ™‚è¨ˆç›¤ã ã‘ã‚’éš ã™ã€‚æ—¢å­˜ã®ã‚¯ãƒ©ã‚¹å¤‰æ›´ã‚¨ãƒ•ã‚§ã‚¯ãƒˆã‚„å¾…æ©Ÿæ™‚é–“ã¯ç¶­æŒã™ã‚‹ã€‚
+        visible = visible && timeController != null &&
+            (timeController.IsDayNightUnlocked ? showAfterUnlock : showBeforeUnlock);
         if (viewport.gameObject.activeSelf != visible)
         {
             viewport.gameObject.SetActive(
@@ -932,7 +978,7 @@ public sealed class DayNightWheelUI : MonoBehaviour
     }
 
     // ========================================
-    // ‰‰o’â~
+    // æ¼”å‡ºåœæ­¢
     // ========================================
 
 
@@ -956,7 +1002,7 @@ public sealed class DayNightWheelUI : MonoBehaviour
     }
 
     // ========================================
-    // SEÄ¶
+    // SEå†ç”Ÿ
     // ========================================
 
     private void PlaySE(
@@ -975,7 +1021,7 @@ public sealed class DayNightWheelUI : MonoBehaviour
     }
 
     // ========================================
-    // RectTransform¶¬
+    // RectTransformç”Ÿæˆ
     // ========================================
 
     private RectTransform CreateRect(
@@ -1000,7 +1046,7 @@ public sealed class DayNightWheelUI : MonoBehaviour
     }
 
     // ========================================
-    // Image¶¬
+    // Imageç”Ÿæˆ
     // ========================================
 
     private Image CreateImage(
@@ -1028,7 +1074,7 @@ public sealed class DayNightWheelUI : MonoBehaviour
     }
 
     // ========================================
-    // ƒAƒCƒRƒ“”z’u
+    // ã‚¢ã‚¤ã‚³ãƒ³é…ç½®
     // ========================================
 
     private void SetIconPosition(
@@ -1055,7 +1101,7 @@ public sealed class DayNightWheelUI : MonoBehaviour
     }
 
     // ========================================
-    // Œv”Õ‚Ì©“®¶¬
+    // æ™‚è¨ˆç›¤ã®è‡ªå‹•ç”Ÿæˆ
     // ========================================
 
     private Sprite GenerateDialSprite()
@@ -1109,13 +1155,13 @@ public sealed class DayNightWheelUI : MonoBehaviour
                 {
                     color = dialColor;
 
-                    // ŠOüƒŠƒ“ƒO
+                    // å¤–å‘¨ãƒªãƒ³ã‚°
                     if (radius >= 0.95f)
                     {
                         color = goldColor;
                     }
 
-                    // “à‘¤‚Ì×‚¢ƒŠƒ“ƒO
+                    // å†…å´ã®ç´°ã„ãƒªãƒ³ã‚°
                     else if (
                         Mathf.Abs(
                             radius - 0.90f
@@ -1124,7 +1170,7 @@ public sealed class DayNightWheelUI : MonoBehaviour
                         color = goldColor;
                     }
 
-                    // “àüƒŠƒ“ƒO
+                    // å†…å‘¨ãƒªãƒ³ã‚°
                     else if (
                         Mathf.Abs(
                             radius - 0.60f
@@ -1134,7 +1180,7 @@ public sealed class DayNightWheelUI : MonoBehaviour
                     }
 
                     // =========================
-                    // Œv‚Ì–Ú·‚è
+                    // æ™‚è¨ˆã®ç›®ç››ã‚Š
                     // =========================
 
                     if (radius > 0.78f &&
@@ -1181,7 +1227,7 @@ public sealed class DayNightWheelUI : MonoBehaviour
                     }
 
                     // =========================
-                    // Œv”Õ’†‰›
+                    // æ™‚è¨ˆç›¤ä¸­å¤®
                     // =========================
 
                     if (radius < 0.16f)
@@ -1231,7 +1277,7 @@ public sealed class DayNightWheelUI : MonoBehaviour
     }
 
     // ========================================
-    // ”jŠüˆ—
+    // ç ´æ£„å‡¦ç†
     // ========================================
 
     private void OnDestroy()

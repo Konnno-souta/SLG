@@ -96,7 +96,7 @@ namespace Conversation
         public KeyCode interactKey = KeyCode.E;
 #endif
         [Tooltip("Xbox コントローラーで話しかけるボタン")]
-        public XboxButton interactPadButton = XboxButton.A;
+        public XboxButton interactPadButton = XboxButton.B;
 
         [Header("終わった後")]
         [Tooltip("会話の後、このオブジェクトを非表示にする")]
@@ -373,7 +373,7 @@ namespace Conversation
         /// <summary>「話す」表示に出すボタン名</summary>
         string CurrentButtonLabel()
         {
-            if (ShowGamepadLabel) return interactPadButton.ToString();
+            if (ShowGamepadLabel) return "B";
             return interactKey.ToString();
         }
 
@@ -384,7 +384,7 @@ namespace Conversation
             if (kb != null && interactKey != Key.None && kb[interactKey].wasPressedThisFrame) return true;
             foreach (var gp in Gamepad.all)
             {
-                var b = XboxPad.GetButton(gp, interactPadButton);
+                var b = XboxPad.GetButton(gp, XboxButton.B);
                 if (b != null && b.wasPressedThisFrame) return true;
             }
             return false;
@@ -416,7 +416,7 @@ namespace Conversation
         bool InteractPressed()
         {
             if (interactKey != KeyCode.None && Input.GetKeyDown(interactKey)) return true;
-            var pad = XboxPad.LegacyKeyCode(interactPadButton);
+            var pad = XboxPad.LegacyKeyCode(XboxButton.B);
             return pad != KeyCode.None && Input.GetKeyDown(pad);
         }
 

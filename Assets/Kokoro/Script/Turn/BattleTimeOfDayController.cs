@@ -6,42 +6,58 @@ using System.Collections.Generic;
 using UnityEngine.InputSystem;
 
 /// <summary>
-/// í“¬’†‚Ì’©–éŠÇ—B
+/// æˆ¦é—˜ä¸­ã®æœå¤œç®¡ç†ã€‚
 ///
-/// E4ƒ^[ƒ“‚²‚Æ‚É’©–é‚ğØ‚è‘Ö‚¦‚é
-/// E‘Sƒ†ƒjƒbƒg‚ÌƒNƒ‰ƒX‚ğ•ÏX‚·‚é
-/// EƒXƒe[ƒ^ƒX‚ÆˆÚ“®—Í‚ğÄŒvZ‚·‚é
-/// E’©–éUI‚ğXV‚·‚é
+/// ãƒ»4ã‚¿ãƒ¼ãƒ³ã”ã¨ã«æœå¤œã‚’åˆ‡ã‚Šæ›¿ãˆã‚‹
+/// ãƒ»å…¨ãƒ¦ãƒ‹ãƒƒãƒˆã®ã‚¯ãƒ©ã‚¹ã‚’å¤‰æ›´ã™ã‚‹
+/// ãƒ»ã‚¹ãƒ†ãƒ¼ã‚¿ã‚¹ã¨ç§»å‹•åŠ›ã‚’å†è¨ˆç®—ã™ã‚‹
+/// ãƒ»æœå¤œUIã‚’æ›´æ–°ã™ã‚‹
 ///
-/// 1ƒ^[ƒ“‚ÍPLAYER PHASE‚ÆENEMY PHASE‚Ì
-/// —¼•û‚ªI—¹‚µ‚½’PˆÊ‚Æ‚µ‚Ä”‚¦‚éB
+/// 1ã‚¿ãƒ¼ãƒ³ã¯PLAYER PHASEã¨ENEMY PHASEã®
+/// ä¸¡æ–¹ãŒçµ‚äº†ã—ãŸå˜ä½ã¨ã—ã¦æ•°ãˆã‚‹ã€‚
 ///
-/// TurnManager‚ÌPhaseChangedƒCƒxƒ“ƒg‚ğg—p‚·‚éB
+/// TurnManagerã®PhaseChangedã‚¤ãƒ™ãƒ³ãƒˆã‚’ä½¿ç”¨ã™ã‚‹ã€‚
 /// </summary>
 public sealed class BattleTimeOfDayController : MonoBehaviour
 {
     // ====================================
-    // QÆ
+    // å‚ç…§
     // ====================================
 
-    [Header("ƒ^[ƒ“ŠÇ—")]
+    [Header("ã‚¿ãƒ¼ãƒ³ç®¡ç†")]
     [SerializeField]
     private TurnManager turnManager;
 
-    [Header("í“¬ŠJn‚ÌŠÔ‘Ñ")]
+    [Header("æˆ¦é—˜é–‹å§‹æ™‚ã®æ™‚é–“å¸¯")]
     [SerializeField]
     private BattleClassMode initialMode =
         BattleClassMode.Light;
 
-    [Header("’‹–éØ‚è‘Ö‚¦")]
+    [Header("æ˜¼å¤œåˆ‡ã‚Šæ›¿ãˆ")]
     [SerializeField, Min(1)]
     private int turnsPerPeriod = 4;
+
+    [Header("ã‚¹ãƒ†ãƒ¼ã‚¸1ãƒ»2ã§ã¯æ˜¼å¤œåè»¢ã—ãªã„")]
+    [SerializeField] private bool showTimeTextBeforeUnlock = false;
+    private BattleStageLoader stageLoader;
+    public int TurnsPerPeriod => Mathf.Max(1, turnsPerPeriod);
+
+    private string CurrentStageId
+    {
+        get
+        {
+            if (!stageLoader) stageLoader = FindFirstObjectByType<BattleStageLoader>();
+            return stageLoader ? stageLoader.CurrentStage?.StageId : null;
+        }
+    }
+
+    public bool IsDayNightUnlocked => CurrentStageId != "1" && CurrentStageId != "2";
 
     [Header("UI")]
     [SerializeField]
     private TMP_Text timeOfDayText;
 
-    [Header("ŠJ”­—p")]
+    [Header("é–‹ç™ºç”¨")]
     [SerializeField]
     private bool enableDebugToggleKey = true;
 
@@ -49,7 +65,7 @@ public sealed class BattleTimeOfDayController : MonoBehaviour
     private bool showLogs = true;
 
     // ====================================
-    // Œ»İ‚Ìó‘Ô
+    // ç¾åœ¨ã®çŠ¶æ…‹
     // ====================================
 
     public BattleClassMode CurrentMode
@@ -65,13 +81,13 @@ public sealed class BattleTimeOfDayController : MonoBehaviour
         lastChangedUnits;
 
     /// <summary>
-    /// ’©–é‚ªØ‚è‘Ö‚í‚Á‚½‚Æ‚«‚Ì’Ê’mB
-    /// «—ˆ‚Ì”wŒiEÆ–¾E‰‰o‚È‚Ç‚Ég—p‚·‚éB
+    /// æœå¤œãŒåˆ‡ã‚Šæ›¿ã‚ã£ãŸã¨ãã®é€šçŸ¥ã€‚
+    /// å°†æ¥ã®èƒŒæ™¯ãƒ»ç…§æ˜ãƒ»æ¼”å‡ºãªã©ã«ä½¿ç”¨ã™ã‚‹ã€‚
     /// </summary>
     public event Action<BattleClassMode> ModeChanged;
 
     // ====================================
-    // ‰Šú‰»
+    // åˆæœŸåŒ–
     // ====================================
 
     private void Awake()
@@ -96,16 +112,22 @@ public sealed class BattleTimeOfDayController : MonoBehaviour
         {
             Debug.LogError(
                 "BattleTimeOfDayController: " +
-                "TurnManager‚ªİ’è‚³‚ê‚Ä‚¢‚Ü‚¹‚ñB" +
-                "©“®Ø‚è‘Ö‚¦‚ğg—p‚Å‚«‚Ü‚¹‚ñB",
+                "TurnManagerãŒè¨­å®šã•ã‚Œã¦ã„ã¾ã›ã‚“ã€‚" +
+                "è‡ªå‹•åˆ‡ã‚Šæ›¿ãˆã‚’ä½¿ç”¨ã§ãã¾ã›ã‚“ã€‚",
                 this
             );
 
             return;
         }
 
-        // ‚±‚ÌƒRƒ“ƒ|[ƒlƒ“ƒg‚ªŒã‚©‚ç—LŒø‚É‚È‚Á‚½ê‡‚É‚à
-        // Œ»İ‚Ìƒ^[ƒ“”‚É‡‚í‚¹‚éB
+        if (!IsDayNightUnlocked)
+        {
+            SetMode(BattleClassMode.Light);
+            UpdateTimeOfDayText();
+        }
+
+        // ã“ã®ã‚³ãƒ³ãƒãƒ¼ãƒãƒ³ãƒˆãŒå¾Œã‹ã‚‰æœ‰åŠ¹ã«ãªã£ãŸå ´åˆã«ã‚‚
+        // ç¾åœ¨ã®ã‚¿ãƒ¼ãƒ³æ•°ã«åˆã‚ã›ã‚‹ã€‚
         if (turnManager.CurrentPhase ==
             BattlePhase.Player)
         {
@@ -123,14 +145,14 @@ public sealed class BattleTimeOfDayController : MonoBehaviour
     }
 
     // ====================================
-    // ƒ^[ƒ“•ÏX’Ê’m
+    // ã‚¿ãƒ¼ãƒ³å¤‰æ›´é€šçŸ¥
     // ====================================
 
     /// <summary>
-    /// TurnManager‚©‚çƒtƒF[ƒY•ÏX‚ğó‚¯æ‚éB
+    /// TurnManagerã‹ã‚‰ãƒ•ã‚§ãƒ¼ã‚ºå¤‰æ›´ã‚’å—ã‘å–ã‚‹ã€‚
     ///
-    /// PLAYER PHASEŠJn‚É‚¾‚¯
-    /// ’©–é‚ÌXV‚ğŠm”F‚·‚éB
+    /// PLAYER PHASEé–‹å§‹æ™‚ã«ã ã‘
+    /// æœå¤œã®æ›´æ–°ã‚’ç¢ºèªã™ã‚‹ã€‚
     /// </summary>
     private void OnPhaseChanged(
         BattlePhase phase,
@@ -145,15 +167,15 @@ public sealed class BattleTimeOfDayController : MonoBehaviour
     }
 
     /// <summary>
-    /// ƒ^[ƒ“”Ô†‚©‚çŠÔ‘Ñ‚ğŒˆ’è‚·‚éB
+    /// ã‚¿ãƒ¼ãƒ³ç•ªå·ã‹ã‚‰æ™‚é–“å¸¯ã‚’æ±ºå®šã™ã‚‹ã€‚
     ///
-    /// ‰Šú‚ªLight‚Ìê‡F
-    /// TURN 1`4   Light
-    /// TURN 5`8   Dark
-    /// TURN 9`12  Light
-    /// TURN 13`16 Dark
+    /// åˆæœŸãŒLightã®å ´åˆï¼š
+    /// TURN 1ï½4   Light
+    /// TURN 5ï½8   Dark
+    /// TURN 9ï½12  Light
+    /// TURN 13ï½16 Dark
     ///
-    /// ‰Šú‚ªDark‚Ìê‡‚Í‹t‚É‚È‚éB
+    /// åˆæœŸãŒDarkã®å ´åˆã¯é€†ã«ãªã‚‹ã€‚
     /// </summary>
     private void ApplyModeForTurn(int turnNumber)
     {
@@ -162,37 +184,46 @@ public sealed class BattleTimeOfDayController : MonoBehaviour
             return;
         }
 
+        if (!IsDayNightUnlocked)
+        {
+            SetMode(BattleClassMode.Light);
+            UpdateTimeOfDayText();
+            return;
+        }
+
         int periodLength =
             Mathf.Max(1, turnsPerPeriod);
 
-        // 0‚È‚çÅ‰‚ÌŠÔ‘ÑB
-        // 1‚È‚çŸ‚ÌŠÔ‘ÑB
-        // 2‚È‚çÄ‚ÑÅ‰‚ÌŠÔ‘ÑB
+        // 0ãªã‚‰æœ€åˆã®æ™‚é–“å¸¯ã€‚
+        // 1ãªã‚‰æ¬¡ã®æ™‚é–“å¸¯ã€‚
+        // 2ãªã‚‰å†ã³æœ€åˆã®æ™‚é–“å¸¯ã€‚
         int periodIndex =
             (turnNumber - 1) / periodLength;
 
         bool useInitialMode =
             periodIndex % 2 == 0;
 
+        // åˆã‚ã¦åè»¢ã‚’å­¦ã¶ST03ã¯å¿…ãšæœã‚¹ã‚¿ãƒ¼ãƒˆã€‚
+        BattleClassMode startMode = CurrentStageId == "3" ? BattleClassMode.Light : initialMode;
         BattleClassMode nextMode =
             useInitialMode
-                ? initialMode
-                : OppositeMode(initialMode);
+                ? startMode
+                : OppositeMode(startMode);
 
-        // ‘O‰ñ‚Æˆá‚¤ê‡‚Ì‚İØ‚è‘Ö‚¦‚é
+        // å‰å›ã¨é•ã†å ´åˆã®ã¿åˆ‡ã‚Šæ›¿ãˆã‚‹
         SetMode(nextMode);
     }
 
     // ====================================
-    // ’‹–é‚Ì•ÏX
+    // æ˜¼å¤œã®å¤‰æ›´
     // ====================================
 
     /// <summary>
-    /// ’©‚©‚ç–éA–é‚©‚ç’©‚ÖØ‚è‘Ö‚¦‚éB
+    /// æœã‹ã‚‰å¤œã€å¤œã‹ã‚‰æœã¸åˆ‡ã‚Šæ›¿ãˆã‚‹ã€‚
     ///
-    /// Œ»ó‚ÍTƒL[‚É‚æ‚éƒeƒXƒg—pB
-    /// Ÿ‚ÌPLAYER PHASEŠJn‚É‚Í
-    /// ³®‚Èƒ^[ƒ“”‚©‚çŠÔ‘Ñ‚ğÄ”»’è‚·‚éB
+    /// ç¾çŠ¶ã¯Tã‚­ãƒ¼ã«ã‚ˆã‚‹ãƒ†ã‚¹ãƒˆç”¨ã€‚
+    /// æ¬¡ã®PLAYER PHASEé–‹å§‹æ™‚ã«ã¯
+    /// æ­£å¼ãªã‚¿ãƒ¼ãƒ³æ•°ã‹ã‚‰æ™‚é–“å¸¯ã‚’å†åˆ¤å®šã™ã‚‹ã€‚
     /// </summary>
     public void ToggleMode()
     {
@@ -200,12 +231,13 @@ public sealed class BattleTimeOfDayController : MonoBehaviour
     }
 
     /// <summary>
-    /// w’è‚µ‚½ŠÔ‘Ñ‚É•ÏX‚·‚éB
+    /// æŒ‡å®šã—ãŸæ™‚é–“å¸¯ã«å¤‰æ›´ã™ã‚‹ã€‚
     ///
-    /// ƒNƒ‰ƒXEƒXƒe[ƒ^ƒXEˆÚ“®—Í‚ğXV‚·‚éB
+    /// ã‚¯ãƒ©ã‚¹ãƒ»ã‚¹ãƒ†ãƒ¼ã‚¿ã‚¹ãƒ»ç§»å‹•åŠ›ã‚’æ›´æ–°ã™ã‚‹ã€‚
     /// </summary>
     public void SetMode(BattleClassMode mode)
     {
+        if (!IsDayNightUnlocked) mode = BattleClassMode.Light;
         if (CurrentMode == mode)
         {
             return;
@@ -213,24 +245,24 @@ public sealed class BattleTimeOfDayController : MonoBehaviour
 
         CurrentMode = mode;
 
-        // ‘O‰ñ‚ÌƒNƒ‰ƒX•ÏX‘ÎÛ‚ğƒŠƒZƒbƒgB
+        // å‰å›ã®ã‚¯ãƒ©ã‚¹å¤‰æ›´å¯¾è±¡ã‚’ãƒªã‚»ãƒƒãƒˆã€‚
         lastChangedUnits.Clear();
 
-        // ƒNƒ‰ƒX‚ğXV‚µAÀÛ‚É•ÏX‚³‚ê‚½ƒ†ƒjƒbƒg‚ğ‹L˜^B
+        // ã‚¯ãƒ©ã‚¹ã‚’æ›´æ–°ã—ã€å®Ÿéš›ã«å¤‰æ›´ã•ã‚ŒãŸãƒ¦ãƒ‹ãƒƒãƒˆã‚’è¨˜éŒ²ã€‚
         ApplyCurrentModeToExistingUnits(
             lastChangedUnits
         );
 
-        // Šù‘¶‚Ì’©–é•\¦B
+        // æ—¢å­˜ã®æœå¤œè¡¨ç¤ºã€‚
         UpdateTimeOfDayText();
 
-        // Œv”Õ‚È‚Ç‚Ö’‹–é•ÏX‚ğ’Ê’mB
+        // æ™‚è¨ˆç›¤ãªã©ã¸æ˜¼å¤œå¤‰æ›´ã‚’é€šçŸ¥ã€‚
         ModeChanged?.Invoke(CurrentMode);
 
         if (showLogs)
         {
             Debug.Log(
-                "y’‹–éØ‚è‘Ö‚¦z" +
+                "ã€æ˜¼å¤œåˆ‡ã‚Šæ›¿ãˆã€‘" +
                 GetModeName(CurrentMode),
                 this
             );
@@ -238,7 +270,7 @@ public sealed class BattleTimeOfDayController : MonoBehaviour
     }
 
     /// <summary>
-    /// ’©–é‚ğ‹t‚É‚·‚é‹¤’Êˆ—B
+    /// æœå¤œã‚’é€†ã«ã™ã‚‹å…±é€šå‡¦ç†ã€‚
     /// </summary>
     private BattleClassMode OppositeMode(
         BattleClassMode mode)
@@ -249,20 +281,20 @@ public sealed class BattleTimeOfDayController : MonoBehaviour
     }
 
     // ====================================
-    // ‘Sƒ†ƒjƒbƒg‚Ö“K—p
+    // å…¨ãƒ¦ãƒ‹ãƒƒãƒˆã¸é©ç”¨
     // ====================================
 
     /// <summary>
-    /// ƒV[ƒ“‚É‚¢‚é‰Šú‰»Ï‚İƒ†ƒjƒbƒg‚Ö
-    /// Œ»İ‚ÌŠÔ‘Ñ‚ğ“K—p‚·‚éB
+    /// ã‚·ãƒ¼ãƒ³ã«ã„ã‚‹åˆæœŸåŒ–æ¸ˆã¿ãƒ¦ãƒ‹ãƒƒãƒˆã¸
+    /// ç¾åœ¨ã®æ™‚é–“å¸¯ã‚’é©ç”¨ã™ã‚‹ã€‚
     ///
-    /// «—ˆA‘‰‡‚ª”­¶‚µ‚½ê‡‚É‚àŒÄ‚Ño‚¹‚éB
+    /// å°†æ¥ã€å¢—æ´ãŒç™ºç”Ÿã—ãŸå ´åˆã«ã‚‚å‘¼ã³å‡ºã›ã‚‹ã€‚
     /// </summary>
 
     public void ApplyCurrentModeToExistingUnits()
     {
-        // ‰Šú”z’u‚È‚Ç‚©‚çŒÄ‚Î‚ê‚½ê‡‚Í
-        // ƒGƒtƒFƒNƒg‘ÎÛ‚ğ‹L˜^‚µ‚È‚¢B
+        // åˆæœŸé…ç½®ãªã©ã‹ã‚‰å‘¼ã°ã‚ŒãŸå ´åˆã¯
+        // ã‚¨ãƒ•ã‚§ã‚¯ãƒˆå¯¾è±¡ã‚’è¨˜éŒ²ã—ãªã„ã€‚
         ApplyCurrentModeToExistingUnits(null);
     }
 
@@ -299,14 +331,14 @@ public sealed class BattleTimeOfDayController : MonoBehaviour
             }
 
             // ====================================
-            // ƒNƒ‰ƒX•ÏX‘O‚ÌID
+            // ã‚¯ãƒ©ã‚¹å¤‰æ›´å‰ã®ID
             // ====================================
 
             string previousClassId =
                 stats.CurrentClassId;
 
             // ====================================
-            // Šù‘¶‚ÌƒNƒ‰ƒX•ÏX
+            // æ—¢å­˜ã®ã‚¯ãƒ©ã‚¹å¤‰æ›´
             // ====================================
 
             if (stats.ClassMode != CurrentMode)
@@ -317,13 +349,13 @@ public sealed class BattleTimeOfDayController : MonoBehaviour
             }
 
             // ====================================
-            // ƒNƒ‰ƒX•ÏXŒã‚ÌID
+            // ã‚¯ãƒ©ã‚¹å¤‰æ›´å¾Œã®ID
             // ====================================
 
             string nextClassId =
                 stats.CurrentClassId;
 
-            // ÀÛ‚ÉƒNƒ‰ƒX‚ª•Ï‚í‚Á‚½ê‡‚¾‚¯‹L˜^B
+            // å®Ÿéš›ã«ã‚¯ãƒ©ã‚¹ãŒå¤‰ã‚ã£ãŸå ´åˆã ã‘è¨˜éŒ²ã€‚
             if (changedUnits != null &&
                 previousClassId != nextClassId &&
                 BattleUnitLife.IsAlive(unit))
@@ -331,7 +363,7 @@ public sealed class BattleTimeOfDayController : MonoBehaviour
                 changedUnits.Add(unit);
             }
 
-            // Šù‘¶‚ÌˆÚ“®—Í“¯Šúˆ—B
+            // æ—¢å­˜ã®ç§»å‹•åŠ›åŒæœŸå‡¦ç†ã€‚
             unit.State.SetMoveRange(
                 stats.MoveRange
             );
@@ -339,12 +371,12 @@ public sealed class BattleTimeOfDayController : MonoBehaviour
             if (showLogs)
             {
                 Debug.Log(
-                    $"yƒNƒ‰ƒX“K—pz{stats.CharacterName}" +
+                    $"ã€ã‚¯ãƒ©ã‚¹é©ç”¨ã€‘{stats.CharacterName}" +
                     $" / {stats.CurrentClassName}" +
                     $" ({stats.CurrentClassId})" +
                     $"\nHP: {stats.CurrentHP}/{stats.MaxHP}" +
                     $"\nATK: {stats.Attack:0.##}" +
-                    $"\nˆÚ“®—Í: {unit.State.MoveRange}",
+                    $"\nç§»å‹•åŠ›: {unit.State.MoveRange}",
                     unit
                 );
             }
@@ -353,21 +385,21 @@ public sealed class BattleTimeOfDayController : MonoBehaviour
         if (showLogs)
         {
             Debug.Log(
-                "y’‹–é”½‰fŒ‹‰Êz" +
-                $"ƒNƒ‰ƒXƒ‚[ƒh•ÏX{changedCount}‘Ì / " +
-                $"–¢‰Šú‰»‚È‚Ç{skippedCount}‘Ì",
+                "ã€æ˜¼å¤œåæ˜ çµæœã€‘" +
+                $"ã‚¯ãƒ©ã‚¹ãƒ¢ãƒ¼ãƒ‰å¤‰æ›´{changedCount}ä½“ / " +
+                $"æœªåˆæœŸåŒ–ãªã©{skippedCount}ä½“",
                 this
             );
         }
     }
 
     // ====================================
-    // ŠJ”­—pTƒL[
+    // é–‹ç™ºç”¨Tã‚­ãƒ¼
     // ====================================
 
     private void Update()
     {
-        if (!enableDebugToggleKey)
+        if (!enableDebugToggleKey || !IsDayNightUnlocked || Twilight.Training.StageStoryTutorial.IsPresenting)
         {
             return;
         }
@@ -382,15 +414,15 @@ public sealed class BattleTimeOfDayController : MonoBehaviour
     }
 
     // ====================================
-    // UI•\¦
+    // UIè¡¨ç¤º
     // ====================================
 
     private string GetModeName(
         BattleClassMode mode)
     {
         return mode == BattleClassMode.Light
-            ? "’©"
-            : "–é";
+            ? "æœ"
+            : "å¤œ";
     }
 
     private void UpdateTimeOfDayText()
@@ -400,12 +432,13 @@ public sealed class BattleTimeOfDayController : MonoBehaviour
             return;
         }
 
+        timeOfDayText.enabled = IsDayNightUnlocked || showTimeTextBeforeUnlock;
         timeOfDayText.text =
-            $"Œ»İF{GetModeName(CurrentMode)}";
+            $"ç¾åœ¨ï¼š{GetModeName(CurrentMode)}";
     }
 
     // ====================================
-    // ‘¼‚ÌƒXƒNƒŠƒvƒg‚©‚çQÆ
+    // ä»–ã®ã‚¹ã‚¯ãƒªãƒ—ãƒˆã‹ã‚‰å‚ç…§
     // ====================================
 
     public bool IsLight()
@@ -418,3 +451,4 @@ public sealed class BattleTimeOfDayController : MonoBehaviour
         return CurrentMode == BattleClassMode.Dark;
     }
 }
+

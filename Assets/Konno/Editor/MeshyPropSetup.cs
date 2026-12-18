@@ -1,4 +1,5 @@
 #if UNITY_EDITOR
+using System.Collections.Generic;
 using System.IO;
 using UnityEditor;
 using UnityEngine;
@@ -231,13 +232,33 @@ public sealed class MeshyPropSetup : EditorWindow
             string p = $"{folder}/{baseName}{suffix}{ext}";
             if (File.Exists(p)) return p;
         }
-        return null;
+        return FindTripoTex(folder, suffix);
+    }
+
+    // Tripo から書き出したままの名前(〇〇_BaseColor.jpg / 〇〇_Normal_Bake.jpg / 〇〇_Metallic.jpg / 〇〇_Roughness.jpg。
+    // .fbm フォルダの中にあることも多い)でも見つける。同じフォルダに候補が1つだけのときに使う
+    // (取り違えないよう、モデルは1つずつ別のフォルダに入れておくこと)。
+    private static string FindTripoTex(string folder, string suffix)
+    {
+        string key = suffix == "" ? "basecolor" : suffix.TrimStart('_').ToLowerInvariant();
+        if (!Directory.Exists(folder)) return null;
+        var hits = new List<string>();
+        foreach (string f in Directory.GetFiles(folder, "*.*", SearchOption.AllDirectories))
+        {
+            string ext = Path.GetExtension(f).ToLowerInvariant();
+            if (ext != ".png" && ext != ".jpg" && ext != ".jpeg" && ext != ".tga") continue;
+            string n = Path.GetFileNameWithoutExtension(f).ToLowerInvariant();
+            if (n.Contains("metallicsmoothness")) continue;   // このツールが作る合成テクスチャは除く
+            if (n.Contains(key)) hits.Add(f.Replace('\\', '/'));
+        }
+        return hits.Count == 1 ? hits[0] : null;
     }
 
     private void SetupTexture(string path, TextureImporterType type, bool srgb)
     {
         if (!(AssetImporter.GetAtPath(path) is TextureImporter ti)) return;
         ti.textureType = type;
+        ti.textureShape = TextureImporterShape.Texture2D;   // キューブマップで読み込まれていると色が入らず真っ白になる
         ti.sRGBTexture = type == TextureImporterType.NormalMap || srgb;
         ti.maxTextureSize = maxTextureSize;
         ti.alphaSource = TextureImporterAlphaSource.FromInput;
@@ -278,7 +299,18 @@ public sealed class MeshyPropSetup : EditorWindow
         return t;
     }
 
-    private static Texture2D Load(string path) => path != null ? AssetDatabase.LoadAssetAtPath<Texture2D>(path) : null;
+    // 設定を変えて読み込み直した直後は、まだ取れないことがある(色が入らず真っ白になる原因)。
+    // そのときは同期で読み込み直してから取り直し、それでも無理なら警告を出す。
+    private static Texture2D Load(string path)
+    {
+        if (path == null) return null;
+        Texture2D t = AssetDatabase.LoadAssetAtPath<Texture2D>(path);
+        if (t != null) return t;
+        AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceSynchronousImport | ImportAssetOptions.ForceUpdate);
+        t = AssetDatabase.LoadAssetAtPath<Texture2D>(path);
+        if (t == null) Debug.LogWarning($"テクスチャを読み込めませんでした(マテリアルに入りません): {path}");
+        return t;
+    }
 
     private static void SetTex(Material m, Texture t, params string[] props)
     {

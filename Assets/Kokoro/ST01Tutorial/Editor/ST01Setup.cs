@@ -68,16 +68,16 @@ namespace Twilight.Training.EditorTools
             var status=One<UnitCursorStatusPanel>(scene);
             var statusRoot=Ref<GameObject>(status,"panelRoot");
             var background=statusRoot ? statusRoot.GetComponent<Image>() : null;
-            if (!lesson.dialogueBackground || lesson.uiRevision < 3)
+            if (!lesson.hudTemplate && (!lesson.dialogueBackground || lesson.uiRevision < 3))
             {
                 lesson.dialogueBackground=background && background.sprite ? background.sprite :
                     AssetDatabase.LoadAssetAtPath<Sprite>(AssetDatabase.GUIDToAssetPath("d0af87ea594366849a15326e13a1db1d"));
             }
             var header=statusRoot ? statusRoot.transform.Find("StatusHeaderBackground") : null;
             var headerImage=header ? header.GetComponent<Image>() : null;
-            if (lesson.uiRevision < 3 && headerImage && headerImage.sprite) lesson.dialogueNameBackground=headerImage.sprite;
+            if (!lesson.hudTemplate && lesson.uiRevision < 3 && headerImage && headerImage.sprite) lesson.dialogueNameBackground=headerImage.sprite;
             var originalText=Ref<TMP_Text>(status,"statusText");
-            if (lesson.uiRevision < 3 && originalText) lesson.dialogueTextColor=originalText.color;
+            if (!lesson.hudTemplate && lesson.uiRevision < 3 && originalText) lesson.dialogueTextColor=originalText.color;
             lesson.combatCamera=One<BattleCombatCameraController>(scene);
             lesson.effectPlayer=One<BattleCombatEffectPlayer>(scene);
             var gold=All<MonoBehaviour>(scene).FirstOrDefault(x=>x && x.GetType().Name=="GoldBattleMenu");
@@ -120,25 +120,11 @@ namespace Twilight.Training.EditorTools
 
         static void EnsureEditableUI(ST01Tutorial lesson)
         {
-            bool upgrade=lesson.uiRevision<3;
-            bool layoutUpgrade=lesson.uiRevision<4;
-            if (upgrade)
-            {
-                lesson.dimOpacity=.72f;
-                lesson.dialogueBackgroundOpacity=.94f;
-            }
+            // 保存済みの会話UIは一切再生成・再配置・再着色しない。
+            if (lesson.hudTemplate) return;
             lesson.uiRevision=4;
-            if (lesson.hudTemplate)
-            {
-                if (layoutUpgrade)
-                {
-                    Undo.RegisterFullObjectHierarchyUndo(lesson.hudTemplate.gameObject,Operation);
-                    if (upgrade) lesson.hudTemplate.ApplyConversationSkin(lesson);
-                    lesson.hudTemplate.FixConversationLayout();
-                    lesson.hudTemplate.UpgradeControls();
-                }
-                return;
-            }
+            lesson.dimOpacity=.72f;
+            lesson.dialogueBackgroundOpacity=.94f;
             var root=new GameObject("TutorialUI",typeof(RectTransform));
             root.layer=lesson.battleUI.gameObject.layer;
             root.transform.SetParent(lesson.transform,false);
@@ -241,6 +227,32 @@ namespace Twilight.Training.EditorTools
             }
         }
 
+        [MenuItem(Root+"5　説明UIだけ追加・編集",false,305)]
+        static void CreateTips()
+        {
+            try
+            {
+                var scene=Main();
+                var lesson=One<ST01Tutorial>(scene);
+                if (!lesson.hudTemplate) throw new InvalidOperationException("保存済みTutorialUIがありません。");
+                var hud=lesson.hudTemplate;
+                var tip=hud.GetComponentInChildren<TutorialTipPanel>(true);
+                if (!tip)
+                {
+                    tip=TutorialTipPanel.Create((RectTransform)hud.transform,lesson.font,lesson.frame);
+                    Undo.RegisterCreatedObjectUndo(tip.gameObject,"説明UIを追加");
+                }
+                Undo.RecordObject(hud.gameObject,"説明UI編集表示");
+                Undo.RecordObject(tip.gameObject,"説明UI編集表示");
+                hud.gameObject.SetActive(true);
+                tip.gameObject.SetActive(true);
+                tip.transform.SetAsLastSibling();
+                EditorSceneManager.MarkSceneDirty(scene);
+                Selection.activeGameObject=tip.gameObject;
+            }
+            catch(Exception ex) { EditorUtility.DisplayDialog(Operation,ex.Message,"OK"); }
+        }
+
         [MenuItem(EditUI,true)]
         [MenuItem(CloseUI,true)]
         static bool CanEditUI() => Available();
@@ -263,6 +275,12 @@ namespace Twilight.Training.EditorTools
                     Undo.RecordObject(root,"チュートリアルUIの編集表示");
                     root.SetActive(visible);
                     EditorSceneManager.MarkSceneDirty(scene);
+                }
+                var tips=lesson.hudTemplate.GetComponentInChildren<TutorialTipPanel>(true);
+                if (tips && tips.gameObject.activeSelf)
+                {
+                    Undo.RecordObject(tips.gameObject,"説明UIを非表示");
+                    tips.gameObject.SetActive(false);
                 }
                 if (visible)
                     lesson.hudTemplate.PreviewDesign(lesson);
@@ -423,3 +441,4 @@ namespace Twilight.Training.EditorTools
     }
 
 }
+

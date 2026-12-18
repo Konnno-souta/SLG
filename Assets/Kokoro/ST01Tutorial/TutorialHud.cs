@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Collections;
 using System.Text;
 using TMPro;
 using UnityEngine;
@@ -40,7 +41,6 @@ namespace Twilight.Training
         [SerializeField] Image face, fade;
         Vector2 portraitHome, reactionHome, guideMin, guideMax, guideHome;
         Color portraitTint;
-        readonly Vector3[] rowCorners = new Vector3[4];
         bool existingMenu, existingForecast;
         Vector2Int? lastMarked;
         int lastClan=-1, lastEnemy=-1;
@@ -110,6 +110,8 @@ namespace Twilight.Training
             reactionHome=reaction.rectTransform.anchoredPosition;
             guideMin=guide.anchorMin; guideMax=guide.anchorMax; guideHome=guide.anchoredPosition;
             talk.gameObject.SetActive(false);
+            var tip=GetComponentInChildren<TutorialTipPanel>(true);
+            if (tip) tip.Close();
         }
 
         RectTransform Rect(Transform parent, string title, float x, float y, float w, float h, Vector2 anchor)
@@ -443,6 +445,7 @@ namespace Twilight.Training
 
         internal void Show(Cue next, int section, bool auto)
         {
+            StoryRow(null);
             cue = next;
             bool cinematic=cue.step==Step.Exchange;
             world.enabled=!cinematic && cue.step!=Step.Restore;
@@ -459,8 +462,9 @@ namespace Twilight.Training
             if (cue.Menu && !existingMenu)
                 throw new InvalidOperationException("既存コマンド UI を接続してください。");
             box.gameObject.SetActive(cue.Menu && !existingMenu);
-            existingFrame.gameObject.SetActive(existingMenu);
-            existingCursor.gameObject.SetActive(existingMenu);
+            // 選択枠は StoryRow で実コマンド行に直接表示する。
+            if(existingFrame) existingFrame.gameObject.SetActive(false);
+            if(existingCursor) existingCursor.gameObject.SetActive(false);
             existingForecast=battleForecast.Show(cue,board);
             if (cue.step==Step.Target && !existingForecast)
                 throw new InvalidOperationException("既存の攻撃予測 UI を接続してください。");
@@ -531,11 +535,7 @@ namespace Twilight.Training
             if (cue.Menu && existingMenu)
             {
                 menus.Focus(cue,selected);
-                FitRow(existingFrame, menus.Row(cue, selected), false);
-                FitRow(existingCursor,menus.Row(cue,selected),true);
-                var luminous=existingFrame.GetComponent<TutorialInk>();
-                luminous.clock=time;
-                luminous.SetVerticesDirty();
+                StoryRow(menus.Row(cue, selected));
                 if (cue.step == Step.HealSkill) menus.UpdateSkill(selected,board.counter);
             }
             else if (cue.Menu)
@@ -547,31 +547,6 @@ namespace Twilight.Training
                 for (int i=0;i<commands.Length;i++)
                     commands[i].color = i == selected ? Pale : i == cue.GoalRow ? Gold : Soft;
             }
-        }
-
-        void FitRow(RectTransform marker, RectTransform row, bool underline)
-        {
-            if (!row)
-            {
-                marker.gameObject.SetActive(false);
-                return;
-            }
-            marker.gameObject.SetActive(true);
-            row.GetWorldCorners(rowCorners);
-            var parentCanvas=row.GetComponentInParent<Canvas>();
-            Camera pixelCam=parentCanvas && parentCanvas.renderMode != RenderMode.ScreenSpaceOverlay
-                            ? parentCanvas.worldCamera : null;
-            Vector2 min=new Vector2(float.MaxValue,float.MaxValue),max=new Vector2(float.MinValue,float.MinValue);
-            foreach (var corner in rowCorners)
-            {
-                var screen=RectTransformUtility.WorldToScreenPoint(pixelCam,corner);
-                if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(canvas,screen,null,out Vector2 local))
-                    return;
-                min=Vector2.Min(min,local);
-                max=Vector2.Max(max,local);
-            }
-            marker.anchoredPosition=underline ? new Vector2((min.x+max.x)*.5f,min.y+5) : (min+max)*.5f;
-            marker.sizeDelta=underline ? new Vector2(Mathf.Max(8,max.x-min.x-14),4) : max-min+new Vector2(6,6);
         }
 
         public void Reveal(int count) => body.maxVisibleCharacters = Mathf.Min(Length,count);
@@ -605,15 +580,302 @@ namespace Twilight.Training
             fade.color = new Color(.016f,.034f,.085f,Mathf.Clamp01(amount));
         }
 
+        // 他ステージの会話は保存済みのUIを複製し、練習用ボードには依存しない。
+        internal void BeginStory(ST01Tutorial owner)
+        {
+            cfg=owner;
+            var mainCanvas=owner.battleUI ? owner.battleUI.GetComponent<Canvas>() : null;
+            if (mainCanvas) GetComponent<Canvas>().sortingLayerID=mainCanvas.sortingLayerID;
+            HidePanels();
+            if(chapter) chapter.transform.parent.gameObject.SetActive(false);
+            if(skipLabel) skipLabel.transform.parent.gameObject.SetActive(false);
+            if (curtain) curtain.gameObject.SetActive(false);
+        }
+
+        internal void ShowStoryLine(Cue line,Sprite image,bool auto)
+        {
+            StoryRow(null);
+            guide.gameObject.SetActive(false);
+            talk.gameObject.SetActive(true);
+            face.sprite=image;
+            face.enabled=image!=null;
+            speaker.text=line.name;
+            body.text=line.text;
+            body.maxVisibleCharacters=int.MaxValue;
+            body.ForceMeshUpdate();
+            Length=Mathf.Max(body.textInfo.characterCount,body.text.Length);
+            body.maxVisibleCharacters=0;
+            reaction.text=line.reaction=="Rea1" ? "！" : line.reaction=="Rea2" ? "？" : "";
+            Auto(auto);
+        }
+
+        internal TutorialTipPanel Tips()
+        {
+            var panel=GetComponentInChildren<TutorialTipPanel>(true);
+            if (!panel) panel=TutorialTipPanel.Create((RectTransform)transform,cfg.font,cfg.frame);
+            return panel;
+        }
+
+        internal void HideStoryConversation() => talk.gameObject.SetActive(false);
+        internal void StoryGuide(string heading,string message)
+        {
+            talk.gameObject.SetActive(false);
+            guide.gameObject.SetActive(true);
+            prompt.text=heading;
+            detail.text=message;
+            warn.text="";
+            confirmation.text="決定";
+        }
+
+        RectTransform storyTarget, storyMapCursor;
+        internal void StoryTarget(Camera lens,BattleGrid grid,Vector2Int? cell)
+            => DrawStoryMarker(ref storyTarget,"Practice destination glow",Gold,lens,grid,cell,1f);
+
+        internal void StoryMapCursor(Camera lens,BattleGrid grid,Vector2Int? cell)
+            => DrawStoryMarker(ref storyMapCursor,"Practice current cursor",Blue,lens,grid,cell,.78f);
+
+        void DrawStoryMarker(ref RectTransform marker,string label,Color color,Camera lens,BattleGrid grid,Vector2Int? cell,float scale)
+        {
+            if(!cell.HasValue || !lens || !grid)
+            {
+                if(marker) marker.gameObject.SetActive(false);
+                return;
+            }
+            if(!marker)
+            {
+                marker=R(canvas,label,0,0,40,40);
+                Art(marker,Shape.RowFrame,color);
+                // コマンドや会話のレイアウトは変えない。再生中だけ表示する。
+                marker.SetSiblingIndex(Mathf.Min(1,canvas.childCount-1));
+            }
+            var center=grid.CellToWorld(cell.Value)+grid.transform.up*.1f;
+            var screen=lens.WorldToScreenPoint(center);
+            if(screen.z<=0) { marker.gameObject.SetActive(false);return; }
+            marker.gameObject.SetActive(true);
+            if(RectTransformUtility.ScreenPointToLocalPointInRectangle(canvas,screen,null,out var local))
+                marker.anchoredPosition=local;
+            var right=lens.WorldToScreenPoint(center+grid.transform.right*grid.CellSize*.45f);
+            float size=Mathf.Clamp(Vector2.Distance(screen,right)*2/Mathf.Max(.01f,GetComponent<Canvas>().scaleFactor),34,132)*scale;
+            marker.sizeDelta=new Vector2(size,size*.6f);
+            var ink=marker.GetComponent<TutorialInk>();
+            ink.clock=Time.unscaledTime;ink.SetVerticesDirty();
+        }
+
+        internal void HideStoryGuide()
+        {
+            guide.gameObject.SetActive(false);
+            talk.gameObject.SetActive(false);
+            if(storyTarget) storyTarget.gameObject.SetActive(false);
+            if(storyMapCursor) storyMapCursor.gameObject.SetActive(false);
+            StoryRow(null);
+        }
+
+        // チュートリアルの選択 index で既存の Highlight を直接駆動する。
+        // EventSystem や UISelectHighlight の IsInteractable 判定に依存しない。
+        // 新しい Canvas・枠・Image は作らない。
+        RectTransform commandRow;
+        NativeCommandLight commandLight;
+        RectTransform missingLightParent;
+
+        internal void StoryRow(RectTransform row)
+        {
+            if(existingFrame) existingFrame.gameObject.SetActive(false);
+            if(existingCursor) existingCursor.gameObject.SetActive(false);
+
+            if(!row || !row.gameObject.activeInHierarchy)
+            {
+                ReleaseCommandGlow();
+                return;
+            }
+
+            if(commandRow!=row || commandLight==null || !commandLight.Valid)
+            {
+                // GoldBattleMenu の Commands / Skills 階層にある共通 Highlight。
+                // 同じメニュー内で行が変わるだけなら所有権を維持する。
+                var effect=FindCommandHighlight(row);
+                if(commandLight!=null && (!commandLight.Valid || commandLight.Effect!=effect))
+                {
+                    commandLight.Restore();
+                    commandLight=null;
+                }
+                if(commandLight==null && effect)
+                    commandLight=new NativeCommandLight(effect, cfg ? cfg.lightBand : null);
+                if(commandLight==null && missingLightParent!=row.parent)
+                {
+                    missingLightParent=row.parent as RectTransform;
+                    Debug.LogWarning("[Tutorial] 選択行の親に既存の Highlight (UISelectHighlight) がありません: "+row.name,row);
+                }
+            }
+            commandRow=row;
+            if(commandLight!=null) commandLight.Draw(row);
+        }
+
+        static UISelectHighlight FindCommandHighlight(RectTransform row)
+        {
+            // 実際に選択中の行と同じ親を優先する。
+            // 別のメニュー（通常コマンドと戦技一覧）の Highlight を混同しない。
+            var parent=row.parent;
+            if(!parent) return null;
+            var named=parent.Find("Highlight");
+            if(named && named.TryGetComponent<UISelectHighlight>(out var preferred)) return preferred;
+            foreach(Transform child in parent)
+                if(child.TryGetComponent<UISelectHighlight>(out var effect)) return effect;
+
+            // 行がコンテナで包まれている場合も、その直上の既存 Highlight だけ探す。
+            parent=parent.parent;
+            if(!parent) return null;
+            named=parent.Find("Highlight");
+            if(named && named.TryGetComponent<UISelectHighlight>(out preferred)) return preferred;
+            return null;
+        }
+
+        void LateUpdate()
+        {
+            if(!commandRow || !commandRow.gameObject.activeInHierarchy)
+            {
+                if(commandLight!=null) ReleaseCommandGlow();
+                return;
+            }
+            if(commandLight!=null && commandLight.Valid)
+                commandLight.Draw(commandRow);
+        }
+
+        void ReleaseCommandGlow()
+        {
+            commandRow=null;
+            if(commandLight!=null) commandLight.Restore();
+            commandLight=null;
+            missingLightParent=null;
+        }
+
+        void OnDisable() => ReleaseCommandGlow();
+        void OnDestroy() => ReleaseCommandGlow();
+
+        // 既存 Image を一時的に借りる。通常戦闘に戻る際は元の設定をすべて復元。
+        sealed class NativeCommandLight
+        {
+            public UISelectHighlight Effect { get; }
+            readonly RectTransform rect;
+            readonly Image image;
+            readonly bool wasActive, wasEnabled, imageEnabled, raycast, maskable, preserveAspect;
+            readonly Color oldColor;
+            readonly Sprite oldSprite, goldSprite;
+            readonly Image.Type oldType;
+            readonly Vector2 anchorMin,anchorMax,pivot,size;
+            readonly Vector3 position,scale;
+            readonly Quaternion rotation;
+            readonly int sibling;
+            readonly Vector3[] corners=new Vector3[4];
+            RectTransform lastRow;
+            float changedAt;
+
+            public bool Valid => Effect && rect && image;
+
+            public NativeCommandLight(UISelectHighlight effect,Sprite fallback)
+            {
+                Effect=effect;
+                rect=effect.GetComponent<RectTransform>();
+                image=effect.GetComponent<Image>();
+                wasActive=effect.gameObject.activeSelf;
+                wasEnabled=effect.enabled;
+                imageEnabled=image.enabled;
+                raycast=image.raycastTarget;
+                maskable=image.maskable;
+                preserveAspect=image.preserveAspect;
+                oldColor=image.color;
+                oldSprite=image.sprite;
+                goldSprite=oldSprite ? oldSprite : fallback;
+                oldType=image.type;
+                anchorMin=rect.anchorMin;anchorMax=rect.anchorMax;pivot=rect.pivot;
+                size=rect.sizeDelta;position=rect.anchoredPosition3D;scale=rect.localScale;
+                rotation=rect.localRotation;sibling=rect.GetSiblingIndex();
+
+                // 通常版 LateUpdate が Image.enabled=false に戻すのを防ぐ。
+                Effect.enabled=false;
+                if(!wasActive) effect.gameObject.SetActive(true);
+            }
+
+            public void Draw(RectTransform row)
+            {
+                if(!Valid || !row || !row.gameObject.activeInHierarchy) return;
+                if(!(rect.parent is RectTransform parent)) return;
+                // レイアウトを再生成せず、実ボタンの座標・大きさから既存光を追従させる。
+                row.GetWorldCorners(corners);
+                Vector2 min=parent.InverseTransformPoint(corners[0]);
+                Vector2 max=min;
+                for(int i=1;i<corners.Length;i++)
+                {
+                    Vector2 point=parent.InverseTransformPoint(corners[i]);
+                    min=Vector2.Min(min,point);
+                    max=Vector2.Max(max,point);
+                }
+                if(row!=lastRow){lastRow=row;changedAt=Time.unscaledTime;}
+                Effect.enabled=false;
+                if(!rect.gameObject.activeSelf) rect.gameObject.SetActive(true);
+                rect.anchorMin=rect.anchorMax=parent.pivot;
+                rect.pivot=Mid;
+                rect.localRotation=Quaternion.identity;
+                rect.localScale=Vector3.one;
+                rect.sizeDelta=max-min+new Vector2(20,20);
+                Vector2 center=(min+max)*.5f;
+                rect.anchoredPosition3D=new Vector3(center.x,center.y,0);
+                // 元の描画順を維持し、透明なコマンドの文字の後ろで光る。
+                image.sprite=goldSprite;
+                image.type=Image.Type.Simple;
+                image.preserveAspect=false;
+                image.raycastTarget=false;
+                image.maskable=false;
+                float pulse=.5f+.5f*Mathf.Cos((Time.unscaledTime-changedAt)*4f);
+                image.color=new Color(1,1,1,.72f+.28f*pulse);
+                image.enabled=true;
+            }
+
+            public void Restore()
+            {
+                if(!Valid) return;
+                rect.anchorMin=anchorMin;rect.anchorMax=anchorMax;rect.pivot=pivot;
+                rect.sizeDelta=size;rect.anchoredPosition3D=position;
+                rect.localRotation=rotation;rect.localScale=scale;
+                rect.SetSiblingIndex(sibling);
+                image.sprite=oldSprite;image.type=oldType;image.color=oldColor;
+                image.preserveAspect=preserveAspect;image.raycastTarget=raycast;image.maskable=maskable;
+                image.enabled=imageEnabled;
+                Effect.enabled=wasEnabled;
+                rect.gameObject.SetActive(wasActive);
+            }
+        }
+
+        internal void StartHealTip(TutorialTipPanel panel,int amount)
+        {
+            HideStoryConversation();
+            StartCoroutine(ShowHealTip(panel,amount));
+        }
+
+        IEnumerator ShowHealTip(TutorialTipPanel panel,int amount)
+        {
+            yield return new WaitForEndOfFrame();
+            if (!panel || !isActiveAndEnabled) yield break;
+            var capture=panel.healImage ? null : ScreenCapture.CaptureScreenshotAsTexture();
+            panel.Open(new[]{
+                new TutorialTipPanel.Page("戦技：癒しの祈り",
+                    "ビットを中心とした3×3マスの味方を回復します。",panel.healImage),
+                new TutorialTipPanel.Page("使い方",
+                    $"戦技から癒しの祈りを選択し、範囲を確認して発動します。HPが{amount}回復します。",panel.healImage)
+            },capture);
+        }
+
         public void HidePanels()
         {
+            StoryRow(null);
+            var tip=GetComponentInChildren<TutorialTipPanel>(true);
+            if (tip) tip.Close();
             talk.gameObject.SetActive(false);
             guide.gameObject.SetActive(false);
             box.gameObject.SetActive(false);
             if (hp) hp.gameObject.SetActive(false);
-            existingFrame.gameObject.SetActive(false);
-            existingCursor.gameObject.SetActive(false);
-            world.enabled = false;
+            if(existingFrame) existingFrame.gameObject.SetActive(false);
+            if(existingCursor) existingCursor.gameObject.SetActive(false);
+            if (world) world.enabled = false;
             if (damage) damage.gameObject.SetActive(false);
             history.gameObject.SetActive(false);
             skip.gameObject.SetActive(false);
@@ -622,3 +884,4 @@ namespace Twilight.Training
         }
     }
 }
+
