@@ -1,0 +1,28 @@
+Step,Focus,Line,Prompt,Detail
+Talk,Bit,1,,
+Talk,Clan,2,,
+Talk,Clan,3,,
+PickClan,Clan,,クランを選ぼう,足元に金色の光がある味方を B で選択します。
+MoveClan,ClanStop,,光っているマスまで進もう,青は移動できる範囲です。十字キーか左スティックでカーソルを動かし、B で移動します。
+WalkClan,Clan,,,
+Talk,Clan,7,,
+Attack,Clan,,「攻撃」を選ぼう,上下でコマンドを選び、B で決定します。
+Target,Duel,,弓兵を攻撃しよう,クランの弓は 2 マス先に届きます。予測を確認して B で攻撃します。
+Exchange,Duel,,,
+Talk,Millard,11,,
+Talk,Bit,12,,
+Talk,Bit,13,,
+Talk,Bit,14,,
+PickBit,Bit,,ビットを選ぼう,今度はビットの出番です。金色の光を目印に B で選択します。
+MoveBit,BitStop,,クランの隣に移動しよう,ビットの回復は自分を中心とした 3×3 マスに届きます。光るマスで B を押します。
+WalkBit,Bit,,,
+Skill,Bit,15,「戦技」を選ぼう,上下で「戦技」に合わせ、B で戦技一覧を開きます。
+HealSkill,Bit,,「癒しの祈り」を選ぼう,一番上がビットの固有戦技です。B で選びます。
+Preview,Pair,,ビットのマスで範囲を確認しよう,ビット自身が回復の中心です。B で効果範囲を表示します。
+Heal,Pair,16,クランが範囲に入ったら回復しよう,緑の範囲にいる味方が回復します。同じマスでもう一度 B を押すと発動します。
+Restore,Pair,,,
+Talk,Clan,17,,
+Talk,Bit,18,,
+Talk,Bit,19,,
+Talk,Bit,20,,
+Finish,Team,,練習完了,初期配置に戻し、全員が行動できる状態で本戦を始めます。
