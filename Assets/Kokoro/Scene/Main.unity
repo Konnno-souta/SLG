@@ -10296,15 +10296,20 @@ MonoBehaviour:
   bgmRules: []
   bgmFadeTime: 1
   useReactionSe: 1
+  reactionSeVolume: 1
   reactionSes:
   - reactionId: Rea1
     se: exclaim
+    volume: 1
   - reactionId: Rea2
     se: question
+    volume: 1
   - reactionId: Rea3
     se: cheer
+    volume: 1
   - reactionId: Rea4
     se: sparkle
+    volume: 1
   clearCharactersAtStart: 1
   placeCardAsNarration: 1
   autoShowSpeakers: 1
@@ -17690,15 +17695,20 @@ MonoBehaviour:
   bgmRules: []
   bgmFadeTime: 1
   useReactionSe: 1
+  reactionSeVolume: 1
   reactionSes:
   - reactionId: Rea1
     se: exclaim
+    volume: 1
   - reactionId: Rea2
     se: question
+    volume: 1
   - reactionId: Rea3
     se: cheer
+    volume: 1
   - reactionId: Rea4
     se: sparkle
+    volume: 1
   clearCharactersAtStart: 1
   placeCardAsNarration: 1
   autoShowSpeakers: 1

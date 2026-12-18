@@ -328,7 +328,7 @@ public sealed class UnitSelectionController : MonoBehaviour
         Gamepad gamepad = Gamepad.current;
 
         if (gamepad != null &&
-            gamepad.buttonEast.wasPressedThisFrame)
+            gamepad.buttonSouth.wasPressedThisFrame)
         {
             cancel = true;
         }
