@@ -3662,7 +3662,41 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: bace2b01261cd0241bec233aebd4ec27, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PadMenuManager
-  root: {fileID: 0}
+  root: {fileID: 2130348260}
+  submitAction:
+    m_Name: Submit
+    m_Type: 1
+    m_ExpectedControlType: 
+    m_Id: 92c4a862-6f4c-422a-8f6a-27d6b74f5b0d
+    m_Processors: 
+    m_Interactions: 
+    m_SingletonActionBindings:
+    - m_Name: 
+      m_Id: ba527451-b679-4e83-8987-6dcd3ef935e3
+      m_Path: <Gamepad>/buttonEast
+      m_Interactions: 
+      m_Processors: 
+      m_Groups: 
+      m_Action: Submit
+      m_Flags: 0
+    m_Flags: 0
+  cancelAction:
+    m_Name: Cancel
+    m_Type: 1
+    m_ExpectedControlType: 
+    m_Id: cf2a2a98-5d12-4118-9494-6cd550a4b392
+    m_Processors: 
+    m_Interactions: 
+    m_SingletonActionBindings:
+    - m_Name: 
+      m_Id: 22d48b78-911c-4b50-bbf0-c266f820de41
+      m_Path: <Gamepad>/buttonSouth
+      m_Interactions: 
+      m_Processors: 
+      m_Groups: 
+      m_Action: Cancel
+      m_Flags: 0
+    m_Flags: 0
 --- !u!4 &1907152182
 Transform:
   m_ObjectHideFlags: 0
@@ -4184,6 +4218,17 @@ CanvasGroup:
   m_Interactable: 1
   m_BlocksRaycasts: 1
   m_IgnoreParentGroups: 0
+--- !u!114 &2130348260 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 3746631973528511311, guid: 505fe346e8230864aba0a4fe79382561, type: 3}
+  m_PrefabInstance: {fileID: 1378988633}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2130348257}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 476b99f135596f4459c7fac3815c7bd6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::MenuPanel
 --- !u!1001 &2135777595
 PrefabInstance:
   m_ObjectHideFlags: 0

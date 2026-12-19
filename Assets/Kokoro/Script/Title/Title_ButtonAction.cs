@@ -4,6 +4,8 @@ using System.Collections.Generic;
 using Title;
 using UnityEngine;
 using UnityEngine.UI;
+using UnityEngine.UIElements;
+using Button = UnityEngine.UI.Button;
 
 public interface ICloseButton
 {
@@ -95,9 +97,61 @@ namespace Title
                 // =================================
 
                 isOpen = true;
+                FocusOpenedWindow();
+                break;
 
             }
         }
+
+        // 開いた画面をコントローラーで操作できるようにする
+        private void FocusOpenedWindow()
+        {
+            if (openingWindow == null) return;
+
+            var panel = openingWindow.GetComponentInChildren<MenuPanel>();
+
+            // SettingsにはMenuPanelがないため、
+            // 既存のCloseボタンを使って登録する。
+            if (panel == null)
+            {
+                var allButtons =
+                    openingWindow.GetComponentsInChildren<Button>(true);
+
+                Button close = null;
+
+                foreach (var button in allButtons)
+                {
+                    if (button.name == "Close")
+                    {
+                        close = button;
+                        break;
+                    }
+                }
+
+                if (close == null) return;
+
+                panel = openingWindow.AddComponent<MenuPanel>();
+                panel.cancelButton = close;
+
+                // 最初に操作可能なボタンを取得する
+                foreach (var button in allButtons)
+                {
+                    if (button != close &&
+                        button.isActiveAndEnabled &&
+                        button.IsInteractable())
+                    {
+                        panel.firstSelected = button.gameObject;
+                        break;
+                    }
+                }
+
+                if (panel.firstSelected == null)
+                    panel.firstSelected = close.gameObject;
+            }
+
+            PadMenuManager.Instance?.FocusPanel(panel);
+        }
+
 
         public void Close()
         {
