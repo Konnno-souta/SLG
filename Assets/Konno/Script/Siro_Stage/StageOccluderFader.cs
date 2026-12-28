@@ -36,6 +36,8 @@ public sealed class StageOccluderFader : MonoBehaviour
     [Header("対象")]
     [Tooltip("透かす物が入っている子オブジェクトの名前(この中の1つ1つを木1本として扱う)")]
     [SerializeField] private List<string> targetGroups = new List<string> { "Trees" };
+    [Tooltip("このグループの物は、ユニット(味方・敵)を隠しているときだけ透かす(カメラの近く・盤面の見張り点では透かさない)。市街地の街灯など")]
+    [SerializeField] private List<string> unitOnlyGroups = new List<string>();
     [Tooltip("盤面の中のマップチップ(TileChips)の木も透かす")]
     [SerializeField] private bool includeTileChips = false;
     [Tooltip("マップチップはこの高さ(m)以上の物だけ対象にする(0 = すべて)。城の柱だけ透かしたいときは 1.5 など")]
@@ -76,10 +78,12 @@ public sealed class StageOccluderFader : MonoBehaviour
         public bool faded;
         public float until;
         public Vector3 local; // このオブジェクトの中での木の位置(見た目の中心)
+        public bool unitOnly; // ユニットを隠しているときだけ透かす
     }
 
     private readonly List<Item> items = new List<Item>();
     private readonly List<Vector3> targets = new List<Vector3>();
+    private readonly List<Vector3> unitTargets = new List<Vector3>();
     private readonly Dictionary<Material, Material> fadedCache = new Dictionary<Material, Material>();
     private float nextCheck, nextCollect;
     private Camera cam;
@@ -131,6 +135,15 @@ public sealed class StageOccluderFader : MonoBehaviour
         foreach (string n in targetGroups)
             if (!string.IsNullOrEmpty(n)) FindAll(transform, n, groups);
         int namedCount = groups.Count;
+        var unitOnlyRoots = new HashSet<Transform>();
+        foreach (string n in unitOnlyGroups)
+            if (!string.IsNullOrEmpty(n))
+            {
+                var tmp = new List<Transform>();
+                FindAll(transform, n, tmp);
+                foreach (Transform t in tmp) { unitOnlyRoots.Add(t); if (!groups.Contains(t)) groups.Insert(0, t); }
+            }
+        namedCount = groups.Count;
         if (includeTileChips) FindPrefix(transform, "TileChips", groups); // 焼き込み(TileChips_Baked_…)も含む
         for (int gi = 0; gi < groups.Count; gi++)
             foreach (Transform child in groups[gi])
@@ -143,12 +156,12 @@ public sealed class StageOccluderFader : MonoBehaviour
                 Bounds bb = list[0].bounds;
                 foreach (Renderer r in list) bb.Encapsulate(r.bounds);
                 if (gi >= namedCount && bb.size.y < tileChipMinHeight) continue; // 低いマップチップは対象外
-                var it = new Item { root = child, renderers = list.ToArray(), local = transform.InverseTransformPoint(bb.center) };
+                var it = new Item { root = child, renderers = list.ToArray(), local = transform.InverseTransformPoint(bb.center), unitOnly = unitOnlyRoots.Contains(groups[gi]) };
                 it.original = new Material[it.renderers.Length][];
                 for (int i = 0; i < it.renderers.Length; i++) it.original[i] = it.renderers[i].sharedMaterials;
                 items.Add(it);
             }
-        unitCache = watchUnits ? FindObjectsByType<UnitView>(FindObjectsSortMode.None) : new UnitView[0];
+        unitCache = watchUnits || unitOnlyGroups.Count > 0 ? FindObjectsByType<UnitView>(FindObjectsSortMode.None) : new UnitView[0];
         nextCollect = Time.unscaledTime + 3f;
     }
 
@@ -162,6 +175,7 @@ public sealed class StageOccluderFader : MonoBehaviour
     }
 
     public void SetIncludeTileChips(bool on) => includeTileChips = on;
+    public void SetUnitOnlyGroups(params string[] groups) => unitOnlyGroups = new List<string>(groups);
     public void SetTargetGroups(params string[] groups) => targetGroups = new List<string>(groups);
 
     private static void FindAll(Transform t, string name, List<Transform> result)
@@ -209,8 +223,10 @@ public sealed class StageOccluderFader : MonoBehaviour
             foreach (GameObject u in found) targets.Add(u.transform.position + Vector3.up * targetHeight);
         }
         foreach (Transform t in extraTargets) if (t != null) targets.Add(t.position + Vector3.up * targetHeight);
+        unitTargets.Clear();
         foreach (UnitView u in unitCache)
-            if (u != null && u.isActiveAndEnabled) targets.Add(u.transform.position + Vector3.up * targetHeight);
+            if (u != null && u.isActiveAndEnabled) unitTargets.Add(u.transform.position + Vector3.up * targetHeight);
+        if (watchUnits) targets.AddRange(unitTargets);
 
         Vector3 eye = use.transform.position;
         bool nearMode = mode == Mode.さえぎる物とカメラの近くの物;
@@ -228,11 +244,12 @@ public sealed class StageOccluderFader : MonoBehaviour
         {
             if (it.root == null || !it.root.gameObject.activeInHierarchy) continue;
             bool hit = false;
-            if (near2 > 0f)
+            List<Vector3> look = it.unitOnly ? unitTargets : targets;
+            if (near2 > 0f && !it.unitOnly)
                 foreach (Renderer r in it.renderers)
                     if (r != null && r.enabled && r.bounds.SqrDistance(eye) < near2) { hit = true; break; }
             if (!hit)
-            foreach (Vector3 target in targets)
+            foreach (Vector3 target in look)
             {
                 Vector3 d = target - eye;
                 float dist = d.magnitude;

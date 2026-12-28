@@ -45,7 +45,7 @@ MonoBehaviour:
     scale: {x: 0.8199998, y: 0.8199998, z: 0.8199998}
     scaleJitter: 0.08
     fitToCell: 1
-    fitFootprint: 1.0
+    fitFootprint: 0.85
     fitHeight: 0
     rotationY: 0
     bigPrefab: {fileID: 0}
@@ -64,7 +64,7 @@ MonoBehaviour:
     scale: {x: 0.8199998, y: 0.8199998, z: 0.8199998}
     scaleJitter: 0.08
     fitToCell: 1
-    fitFootprint: 0.95
+    fitFootprint: 0.8
     fitHeight: 0
     rotationY: 0
     bigPrefab: {fileID: 0}
@@ -83,7 +83,7 @@ MonoBehaviour:
     scale: {x: 0.8199998, y: 0.8199998, z: 0.8199998}
     scaleJitter: 0.08
     fitToCell: 1
-    fitFootprint: 1.05
+    fitFootprint: 0.85
     fitHeight: 0
     rotationY: 0
     bigPrefab: {fileID: 0}
