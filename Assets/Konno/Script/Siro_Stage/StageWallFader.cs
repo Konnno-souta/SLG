@@ -41,7 +41,7 @@ public sealed class StageWallFader : MonoBehaviour
     [Tooltip("柱が入っている子オブジェクトの名前")]
     [SerializeField] private string pillarGroup = "Pillars";
     [Tooltip("オン: 柱を完全に消す / オフ: 半透明にする")]
-    [SerializeField] private bool pillarHideCompletely = true;
+    [SerializeField] private bool pillarHideCompletely = false;
 
     [Header("対象にする子オブジェクトの名前")]
     [SerializeField] private List<string> targetChildren = new List<string> { "Walls", "InteriorDecor", "Props", "Outer", "Pillars", "Furniture" };

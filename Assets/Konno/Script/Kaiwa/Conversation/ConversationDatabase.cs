@@ -38,6 +38,16 @@ namespace Conversation
         [Tooltip("エモート（!? など）を出す位置。立ち絵内の割合 (0〜1)")]
         public Vector2 emoteAnchor = new Vector2(0.68f, 0.88f);
 
+        [Header("イメージカラー")]
+        [Tooltip("話している時の立ち絵のふち（アウトライン）の色。A（透明度）が 0 のままなら、ConversationPlayer の Default Outline Color になる")]
+        public Color imageColor = new Color(1f, 1f, 1f, 0f);
+
+        [Header("ログの大きい絵（今のセリフのキャラ・自動切り抜き時）")]
+        [Tooltip("このキャラだけ大きさを変える倍率（1 = ConversationPlayer の Log Portrait Zoom のまま。2 で2倍のアップ）")]
+        public float logPortraitZoomScale = 1f;
+        [Tooltip("このキャラだけ、枠の中で絵をずらす（ピクセル。X+ で右、Y+ で上）")]
+        public Vector2 logPortraitShift = Vector2.zero;
+
         [Header("ログの顔アイコン（自動切り抜き時）")]
         [Tooltip("立ち絵の中で顔の中心がある位置（0〜1。左下が0,0）")]
         public Vector2 faceCenter = new Vector2(0.5f, 0.82f);

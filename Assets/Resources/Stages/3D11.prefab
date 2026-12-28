@@ -21758,6 +21758,8 @@ MonoBehaviour:
   - Lamps
   - EndWall_North
   - EndWall_South
+  unitOnlyGroups:
+  - Lamps
   includeTileChips: 0
   fadeAlpha: 0.3
   interval: 0.1

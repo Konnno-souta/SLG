@@ -94,6 +94,14 @@ namespace Conversation
         [Range(0f, 1f)] public float dimAlpha = 0.5f;
         [Tooltip("ナレーション中は全員を暗くする")]
         public bool dimAllOnNarration = false;
+        [Tooltip("話しているキャラの立ち絵に、イメージカラー（Database の Image Color）のふちを付ける")]
+        public bool speakerOutline = true;
+        [Tooltip("ふちの太さ（画面のピクセル）")]
+        [Range(0f, 16f)] public float speakerOutlineWidth = 5f;
+        [Tooltip("ふちの濃さ")]
+        [Range(0f, 1f)] public float speakerOutlineAlpha = 1f;
+        [Tooltip("Database で Image Color を決めていないキャラのふちの色")]
+        public Color defaultOutlineColor = Color.white;
         public float characterFadeTime = 0.25f;
         public float characterMoveTime = 0.3f;
         public float appearRise = 30f;
@@ -179,11 +187,16 @@ namespace Conversation
         [Header("ログ（今のセリフのキャラ）")]
         [Tooltip("一番新しいログの左に、話しているキャラを大きく出す")]
         public bool logShowPortrait = true;
+        [Tooltip("絵の枠の大きさ（横, 縦 ピクセル）。ゲーム中に変えると、開いているログにすぐ反映される")]
         public Vector2 logPortraitSize = new Vector2(340f, 420f);
-        [Tooltip("立ち絵から上半身を切り抜く時の拡大率（Database の Log Portrait を使う時は無関係）")]
+        [Tooltip("立ち絵から上半身を切り抜く時の拡大率（大きいほど顔がアップ）。Database の Log Portrait を使う時は無関係")]
         public float logPortraitZoom = 1.8f;
-        [Tooltip("位置の補正（ウィンドウの左下が基準）")]
+        [Tooltip("枠の位置の補正（ピクセル。セリフのウィンドウの左下が基準。X- で左、Y+ で上）")]
         public Vector2 logPortraitOffset = new Vector2(-10f, -30f);
+        [Tooltip("枠の中で顔の中心を置く高さ（0 = 枠の下 / 1 = 枠の上）")]
+        [Range(0f, 1f)] public float logPortraitFaceHeight = 0.72f;
+        [Tooltip("枠の中で絵をずらす（ピクセル。全員共通。キャラごとは Database の Log Portrait Shift）")]
+        public Vector2 logPortraitImageShift = Vector2.zero;
 
         [Header("ログ（スクロールバー）")]
         public bool logShowScrollbar = true;
@@ -294,6 +307,7 @@ namespace Conversation
             public RectTransform motion;   // 跳ねる・揺れる
             public Image image;            // 立ち絵
             public Image dimOverlay;       // 黒の半透明レイヤー
+            public Image outline;          // 話している時のふち（立ち絵の後ろ）
             public CanvasGroup group;
             public Coroutine moveCo;
         }
@@ -309,6 +323,11 @@ namespace Conversation
             public float zoom;
             public Sprite portrait;
             public bool dedicatedPortrait;
+            public CharacterProfile profile;   // 顔の位置・拡大率は、表示する時にここから読み直す
+
+            // Database の今の値（ゲーム中に Database を変えても、ログを開き直せば反映される）
+            public Vector2 FaceCenter => profile != null ? profile.faceCenter : faceCenter;
+            public float Zoom => profile != null && profile.logIconZoom >= 1.5f ? profile.logIconZoom : zoom;
         }
 
         RectTransform root, bgLayer, charLayer, boxRoot, choicePanel, cursor;
@@ -448,6 +467,23 @@ namespace Conversation
             Play(s);
         }
 
+        // ---- デバッグ：途中のセリフから始める ----
+        int pendingStartLine;      // 次の Play で、何番目のセリフ（0 から）から始めるか
+        int fastForwardLines;      // あと何個のセリフを一気に進めるか（その間は入力を待たない）
+
+        /// <summary>
+        /// デバッグ用：lineIndex 番目（0 から）のセリフから会話を流す。
+        /// それより前のセリフは一気に進めるので、背景・キャラ・BGM・ログは途中までの状態になる。
+        /// </summary>
+        public void PlayFromLine(ConversationScript s, int lineIndex)
+        {
+            pendingStartLine = Mathf.Max(0, lineIndex);
+            Play(s);
+        }
+
+        /// <summary>今の会話で、何番目（0 から）のセリフを表示しているか（デバッグ用）</summary>
+        public int CurrentLineIndex { get; private set; } = -1;
+
         public void Play(ConversationScript s)
         {
             if (s == null) return;
@@ -525,9 +561,12 @@ namespace Conversation
             IsPlaying = true;
             onStarted?.Invoke();
             index = 0;
+            CurrentLineIndex = -1;
+            fastForwardLines = pendingStartLine;
+            pendingStartLine = 0;
 
-            // ストーリーIDと同じIDのタイトルがあれば、最初に表示
-            if (titleCard.enabled && titleCard.autoShowOnStoryStart && database && !string.IsNullOrEmpty(CurrentStoryId))
+            // ストーリーIDと同じIDのタイトルがあれば、最初に表示（途中から始める時は出さない）
+            if (fastForwardLines == 0 && titleCard.enabled && titleCard.autoShowOnStoryStart && database && !string.IsNullOrEmpty(CurrentStoryId))
             {
                 var entry = database.FindTitle(CurrentStoryId);
                 if (entry != null && entry.enabled) yield return ShowTitleCard(TitleFromEntry(entry));
@@ -537,8 +576,14 @@ namespace Conversation
             {
                 var c = script.commands[index++];
                 if (c.type == CommandType.End) break;
+                if (fastForwardLines > 0)
+                {
+                    FastForward(c);
+                    continue;
+                }
                 yield return Execute(c);
             }
+            fastForwardLines = 0;
 
             yield return FinishRoutine(false);
         }
@@ -648,8 +693,70 @@ namespace Conversation
             }
         }
 
+        /// <summary>
+        /// 途中から始める時に、前の命令を待たずに一気に進める。
+        /// 背景・キャラ・表情・BGM・ログは反映し、記号・SE・待ち・揺れなどの演出は飛ばす。
+        /// </summary>
+        void FastForward(Command c)
+        {
+            switch (c.type)
+            {
+                case CommandType.Line:
+                    {
+                        CurrentLineIndex++;
+                        CharacterProfile prof = null;
+                        string id = null;
+                        if (!string.IsNullOrEmpty(c.speaker))
+                        {
+                            id = c.speaker;
+                            prof = database ? database.FindCharacter(id) : null;
+                        }
+                        if (autoShowSpeakers && prof != null && !stage.ContainsKey(id)) AutoShow(id, c.expression);
+                        else if (!string.IsNullOrEmpty(c.expression)) SetFace(id, c.expression);
+                        currentSpeakerId = id;
+                        CurrentTextId = c.textId;
+                        string displayName = !string.IsNullOrEmpty(c.displayName) ? c.displayName
+                                           : prof != null ? prof.displayName : c.speaker;
+                        AddLog(prof, id, displayName, prof?.affiliation, c);
+                        fastForwardLines--;
+                        break;
+                    }
+                case CommandType.Background:
+                    StartCoroutine(DoBackground(c.Arg(0, "none"), 0f));
+                    break;
+                case CommandType.Show:
+                    DoShow(c);
+                    break;
+                case CommandType.Hide:
+                    DoHide(c.Arg(0));
+                    break;
+                case CommandType.Clear:
+                    foreach (var id in new List<string>(stage.Keys)) DoHide(id);
+                    break;
+                case CommandType.Face:
+                    SetFace(c.Arg(0), c.Arg(1));
+                    break;
+                case CommandType.Fade:
+                    SetFadeAlpha(c.Arg(0, "out") != "in" ? 1f : 0f);
+                    break;
+                case CommandType.Bgm:
+                    StartCoroutine(DoBgm(c));
+                    break;
+                case CommandType.Goto:
+                    GotoLabel(c.Arg(0), c.lineNumber);
+                    break;
+                case CommandType.Choice:
+                    // 選択肢はここで止めて、普通に選ばせる
+                    fastForwardLines = 0;
+                    index--;
+                    break;
+                    // Jump / Shake / Emote / Wait / Se / Title は飛ばす
+            }
+        }
+
         IEnumerator DoLine(Command c)
         {
+            CurrentLineIndex++;
             CharacterProfile prof = null;
             string id = null;
             if (!string.IsNullOrEmpty(c.speaker))
@@ -1329,6 +1436,7 @@ namespace Conversation
                     entry.dedicatedPortrait = ce.logPortrait != null && ce.logPortrait != ce.sprite;
                     entry.portrait = entry.dedicatedPortrait ? ce.logPortrait : ce.sprite;
                 }
+                entry.profile = prof;
                 entry.faceCenter = prof.faceCenter;
                 entry.zoom = prof.logIconZoom;
                 if (entry.zoom < 1.5f)
@@ -1478,10 +1586,10 @@ namespace Conversation
                 else
                 {
                     // 立ち絵の顔部分を中央に合わせて拡大
-                    float hh = logIconSize * e.zoom;
+                    float hh = logIconSize * e.Zoom;
                     float ww = hh * e.icon.rect.width / e.icon.rect.height;
                     frt.anchorMin = frt.anchorMax = new Vector2(0.5f, 0.5f);
-                    frt.pivot = e.faceCenter;
+                    frt.pivot = e.FaceCenter;
                     frt.anchoredPosition = Vector2.zero;
                     frt.sizeDelta = new Vector2(ww, hh);
                 }
@@ -1499,32 +1607,58 @@ namespace Conversation
             rt.offsetMax = new Vector2(0f, height);
         }
 
+        // 今のセリフの大きい絵（ゲーム中に Inspector を変えた時に、すぐ並べ直すため覚えておく）
+        RectTransform logPortraitBox;
+        Image logPortraitImage;
+        LogEntry logPortraitEntry;
+        float logPortraitWinLeft;
+
         /// <summary>今のセリフの左に、話しているキャラを大きく出す</summary>
         void CreateLogPortrait(RectTransform entry, LogEntry e, float winLeft)
         {
             var box = NewRect("Portrait", entry);
-            box.anchorMin = box.anchorMax = new Vector2(0f, 0f);
-            box.pivot = new Vector2(1f, 0f);
-            box.anchoredPosition = new Vector2(winLeft, 0f) + logPortraitOffset;
-            box.sizeDelta = logPortraitSize;
             box.gameObject.AddComponent<RectMask2D>();
             box.SetAsFirstSibling();   // ウィンドウより奥に置く
 
             var img = CreateImage(box, "Image", e.portrait);
-            var rt = img.rectTransform;
+
+            logPortraitBox = box;
+            logPortraitImage = img;
+            logPortraitEntry = e;
+            logPortraitWinLeft = winLeft;
+            LayoutLogPortrait();
+        }
+
+        /// <summary>大きい絵の枠の大きさ・位置と、枠の中の絵の切り抜きを決める</summary>
+        void LayoutLogPortrait()
+        {
+            if (!logPortraitBox || !logPortraitImage || logPortraitEntry == null || !logPortraitEntry.portrait) return;
+            var e = logPortraitEntry;
+            var box = logPortraitBox;
+            var rt = logPortraitImage.rectTransform;
+
+            box.anchorMin = box.anchorMax = new Vector2(0f, 0f);
+            box.pivot = new Vector2(1f, 0f);
+            box.anchoredPosition = new Vector2(logPortraitWinLeft, 0f) + logPortraitOffset;
+            box.sizeDelta = logPortraitSize;
+
+            Vector2 shift = logPortraitImageShift + (e.profile != null ? e.profile.logPortraitShift : Vector2.zero);
+
             if (e.dedicatedPortrait)
             {
                 Stretch(rt);
-                img.preserveAspect = true;
+                rt.anchoredPosition = shift;
+                logPortraitImage.preserveAspect = true;
             }
             else
             {
-                // 立ち絵から上半身を切り抜く（顔が枠の上の方に来るように）
-                float hh = logPortraitSize.y * logPortraitZoom;
+                // 立ち絵から上半身を切り抜く（顔が枠の Face Height の高さに来るように）
+                float scale = e.profile != null && e.profile.logPortraitZoomScale > 0f ? e.profile.logPortraitZoomScale : 1f;
+                float hh = logPortraitSize.y * Mathf.Max(0.1f, logPortraitZoom) * scale;
                 float ww = hh * e.portrait.rect.width / e.portrait.rect.height;
-                rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.72f);
-                rt.pivot = e.faceCenter;
-                rt.anchoredPosition = Vector2.zero;
+                rt.anchorMin = rt.anchorMax = new Vector2(0.5f, logPortraitFaceHeight);
+                rt.pivot = e.FaceCenter;
+                rt.anchoredPosition = shift;
                 rt.sizeDelta = new Vector2(ww, hh);
             }
         }
@@ -1563,6 +1697,7 @@ namespace Conversation
             logScroll = Mathf.Clamp(logScroll, 0f, logMaxScroll);
             logContent.anchoredPosition = new Vector2(0f, logCurrentOffsetY - logScroll + logOpenOffset);
             UpdateLogScrollbar();
+            LayoutLogPortrait();   // Inspector で大きさ・位置を変えた時にすぐ反映
         }
 
         IEnumerator LogOpenRoutine()
@@ -1674,10 +1809,16 @@ namespace Conversation
             sc.image.sprite = sp;
             sc.dimOverlay.sprite = sp;
             sc.image.enabled = sc.dimOverlay.enabled = sp != null;
+            if (sc.outline)
+            {
+                sc.outline.sprite = sp;
+                sc.outline.enabled = sp != null && sc.outline.material != null;
+            }
             if (sp == null) return;
 
             float h = characterHeight * sc.profile.scale;
             sc.image.rectTransform.sizeDelta = new Vector2(h * sp.rect.width / sp.rect.height, h);
+            if (sc.outline) sc.outline.rectTransform.sizeDelta = sc.image.rectTransform.sizeDelta;
         }
 
         StageCharacter CreateStageCharacter(CharacterProfile prof, float x)
@@ -1697,6 +1838,21 @@ namespace Conversation
             motion.pivot = new Vector2(0.5f, 0f);
             motion.sizeDelta = Vector2.zero;
 
+            // 話している時のふち（立ち絵より先に作って、後ろに描く）
+            Image outline = null;
+            var outlineMat = OutlineMaterial();
+            if (outlineMat)
+            {
+                outline = CreateImage(motion, "SpeakerOutline", null);
+                outline.material = outlineMat;
+                var ort = outline.rectTransform;
+                ort.anchorMin = ort.anchorMax = new Vector2(0.5f, 0f);
+                ort.pivot = new Vector2(0.5f, 0f);
+                var oc = OutlineColorOf(prof);
+                oc.a = 0f;
+                outline.color = oc;
+            }
+
             var img = CreateImage(motion, "Sprite", null);
             var rt = img.rectTransform;
             rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0f);
@@ -1715,6 +1871,7 @@ namespace Conversation
                 motion = motion,
                 image = img,
                 dimOverlay = overlay,
+                outline = outline,
                 group = group
             };
         }
@@ -1729,13 +1886,59 @@ namespace Conversation
         void UpdateCharacterDim()
         {
             float k = 1f - Mathf.Exp(-14f * Dt);
+            if (sOutlineMat) sOutlineMat.SetFloat(OutlineWidthId, speakerOutlineWidth);
             foreach (var sc in stage.Values)
             {
+                if (sc.outline)
+                {
+                    var oc = OutlineColorOf(sc.profile);
+                    float a = Mathf.Lerp(sc.outline.color.a, TargetOutline(sc), k);
+                    if (a < 0.002f) a = 0f;
+                    oc.a = a;
+                    sc.outline.color = oc;
+                }
                 if (!sc.dimOverlay) continue;
                 var col = sc.dimOverlay.color;
                 col.a = Mathf.Lerp(col.a, TargetDim(sc), k);
                 sc.dimOverlay.color = col;
             }
+        }
+
+        // ---- 話している時のふち ----
+
+        static Material sOutlineMat;
+        static bool sOutlineWarned;
+        static readonly int OutlineWidthId = Shader.PropertyToID("_OutlineWidth");
+
+        /// <summary>ふち用のマテリアル（Resources/KonnoSpriteOutline.shader）。無ければ null（ふちは出さない）</summary>
+        static Material OutlineMaterial()
+        {
+            if (sOutlineMat) return sOutlineMat;
+            var sh = Resources.Load<Shader>("KonnoSpriteOutline");
+            if (!sh)
+            {
+                if (!sOutlineWarned) Debug.LogWarning("[Conversation] Resources/KonnoSpriteOutline.shader が無いので、話者のふちは出しません");
+                sOutlineWarned = true;
+                return null;
+            }
+            sOutlineMat = new Material(sh) { name = "SpeakerOutline (Runtime)" };
+            return sOutlineMat;
+        }
+
+        Color OutlineColorOf(CharacterProfile prof)
+        {
+            var c = prof != null && prof.imageColor.a > 0.01f ? prof.imageColor : defaultOutlineColor;
+            c.a = 1f;
+            return c;
+        }
+
+        float TargetOutline(StageCharacter sc)
+        {
+            if (!speakerOutline || speakerOutlineWidth <= 0f || currentSpeakerId == null) return 0f;
+            if (!string.Equals(sc.id, currentSpeakerId, StringComparison.OrdinalIgnoreCase)) return 0f;
+            float a = speakerOutlineAlpha;
+            if (sc.profile != null && sc.profile.imageColor.a > 0.01f) a *= sc.profile.imageColor.a;
+            return a;
         }
 
         void MoveTo(StageCharacter sc, float x)

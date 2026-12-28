@@ -36,6 +36,10 @@ public class StageSelectManager : MonoBehaviour
     [SerializeField] float delayAfterConversation = 0.2f;
     [SerializeField] SlgStoryPlayer slgStory;
 
+    [Tooltip("会話のステージ番号を、選んだステージから自動で決める（StageConfig.csv のストーリーID）。" +
+             "オフにすると、上の Stage Stories の Slg Stage Id を使う")]
+    [SerializeField] bool autoSlgStageId = true;
+
     [Header("会話に入る前の演出")]
     [SerializeField] MapScreenFader screenFader;
 
@@ -852,6 +856,32 @@ public class StageSelectManager : MonoBehaviour
         SceneManager.LoadScene(sceneName);
     }
 
+    /// <summary>
+    /// 戦闘マップの StageID → 会話のストーリーID（StageConfig.csv の STORYory_ID）。
+    /// 例：StageID 61 → 6。見つからなければ StageID をそのまま使う。
+    /// </summary>
+    int StoryIdOf(int stageId)
+    {
+        var csv = Resources.Load<TextAsset>("StageConfig");
+        if (csv != null)
+        {
+            try
+            {
+                foreach (CsvRow row in CsvReader.Read(csv, "StageID"))
+                {
+                    if (row.Get("StageID") != stageId.ToString()) continue;
+                    int story = row.GetInt("STORYory_ID");
+                    if (story > 0) return story;
+                }
+            }
+            catch (System.Exception e)
+            {
+                Debug.LogWarning($"StageConfig.csv を読めませんでした: {e.Message}", this);
+            }
+        }
+        return stageId;
+    }
+
     void GetStory(
         StagePoint stage,
         out string storyId,
@@ -869,6 +899,11 @@ public class StageSelectManager : MonoBehaviour
 
                 slgStageId = s.slgStageId;
 
+                // 全部のステージが同じ会話（Slg Stage Id = 1）にならないよう、
+                // 選んだステージの番号から決める
+                if (autoSlgStageId && slgStory != null && stage != null)
+                    slgStageId = StoryIdOf(stage.stageId);
+
                 return;
             }
         }
@@ -877,7 +912,9 @@ public class StageSelectManager : MonoBehaviour
 
         csv = null;
 
-        slgStageId = 0;
+        slgStageId = autoSlgStageId && slgStory != null && stage != null
+            ? StoryIdOf(stage.stageId)
+            : 0;
     }
 
     public void OnClickNo()

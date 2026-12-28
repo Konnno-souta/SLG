@@ -10371,6 +10371,7 @@ MonoBehaviour:
   startKind: 0
   startStageId: 1
   showStoryTestButtons: 0
+  debugPanelKey: 290
   showTestButtons: 0
   testButtonScale: 1.5
   onFinished:
@@ -10468,6 +10469,10 @@ MonoBehaviour:
   dimNonSpeakers: 1
   dimAlpha: 0.5
   dimAllOnNarration: 1
+  speakerOutline: 1
+  speakerOutlineWidth: 5
+  speakerOutlineAlpha: 1
+  defaultOutlineColor: {r: 1, g: 1, b: 1, a: 1}
   characterFadeTime: 0.25
   characterMoveTime: 0.3
   appearRise: 30
@@ -10526,6 +10531,8 @@ MonoBehaviour:
   logPortraitSize: {x: 340, y: 420}
   logPortraitZoom: 1.8
   logPortraitOffset: {x: -10, y: -30}
+  logPortraitFaceHeight: 0.72
+  logPortraitImageShift: {x: 0, y: 0}
   logShowScrollbar: 1
   logScrollbarX: -70
   logScrollbarHeight: 640
@@ -17775,6 +17782,7 @@ MonoBehaviour:
   startKind: 1
   startStageId: 1
   showStoryTestButtons: 0
+  debugPanelKey: 290
   showTestButtons: 1
   testButtonScale: 1.5
   onFinished:
@@ -17872,6 +17880,10 @@ MonoBehaviour:
   dimNonSpeakers: 1
   dimAlpha: 0.5
   dimAllOnNarration: 0
+  speakerOutline: 1
+  speakerOutlineWidth: 5
+  speakerOutlineAlpha: 1
+  defaultOutlineColor: {r: 1, g: 1, b: 1, a: 1}
   characterFadeTime: 0.25
   characterMoveTime: 0.3
   appearRise: 30
@@ -17930,6 +17942,8 @@ MonoBehaviour:
   logPortraitSize: {x: 340, y: 420}
   logPortraitZoom: 1.8
   logPortraitOffset: {x: -10, y: -30}
+  logPortraitFaceHeight: 0.72
+  logPortraitImageShift: {x: 0, y: 0}
   logShowScrollbar: 1
   logScrollbarX: -70
   logScrollbarHeight: 640
@@ -19081,7 +19095,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::BattleStageLoader
   stageConfigCsv: {fileID: 4900000, guid: a69f430f55d696e4297428ad85603f01, type: 3}
   stageCharaLayoutCsv: {fileID: 4900000, guid: 01e73bc49a473ca48ad88c23ee490a9a, type: 3}
-  stageId: 1
+  stageId: 2
   grid: {fileID: 555877683}
   spawner: {fileID: 1610487110}
 --- !u!4 &1651776097

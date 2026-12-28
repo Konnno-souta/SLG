@@ -1,4 +1,4 @@
-#if UNITY_EDITOR
+﻿#if UNITY_EDITOR
 using System.Collections.Generic;
 using System.IO;
 using UnityEditor;
@@ -2023,6 +2023,7 @@ public sealed class FieldStageGenerator : EditorWindow
 		{
 			f.Configure(Vector2.zero, max, "Houses", "Lamps", "EndWall_North", "EndWall_South");
 			f.SetMode(StageOccluderFader.Mode.さえぎる物とカメラの近くの物); // 屋根がカメラの前に来ても透かす
+			f.SetUnitOnlyGroups("Lamps"); // 街灯はユニットを隠すときだけ透かす
 		}
 		else f.Configure(Vector2.zero, max, "Trees");
 	}

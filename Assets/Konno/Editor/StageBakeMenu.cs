@@ -389,7 +389,10 @@ public static class StageBakeMenu
             // 市街地: 家・屋根がカメラの前に来たら透かす
             StageOccluderFader fader = root.GetComponent<StageOccluderFader>();
             if (fader != null && BaseField(field) == "3D11")
+            {
                 fader.SetMode(StageOccluderFader.Mode.さえぎる物とカメラの近くの物);
+                fader.SetUnitOnlyGroups("Lamps"); // 街灯はユニットを隠すときだけ透かす
+            }
 
             int removed = RemoveOverlappingProps(root);
             EnsureDuelGround(root, w, h, BaseField(field));

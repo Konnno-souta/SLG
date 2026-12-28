@@ -21,11 +21,14 @@ MonoBehaviour:
       sprite: {fileID: 21300000, guid: cea48a7a8d476254ab7739a81495e104, type: 3}
       logIcon: {fileID: 21300000, guid: cea48a7a8d476254ab7739a81495e104, type: 3}
       logPortrait: {fileID: 21300000, guid: cea48a7a8d476254ab7739a81495e104, type: 3}
-    scale: 1
+    scale: 0.9
     offset: {x: 0, y: -300}
     emoteAnchor: {x: 0, y: 0}
-    faceCenter: {x: 0.5, y: 0.8}
-    logIconZoom: 3
+    imageColor: {r: 0, g: 0.60473037, b: 1, a: 1}
+    logPortraitZoomScale: 0.5
+    logPortraitShift: {x: 0, y: -1}
+    faceCenter: {x: 0.5, y: 0.65}
+    logIconZoom: 2
   - id: "\u30DF\u30EA\u30A2\u30EB\u30C9"
     displayName: "\u30DF\u30EA\u30A2\u30EB\u30C9"
     affiliation: 
@@ -34,11 +37,14 @@ MonoBehaviour:
       sprite: {fileID: 21300000, guid: 6d9e2f09593533f42b266cc0ed93491d, type: 3}
       logIcon: {fileID: 21300000, guid: 6d9e2f09593533f42b266cc0ed93491d, type: 3}
       logPortrait: {fileID: 21300000, guid: 6d9e2f09593533f42b266cc0ed93491d, type: 3}
-    scale: 1
+    scale: 0.9
     offset: {x: 0, y: -300}
     emoteAnchor: {x: 0, y: 0}
-    faceCenter: {x: 0.5, y: 0.85}
-    logIconZoom: 3
+    imageColor: {r: 0, g: 0.10835719, b: 1, a: 1}
+    logPortraitZoomScale: 0.5
+    logPortraitShift: {x: 0, y: -1}
+    faceCenter: {x: 0.5, y: 0.65}
+    logIconZoom: 2
   - id: "\u30EA\u30AA\u30F3"
     displayName: "\u30EA\u30AA\u30F3"
     affiliation: 
@@ -47,11 +53,14 @@ MonoBehaviour:
       sprite: {fileID: 21300000, guid: 091c5b7fb5ac142449313320551b7d91, type: 3}
       logIcon: {fileID: 21300000, guid: 091c5b7fb5ac142449313320551b7d91, type: 3}
       logPortrait: {fileID: 21300000, guid: 091c5b7fb5ac142449313320551b7d91, type: 3}
-    scale: 1
+    scale: 0.9
     offset: {x: 0, y: -300}
     emoteAnchor: {x: 0, y: 0}
-    faceCenter: {x: -0.5, y: 0.85}
-    logIconZoom: 3
+    imageColor: {r: 1, g: 0.6538996, b: 0, a: 1}
+    logPortraitZoomScale: 0.5
+    logPortraitShift: {x: 0, y: -1}
+    faceCenter: {x: 0.5, y: 0.65}
+    logIconZoom: 2
   - id: "\u30A8\u30A2"
     displayName: "\u30A8\u30A2"
     affiliation: 
@@ -60,11 +69,14 @@ MonoBehaviour:
       sprite: {fileID: 21300000, guid: f339e41e1d26a8c43b67fe4846d0dc7f, type: 3}
       logIcon: {fileID: 21300000, guid: f339e41e1d26a8c43b67fe4846d0dc7f, type: 3}
       logPortrait: {fileID: 21300000, guid: f339e41e1d26a8c43b67fe4846d0dc7f, type: 3}
-    scale: 1
+    scale: 0.9
     offset: {x: 0, y: -300}
     emoteAnchor: {x: 0, y: 0}
-    faceCenter: {x: 0.5, y: 0.85}
-    logIconZoom: 3
+    imageColor: {r: 0.022704378, g: 0.6603774, b: 0, a: 1}
+    logPortraitZoomScale: 0.5
+    logPortraitShift: {x: 0, y: -1}
+    faceCenter: {x: 0.5, y: 0.65}
+    logIconZoom: 2
   - id: "\u30EC\u30A4"
     displayName: "\u30EC\u30A4"
     affiliation: 
@@ -73,11 +85,14 @@ MonoBehaviour:
       sprite: {fileID: 21300000, guid: 609f7eaa3231da84fbaed0fa682ecc32, type: 3}
       logIcon: {fileID: 21300000, guid: 609f7eaa3231da84fbaed0fa682ecc32, type: 3}
       logPortrait: {fileID: 21300000, guid: 609f7eaa3231da84fbaed0fa682ecc32, type: 3}
-    scale: 1
+    scale: 0.9
     offset: {x: 0, y: -300}
     emoteAnchor: {x: 0, y: 0}
-    faceCenter: {x: 0.5, y: 0.85}
-    logIconZoom: 3
+    imageColor: {r: 0.9852927, g: 0.3254717, b: 1, a: 1}
+    logPortraitZoomScale: 0.5
+    logPortraitShift: {x: 0, y: -1}
+    faceCenter: {x: 0.5, y: 0.65}
+    logIconZoom: 2
   - id: "\u30B0\u30EC\u30A4\u30B9"
     displayName: "\u30B0\u30EC\u30A4\u30B9"
     affiliation: 
@@ -86,11 +101,14 @@ MonoBehaviour:
       sprite: {fileID: 21300000, guid: 34399531a35f7654299f02e8096669d3, type: 3}
       logIcon: {fileID: 21300000, guid: 34399531a35f7654299f02e8096669d3, type: 3}
       logPortrait: {fileID: 21300000, guid: 34399531a35f7654299f02e8096669d3, type: 3}
-    scale: 1
+    scale: 0.9
     offset: {x: 0, y: -300}
     emoteAnchor: {x: 0, y: 0}
-    faceCenter: {x: 0.5, y: 0.85}
-    logIconZoom: 3
+    imageColor: {r: 1, g: 0, b: 0, a: 1}
+    logPortraitZoomScale: 0.5
+    logPortraitShift: {x: 0, y: -1}
+    faceCenter: {x: 0.5, y: 0.65}
+    logIconZoom: 2
   - id: "\u30D3\u30C3\u30C8"
     displayName: "\u30D3\u30C3\u30C8"
     affiliation: 
@@ -99,11 +117,30 @@ MonoBehaviour:
       sprite: {fileID: 21300000, guid: a86dbe5f4dc79c8439a242d604a62f6c, type: 3}
       logIcon: {fileID: 21300000, guid: a86dbe5f4dc79c8439a242d604a62f6c, type: 3}
       logPortrait: {fileID: 21300000, guid: b2d452c6f23f07e478f5a29aaa847d8c, type: 3}
-    scale: 1
+    scale: 0.9
     offset: {x: 0, y: -300}
     emoteAnchor: {x: 0, y: 0}
-    faceCenter: {x: 0.5, y: 0.85}
-    logIconZoom: 3
+    imageColor: {r: 0, g: 0.835938, b: 1, a: 1}
+    logPortraitZoomScale: 0.5
+    logPortraitShift: {x: 0, y: -1}
+    faceCenter: {x: 0.5, y: 0.65}
+    logIconZoom: 2
+  - id: "\u30AB\u30EB\u30DE"
+    displayName: "\u30AB\u30EB\u30DE"
+    affiliation: 
+    expressions:
+    - name: normal
+      sprite: {fileID: 21300000, guid: f942c6c29517a71489236e1d7331e933, type: 3}
+      logIcon: {fileID: 21300000, guid: f942c6c29517a71489236e1d7331e933, type: 3}
+      logPortrait: {fileID: 21300000, guid: f942c6c29517a71489236e1d7331e933, type: 3}
+    scale: 0.9
+    offset: {x: 0, y: -300}
+    emoteAnchor: {x: 0, y: 0}
+    imageColor: {r: 1, g: 0.87929595, b: 0, a: 1}
+    logPortraitZoomScale: 0.5
+    logPortraitShift: {x: 0, y: -1}
+    faceCenter: {x: 0.5, y: 0.65}
+    logIconZoom: 2
   - id: "\u6575\u5175"
     displayName: "\u6575\u5175"
     affiliation: 
@@ -115,6 +152,9 @@ MonoBehaviour:
     scale: 2
     offset: {x: 0, y: -1200}
     emoteAnchor: {x: 0, y: 0}
+    imageColor: {r: 1, g: 1, b: 1, a: 0}
+    logPortraitZoomScale: 1
+    logPortraitShift: {x: 0, y: 0}
     faceCenter: {x: 0.5, y: 0.85}
     logIconZoom: 3
   backgrounds:
