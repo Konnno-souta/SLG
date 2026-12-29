@@ -65,7 +65,7 @@ namespace Conversation
         public float affiliationSize = 30f;
         public Color affiliationColor = new Color(0.45f, 0.78f, 1f);
         public Color separatorColor = new Color(1f, 1f, 1f, 0.45f);
-        public float bodySize = 38f;
+        public float bodySize = 42f;
         public Color bodyColor = Color.white;
         public float bodyLineSpacing = 12f;
 
@@ -91,17 +91,25 @@ namespace Conversation
         public float hopDuration = 0.22f;
         [Tooltip("話者以外に黒の半透明レイヤーを乗せる")]
         public bool dimNonSpeakers = true;
-        [Range(0f, 1f)] public float dimAlpha = 0.5f;
+        [Tooltip("話していないキャラを暗くする量（0.4 = 明るさ -40%）")]
+        [Range(0f, 1f)] public float dimAlpha = 0.4f;
+        [Tooltip("話しているキャラを明るくする量（0.05 = 明るさ +5%）")]
+        [Range(0f, 0.5f)] public float speakerBrighten = 0.05f;
         [Tooltip("ナレーション中は全員を暗くする")]
         public bool dimAllOnNarration = false;
-        [Tooltip("話しているキャラの立ち絵に、イメージカラー（Database の Image Color）のふちを付ける")]
+        [Tooltip("話しているキャラの立ち絵に、ふち（アウトライン）を付ける")]
         public bool speakerOutline = true;
         [Tooltip("ふちの太さ（画面のピクセル）")]
-        [Range(0f, 16f)] public float speakerOutlineWidth = 5f;
-        [Tooltip("ふちの濃さ")]
-        [Range(0f, 1f)] public float speakerOutlineAlpha = 1f;
-        [Tooltip("Database で Image Color を決めていないキャラのふちの色")]
-        public Color defaultOutlineColor = Color.white;
+        [Range(0f, 16f)] public float speakerOutlineWidth = 3f;
+        [Tooltip("ふちの濃さ（0.6 = 透過率 40%）")]
+        [Range(0f, 1f)] public float speakerOutlineAlpha = 0.6f;
+        [Tooltip("ふちの色（Use Image Color For Outline がオフの時は全員この色。オンの時は Image Color を決めていないキャラだけ）")]
+        public Color defaultOutlineColor = new Color(0xF7 / 255f, 0xE7 / 255f, 0xCE / 255f, 1f);   // #F7E7CE
+        [Tooltip("オンにすると、キャラごとのイメージカラー（Database の Image Color）でふちを付ける")]
+        public bool useImageColorForOutline = false;
+
+        // 見た目の設定を新しい値にしたかどうか（シーンに保存されている古い値を1回だけ置き換える）
+        [SerializeField, HideInInspector] int styleVersion = 0;
         public float characterFadeTime = 0.25f;
         public float characterMoveTime = 0.3f;
         public float appearRise = 30f;
@@ -155,7 +163,10 @@ namespace Conversation
         public float logEntryWidth = 1400f;
         public float logEntrySpacing = 36f;
         public float logIconSize = 170f;
-        public float logTextSize = 34f;
+        [Tooltip("過去ログの顔アイコンを、今のセリフの大きい絵と同じ切り抜き方（顔の大きさ・位置）にする。" +
+                 "オフにすると、Database の Face Center / Log Icon Zoom で切り抜く（前の見た目）")]
+        public bool logIconMatchPortrait = true;
+        public float logTextSize = 38f;
         public float logNameSize = 28f;
         [Tooltip("一番新しいログ（今のセリフ）を置く高さ。画面中央からの距離（マイナスで下）")]
         public float logCurrentOffsetY = -280f;
@@ -188,13 +199,13 @@ namespace Conversation
         [Tooltip("一番新しいログの左に、話しているキャラを大きく出す")]
         public bool logShowPortrait = true;
         [Tooltip("絵の枠の大きさ（横, 縦 ピクセル）。ゲーム中に変えると、開いているログにすぐ反映される")]
-        public Vector2 logPortraitSize = new Vector2(340f, 420f);
+        public Vector2 logPortraitSize = new Vector2(240f, 240f);
         [Tooltip("立ち絵から上半身を切り抜く時の拡大率（大きいほど顔がアップ）。Database の Log Portrait を使う時は無関係")]
-        public float logPortraitZoom = 1.8f;
+        public float logPortraitZoom = 3.6f;
         [Tooltip("枠の位置の補正（ピクセル。セリフのウィンドウの左下が基準。X- で左、Y+ で上）")]
-        public Vector2 logPortraitOffset = new Vector2(-10f, -30f);
+        public Vector2 logPortraitOffset = new Vector2(-10f, -98f);
         [Tooltip("枠の中で顔の中心を置く高さ（0 = 枠の下 / 1 = 枠の上）")]
-        [Range(0f, 1f)] public float logPortraitFaceHeight = 0.72f;
+        [Range(0f, 1f)] public float logPortraitFaceHeight = 0.62f;
         [Tooltip("枠の中で絵をずらす（ピクセル。全員共通。キャラごとは Database の Log Portrait Shift）")]
         public Vector2 logPortraitImageShift = Vector2.zero;
 
@@ -370,6 +381,7 @@ namespace Conversation
         void Reset() => SetDefaultBindings(true);
         void Awake()
         {
+            UpgradeStyle();
             SetDefaultBindings(false);
             padAdvance = XboxButton.B;
             padLogClose = XboxButton.A;
@@ -387,6 +399,33 @@ namespace Conversation
 #endif
             if (!audioPlayer && !TryGetComponent(out audioPlayer))
                 audioPlayer = gameObject.AddComponent<ConversationAudio>();
+        }
+
+        void OnValidate()
+        {
+            UpgradeStyle();
+        }
+
+        /// <summary>
+        /// 前の版の見た目の値がシーンに保存されていたら、新しい値に1回だけ置き換える。
+        /// （このあと Inspector で変えた値は、そのまま使われる）
+        /// </summary>
+        void UpgradeStyle()
+        {
+            if (styleVersion >= 1) return;
+            styleVersion = 1;
+            speakerOutlineWidth = 3f;
+            speakerOutlineAlpha = 0.6f;
+            defaultOutlineColor = new Color(0xF7 / 255f, 0xE7 / 255f, 0xCE / 255f, 1f);
+            useImageColorForOutline = false;
+            dimAlpha = 0.4f;
+            speakerBrighten = 0.05f;
+            if (bodySize <= 38f) bodySize = 42f;
+            if (logTextSize <= 34f) logTextSize = 38f;
+            logPortraitSize = new Vector2(240f, 240f);
+            logPortraitOffset = new Vector2(-10f, -98f);
+            logPortraitFaceHeight = 0.62f;
+            logPortraitZoom = 3.6f;   // Database の Log Portrait Zoom Scale（今は全員 0.5）と合わせて 1.8 倍 = 胸から上が枠いっぱい
         }
 
         void OnEnable()
@@ -1585,13 +1624,29 @@ namespace Conversation
                 }
                 else
                 {
-                    // 立ち絵の顔部分を中央に合わせて拡大
-                    float hh = logIconSize * e.Zoom;
-                    float ww = hh * e.icon.rect.width / e.icon.rect.height;
-                    frt.anchorMin = frt.anchorMax = new Vector2(0.5f, 0.5f);
-                    frt.pivot = e.FaceCenter;
-                    frt.anchoredPosition = Vector2.zero;
-                    frt.sizeDelta = new Vector2(ww, hh);
+                    if (logIconMatchPortrait)
+                    {
+                        // 今のセリフの大きい絵と同じ切り抜き方を、アイコンの大きさに縮めて使う
+                        float scale = e.profile != null && e.profile.logPortraitZoomScale > 0f ? e.profile.logPortraitZoomScale : 1f;
+                        float hh = logIconSize * Mathf.Max(0.1f, logPortraitZoom) * scale;
+                        float ww = hh * e.icon.rect.width / e.icon.rect.height;
+                        Vector2 shift = logPortraitImageShift + (e.profile != null ? e.profile.logPortraitShift : Vector2.zero);
+                        float k = logPortraitSize.y > 0f ? logIconSize / logPortraitSize.y : 1f;
+                        frt.anchorMin = frt.anchorMax = new Vector2(0.5f, logPortraitFaceHeight);
+                        frt.pivot = e.FaceCenter;
+                        frt.anchoredPosition = shift * k;
+                        frt.sizeDelta = new Vector2(ww, hh);
+                    }
+                    else
+                    {
+                        // 立ち絵の顔部分を中央に合わせて拡大
+                        float hh = logIconSize * e.Zoom;
+                        float ww = hh * e.icon.rect.width / e.icon.rect.height;
+                        frt.anchorMin = frt.anchorMax = new Vector2(0.5f, 0.5f);
+                        frt.pivot = e.FaceCenter;
+                        frt.anchoredPosition = Vector2.zero;
+                        frt.sizeDelta = new Vector2(ww, hh);
+                    }
                 }
             }
 
@@ -1747,9 +1802,7 @@ namespace Conversation
             var sc = CreateStageCharacter(prof, x ?? centerX);
             stage[id] = sc;
             SetExpression(sc, expr);
-            var col = sc.dimOverlay.color;
-            col.a = TargetDim(sc);
-            sc.dimOverlay.color = col;
+            sc.dimOverlay.color = TargetDimColor(sc);
             StartCoroutine(AppearRoutine(sc));
         }
 
@@ -1876,6 +1929,16 @@ namespace Conversation
             };
         }
 
+        /// <summary>立ち絵に重ねる色（話していない＝黒で暗く / 話している＝白で少し明るく）</summary>
+        Color TargetDimColor(StageCharacter sc)
+        {
+            float dim = TargetDim(sc);
+            if (dim > 0f) return new Color(0f, 0f, 0f, dim);
+            bool speaking = currentSpeakerId != null &&
+                            string.Equals(sc.id, currentSpeakerId, StringComparison.OrdinalIgnoreCase);
+            return speaking && dimNonSpeakers ? new Color(1f, 1f, 1f, speakerBrighten) : new Color(0f, 0f, 0f, 0f);
+        }
+
         float TargetDim(StageCharacter sc)
         {
             if (!dimNonSpeakers) return 0f;
@@ -1898,9 +1961,7 @@ namespace Conversation
                     sc.outline.color = oc;
                 }
                 if (!sc.dimOverlay) continue;
-                var col = sc.dimOverlay.color;
-                col.a = Mathf.Lerp(col.a, TargetDim(sc), k);
-                sc.dimOverlay.color = col;
+                sc.dimOverlay.color = Color.Lerp(sc.dimOverlay.color, TargetDimColor(sc), k);
             }
         }
 
@@ -1927,7 +1988,7 @@ namespace Conversation
 
         Color OutlineColorOf(CharacterProfile prof)
         {
-            var c = prof != null && prof.imageColor.a > 0.01f ? prof.imageColor : defaultOutlineColor;
+            var c = useImageColorForOutline && prof != null && prof.imageColor.a > 0.01f ? prof.imageColor : defaultOutlineColor;
             c.a = 1f;
             return c;
         }
@@ -1937,7 +1998,7 @@ namespace Conversation
             if (!speakerOutline || speakerOutlineWidth <= 0f || currentSpeakerId == null) return 0f;
             if (!string.Equals(sc.id, currentSpeakerId, StringComparison.OrdinalIgnoreCase)) return 0f;
             float a = speakerOutlineAlpha;
-            if (sc.profile != null && sc.profile.imageColor.a > 0.01f) a *= sc.profile.imageColor.a;
+            if (useImageColorForOutline && sc.profile != null && sc.profile.imageColor.a > 0.01f) a *= sc.profile.imageColor.a;
             return a;
         }
 

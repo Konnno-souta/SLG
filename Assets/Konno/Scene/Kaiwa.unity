@@ -289,6 +289,9 @@ MonoBehaviour:
   dimColor: {r: 0.12, g: 0.08, b: 0.03, a: 0.55}
   smoke: 1
   smokeColor: {r: 0.25, g: 0.2, b: 0.08, a: 0.7}
+  useStageBackground: 1
+  stageBackground: {fileID: 0}
+  stageBackgroundColor: {r: 1, g: 1, b: 1, a: 1}
   title: STAGE CLEAR
   titlePosition: {x: 0, y: 250}
   titleSize: 120
@@ -504,7 +507,7 @@ MonoBehaviour:
   affiliationSize: 30
   affiliationColor: {r: 0.45, g: 0.78, b: 1, a: 1}
   separatorColor: {r: 1, g: 1, b: 1, a: 0.45}
-  bodySize: 38
+  bodySize: 42
   bodyColor: {r: 1, g: 1, b: 1, a: 1}
   bodyLineSpacing: 12
   cursorSprite: {fileID: 0}
@@ -521,8 +524,15 @@ MonoBehaviour:
   hopHeight: 18
   hopDuration: 0.22
   dimNonSpeakers: 1
-  dimAlpha: 0.5
+  dimAlpha: 0.4
+  speakerBrighten: 0.05
   dimAllOnNarration: 0
+  speakerOutline: 1
+  speakerOutlineWidth: 3
+  speakerOutlineAlpha: 0.6
+  defaultOutlineColor: {r: 0.96862745, g: 0.90588236, b: 0.80784315, a: 1}
+  useImageColorForOutline: 0
+  styleVersion: 1
   characterFadeTime: 0.25
   characterMoveTime: 0.3
   appearRise: 30
@@ -561,7 +571,8 @@ MonoBehaviour:
   logEntryWidth: 1400
   logEntrySpacing: 36
   logIconSize: 170
-  logTextSize: 34
+  logIconMatchPortrait: 1
+  logTextSize: 38
   logNameSize: 28
   logCurrentOffsetY: -280
   logCurrentScale: 1.1
@@ -578,9 +589,11 @@ MonoBehaviour:
   logNameTabX: 30
   logIconBackground: {r: 1, g: 1, b: 1, a: 0}
   logShowPortrait: 1
-  logPortraitSize: {x: 340, y: 420}
-  logPortraitZoom: 1.8
-  logPortraitOffset: {x: -10, y: -30}
+  logPortraitSize: {x: 240, y: 240}
+  logPortraitZoom: 3.6
+  logPortraitOffset: {x: -10, y: -98}
+  logPortraitFaceHeight: 0.62
+  logPortraitImageShift: {x: 0, y: 0}
   logShowScrollbar: 1
   logScrollbarX: -70
   logScrollbarHeight: 640
@@ -1962,10 +1975,10 @@ MonoBehaviour:
   nameAreaTop: 100
   nameSize: 46
   nameColor: {r: 1, g: 1, b: 1, a: 1}
-  affiliationSize: 30
+  affiliationSize: 42
   affiliationColor: {r: 0.45, g: 0.78, b: 1, a: 1}
   separatorColor: {r: 1, g: 1, b: 1, a: 0.45}
-  bodySize: 38
+  bodySize: 50
   bodyColor: {r: 1, g: 1, b: 1, a: 1}
   bodyLineSpacing: 12
   cursorSprite: {fileID: 0}
@@ -1982,8 +1995,15 @@ MonoBehaviour:
   hopHeight: 18
   hopDuration: 0.22
   dimNonSpeakers: 1
-  dimAlpha: 0.5
+  dimAlpha: 0.4
+  speakerBrighten: 0.05
   dimAllOnNarration: 1
+  speakerOutline: 1
+  speakerOutlineWidth: 3
+  speakerOutlineAlpha: 0.6
+  defaultOutlineColor: {r: 0.96862745, g: 0.90588236, b: 0.80784315, a: 1}
+  useImageColorForOutline: 0
+  styleVersion: 1
   characterFadeTime: 0.25
   characterMoveTime: 0.3
   appearRise: 30
@@ -2002,7 +2022,7 @@ MonoBehaviour:
   uiBarHeight: 56
   uiItemWidth: 190
   uiBarMargin: {x: 24, y: 20}
-  uiTextSize: 24
+  uiTextSize: 25
   uiTextColor: {r: 1, g: 1, b: 1, a: 1}
   uiBadgeColor: {r: 1, g: 1, b: 1, a: 0.9}
   uiBadgeTextColor: {r: 0.1, g: 0.15, b: 0.25, a: 1}
@@ -2022,7 +2042,8 @@ MonoBehaviour:
   logEntryWidth: 1400
   logEntrySpacing: 36
   logIconSize: 170
-  logTextSize: 34
+  logIconMatchPortrait: 1
+  logTextSize: 38
   logNameSize: 28
   logCurrentOffsetY: -280
   logCurrentScale: 1.1
@@ -2039,9 +2060,11 @@ MonoBehaviour:
   logNameTabX: 30
   logIconBackground: {r: 1, g: 1, b: 1, a: 0}
   logShowPortrait: 1
-  logPortraitSize: {x: 340, y: 420}
-  logPortraitZoom: 1.8
-  logPortraitOffset: {x: -10, y: -30}
+  logPortraitSize: {x: 240, y: 240}
+  logPortraitZoom: 3.32
+  logPortraitOffset: {x: -10, y: -49.5}
+  logPortraitFaceHeight: 0.426
+  logPortraitImageShift: {x: 0, y: 5.25}
   logShowScrollbar: 1
   logScrollbarX: -70
   logScrollbarHeight: 640
@@ -2484,6 +2507,7 @@ MonoBehaviour:
   startKind: 0
   startStageId: 1
   showStoryTestButtons: 0
+  debugPanelKey: 290
   showTestButtons: 1
   testButtonScale: 1.5
   onFinished:

@@ -29,6 +29,22 @@ MonoBehaviour:
     logPortraitShift: {x: 0, y: -1}
     faceCenter: {x: 0.5, y: 0.65}
     logIconZoom: 2
+  - id: "\u30D3\u30C3\u30C8"
+    displayName: "\u30D3\u30C3\u30C8"
+    affiliation: 
+    expressions:
+    - name: normal
+      sprite: {fileID: 21300000, guid: a86dbe5f4dc79c8439a242d604a62f6c, type: 3}
+      logIcon: {fileID: 21300000, guid: a86dbe5f4dc79c8439a242d604a62f6c, type: 3}
+      logPortrait: {fileID: 21300000, guid: a86dbe5f4dc79c8439a242d604a62f6c, type: 3}
+    scale: 0.9
+    offset: {x: 0, y: -300}
+    emoteAnchor: {x: 0, y: 0}
+    imageColor: {r: 0, g: 0.835938, b: 1, a: 1}
+    logPortraitZoomScale: 0.5
+    logPortraitShift: {x: 0, y: -1}
+    faceCenter: {x: 0.5, y: 0.65}
+    logIconZoom: 2
   - id: "\u30DF\u30EA\u30A2\u30EB\u30C9"
     displayName: "\u30DF\u30EA\u30A2\u30EB\u30C9"
     affiliation: 
@@ -105,22 +121,6 @@ MonoBehaviour:
     offset: {x: 0, y: -300}
     emoteAnchor: {x: 0, y: 0}
     imageColor: {r: 1, g: 0, b: 0, a: 1}
-    logPortraitZoomScale: 0.5
-    logPortraitShift: {x: 0, y: -1}
-    faceCenter: {x: 0.5, y: 0.65}
-    logIconZoom: 2
-  - id: "\u30D3\u30C3\u30C8"
-    displayName: "\u30D3\u30C3\u30C8"
-    affiliation: 
-    expressions:
-    - name: normal
-      sprite: {fileID: 21300000, guid: a86dbe5f4dc79c8439a242d604a62f6c, type: 3}
-      logIcon: {fileID: 21300000, guid: a86dbe5f4dc79c8439a242d604a62f6c, type: 3}
-      logPortrait: {fileID: 21300000, guid: b2d452c6f23f07e478f5a29aaa847d8c, type: 3}
-    scale: 0.9
-    offset: {x: 0, y: -300}
-    emoteAnchor: {x: 0, y: 0}
-    imageColor: {r: 0, g: 0.835938, b: 1, a: 1}
     logPortraitZoomScale: 0.5
     logPortraitShift: {x: 0, y: -1}
     faceCenter: {x: 0.5, y: 0.65}
